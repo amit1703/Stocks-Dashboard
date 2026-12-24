@@ -1,0 +1,11 @@
+{
+  "title": "CCI",
+  "what": "Shows how far the price has moved from its recent average, compared with its usual distance from it.",
+  "learnMore": {
+    "definition": "CCI stands for Commodity Channel Index. It was first made for commodities and is used today for stocks as well.",
+    "calculation": "The typical price of a candle is the average of its high, low and close. The CCI is the distance of the typical price from its 20-candle average, divided by the usual distance and by a fixed number, 0.015.",
+    "howToRead": "Values near zero mean that the price is close to its recent average. Above +100 the move up is unusually strong and is often called overbought, and below −100 the move down is unusually strong and is often called oversold.",
+    "watchFor": "Overbought does not mean that the price is about to fall. In a strong trend the CCI can stay beyond +100 or −100 for weeks.",
+    "ourRule": "The app uses 20 candles and draws reference lines at +100 and −100. When the price has not moved at all, there is no value. The table of figures uses the last finished day."
+  }
+}

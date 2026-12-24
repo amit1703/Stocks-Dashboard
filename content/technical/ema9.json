@@ -1,0 +1,11 @@
+{
+  "title": "9 EMA",
+  "what": "A fast average of about the last 9 candles, which follows the price closely.",
+  "learnMore": {
+    "definition": "EMA stands for exponential moving average, which gives more weight to the newest prices. With a length of 9 it is the fastest line on the chart.",
+    "calculation": "Each new close is mixed into the previous value of the line. For a length of 9, the newest close gets a weight of 20%, and the weight of older ones fades quickly.",
+    "howToRead": "It shows the short trend, about two weeks on the daily chart. When it is above the 21 EMA, the last days are stronger than the last month, and when it is below, they are weaker.",
+    "watchFor": "A fast line also reacts to moves that mean nothing. It crosses the 21 EMA many times when the price moves sideways.",
+    "ourRule": "The app uses a length of 9 candles and starts the line from the simple average of the first 9 closes. The short trend is up when the close is above the 9 EMA and the 9 EMA is above the 21 EMA. It is down in the reverse order, and sideways otherwise."
+  }
+}

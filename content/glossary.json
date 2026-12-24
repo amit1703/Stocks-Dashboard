@@ -220,5 +220,83 @@
     "term": "Hyperscaler",
     "short": "A company that runs very large data centers and rents out computing power.",
     "long": "The best-known hyperscalers are Amazon, Microsoft and Google. This dashboard also uses the label for newer companies that rent out computing power for AI. They all spend heavily on capex."
+  },
+  {
+    "id": "sma",
+    "term": "SMA",
+    "short": "Simple moving average: the plain average of the last closing prices.",
+    "long": "A simple moving average adds up the last closing prices and divides by their number. A 200-day SMA covers the last 200 trading days. Every price in it counts the same, so it moves more slowly than an EMA of the same length."
+  },
+  {
+    "id": "ema",
+    "term": "EMA",
+    "short": "Exponential moving average: an average that gives the newest prices more weight.",
+    "long": "An exponential moving average mixes each new closing price into the previous value of the line. The newest prices count the most, and older ones fade away. It reacts to a change sooner than an SMA of the same length, and also to moves that turn out to mean little."
+  },
+  {
+    "id": "vwap",
+    "term": "VWAP",
+    "short": "Volume-weighted average price: the average price paid during a trading day.",
+    "long": "VWAP multiplies each price by the number of shares traded at it, and divides the sum by all the shares traded. It starts again each morning. A price above it is higher than the average paid that day."
+  },
+  {
+    "id": "anchored-vwap",
+    "term": "Anchored VWAP",
+    "short": "A VWAP that starts on a chosen day and runs until today.",
+    "long": "An anchored VWAP is the average price paid since one day that matters, such as the day after quarterly results or the high of the year. It does not start again each morning. Another starting day gives another line."
+  },
+  {
+    "id": "cci",
+    "term": "CCI",
+    "short": "Commodity Channel Index: how far the price is from its recent average.",
+    "long": "The CCI compares the distance of the price from its recent average with its usual distance. Above +100 the move up is unusually strong, and below −100 the move down is. In a strong trend it can stay there for weeks."
+  },
+  {
+    "id": "atr",
+    "term": "ATR",
+    "short": "Average true range: how far the stock usually moves in one day.",
+    "long": "The ATR is the average distance between the high and the low of a day, including any jump from the previous close. This dashboard uses 14 days. It serves here as a measure of what counts as close to a line, because $2 is a lot for one stock and little for another."
+  },
+  {
+    "id": "support",
+    "term": "Support",
+    "short": "A price zone below the current price where falls have stopped before.",
+    "long": "Support is a zone where the price stopped falling and turned up more than once. It is a zone and not an exact number. It describes the past, and the price can also fall through it."
+  },
+  {
+    "id": "resistance",
+    "term": "Resistance",
+    "short": "A price zone above the current price where rises have stopped before.",
+    "long": "Resistance is a zone where the price stopped rising and turned down more than once. After the price passes it, the same zone often appears as support. It describes the past and promises nothing about the next time."
+  },
+  {
+    "id": "trend-line",
+    "term": "Trend line",
+    "short": "A straight line that joins rising lows or falling highs.",
+    "long": "An uptrend line runs under the price and joins lows that keep rising. A downtrend line runs above it and joins highs that keep falling. The more often the price touched the line and turned, the more notable the line is."
+  },
+  {
+    "id": "channel",
+    "term": "Channel",
+    "short": "Two parallel lines that hold most of the recent moves of the price.",
+    "long": "A channel shows the direction of the price and its usual range around that direction. Its middle line is the straight line that fits the closing prices best. When the price has no steady direction, there is no channel to draw."
+  },
+  {
+    "id": "pivot",
+    "term": "Pivot",
+    "short": "A high or a low where the price turned.",
+    "long": "A pivot high is a day whose high stands above the days before and after it, and a pivot low is a day whose low stands below them. Levels and trend lines are drawn from pivots. A pivot is known only a few days later, once the price has moved away."
+  },
+  {
+    "id": "candle",
+    "term": "Candle",
+    "short": "One bar of a price chart: the open, high, low and close of a period.",
+    "long": "The thick part runs from the opening price to the closing price, and the thin lines reach the highest and lowest prices. Green means that the close was at or above the open, and red that it was below. A candle can stand for a day, four hours or one hour."
+  },
+  {
+    "id": "volume",
+    "term": "Volume",
+    "short": "The number of shares traded in a period.",
+    "long": "Volume counts every share that changed hands. It is compared with the usual volume of the same stock. A price move on high volume had more participants than the same move on low volume."
   }
 ]

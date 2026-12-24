@@ -1,0 +1,11 @@
+{
+  "title": "50-candle average volume",
+  "what": "The usual number of shares traded in one candle, against which today's volume can be compared.",
+  "learnMore": {
+    "definition": "This is the line over the volume bars. It shows what a normal amount of trading looks like for this stock.",
+    "calculation": "The volume of the last 50 candles is added up and divided by 50.",
+    "howToRead": "A bar well above the line means that many more shares changed hands than usual. A price move on high volume has more participants behind it than the same move on low volume.",
+    "watchFor": "Volume often jumps on the day of quarterly results and when the big indexes are updated, and falls around holidays. One very large day also lifts the average for the 50 candles that follow.",
+    "ourRule": "The app takes the plain average of the last 50 candles of the chart. The comparison in the table of figures uses the last finished day, because the volume of an open session is not complete."
+  }
+}

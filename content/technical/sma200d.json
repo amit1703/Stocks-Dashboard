@@ -1,0 +1,11 @@
+{
+  "title": "200-day average",
+  "what": "The average closing price of the last 200 trading days, which shows the long-term direction of the price.",
+  "learnMore": {
+    "definition": "This line is a simple moving average (SMA) of about ten months of trading. It smooths out the daily moves, so that only the long trend is left.",
+    "calculation": "The closing prices of the last 200 trading days are added up and divided by 200. Each new day enters and the oldest one leaves, so the line moves slowly.",
+    "howToRead": "A price above a rising line is usually described as a long-term uptrend, and a price below a falling line as a long-term downtrend. The distance between them shows how far the price has moved from its long-term average.",
+    "watchFor": "The line looks back, so it turns only after the price has already turned. When the price moves sideways it can cross the line many times without a new trend.",
+    "ourRule": "The app takes the plain average of the last 200 daily closes, adjusted for stock splits but not for dividends. The line starts only after 200 days of trading. It is drawn on the daily chart only."
+  }
+}

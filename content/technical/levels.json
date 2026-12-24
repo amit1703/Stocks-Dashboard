@@ -1,0 +1,11 @@
+{
+  "title": "Support and resistance",
+  "what": "Price zones where the stock has turned more than once, below the price as support and above it as resistance.",
+  "learnMore": {
+    "definition": "Support is a zone below the price where falls have stopped before. Resistance is a zone above the price where rises have stopped before.",
+    "calculation": "The app looks for pivots, which are the points where the price turned. Pivots at nearly the same price are joined into one zone.",
+    "howToRead": "More touches, and more recent ones, make a zone more notable. After the price passes through a resistance, the same zone often appears as support, and the other way round.",
+    "watchFor": "A level is a zone and not an exact number, so the price can pass it a little and return. A level shows where the price turned in the past and does not promise that it will turn there again.",
+    "ourRule": "The app takes the pivots of the last 500 trading days, where a pivot is a high or a low that stands out from the 5 days on each side. Pivots are joined when they are within half the ATR or 0.5% of the price, whichever is larger. A zone needs at least 2 pivots. A touch from about a year ago (250 trading days) counts half as much as one from today. Up to 4 zones on each side are shown, within 25% of the price."
+  }
+}
