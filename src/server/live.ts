@@ -108,7 +108,7 @@ const unavailable = (deps: LiveDeps, cause: unknown) =>
 
 // ---- tickers -------------------------------------------------------------------------------------
 
-async function ensureTickers(deps: LiveDeps): Promise<void> {
+export async function ensureTickers(deps: LiveDeps): Promise<void> {
   const { db, now } = deps;
   const loaded = getCachedAnyAge<number>(db, 'sec-tickers', 'all');
   if (loaded && now().getTime() - Date.parse(loaded.fetchedAt) <= 7 * DAY) return;
