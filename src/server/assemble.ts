@@ -26,6 +26,11 @@ const NO_FIGURES = 'The SEC has no financial statements for this symbol. It may 
 const NO_QUARTERS = 'Quarterly data is not available for this company because it reports to the SEC only once a year.';
 const POSSIBLE_SPLIT = 'Some share figures may not be adjusted for a stock split.';
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+// A report normally appears within 3 months of a quarter's end, and within 4 months of a year's end.
+const MAX_AGE_DAYS = { quarterly: 200, annual: 500 };
+const DATE = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
+
 /** Companies outside the US file 20-F or 40-F once a year instead of 10-K and 10-Q. */
 export const isForeignFiler = (secFacts: RawFact[]) => secFacts.length > 0 && !secFacts.some((f) => /^10-[KQ]/.test(f.form));
 
@@ -69,6 +74,11 @@ export function assemblePage(input: AssembleInput): CompanyPageData {
   for (const note of override.notes ?? []) info(note);
   if (input.secFacts.length === 0) info(NO_FIGURES);
   if (isForeign && !hasForeignQuarters) info([NO_QUARTERS, input.quarterlyHint].filter(Boolean).join(' '));
+  const shown = quarterly.periods.length > 0 ? 'quarterly' : 'annual';
+  const latest = { quarterly, annual }[shown].periods.at(-1);
+  if (latest && (input.now.getTime() - Date.parse(latest.end)) / DAY_MS > MAX_AGE_DAYS[shown]) {
+    notices.push({ level: 'warn', text: `The latest figures available for this company are for the period that ended on ${DATE.format(new Date(latest.end))}. It may have published newer reports.` });
+  }
   if (hasPossibleSplit(quarterlyView) || hasPossibleSplit(annualView)) notices.push({ level: 'warn', text: POSSIBLE_SPLIT });
 
   return {

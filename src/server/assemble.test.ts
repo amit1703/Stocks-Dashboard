@@ -61,7 +61,7 @@ test('TSM: no quarters and no valuation, and the page says why', () => {
   expectValid(page);
   expect(page.company).toMatchObject({ isForeignFiler: true, currency: 'TWD' });
   expect(page.quarterly.periods).toEqual([]);
-  expect(texts(page)).toEqual([`${NO_QUARTERS} Add a key.`]);
+  expect(texts(page)).toEqual([`${NO_QUARTERS} Add a key.`, 'The latest figures available for this company are for the period that ended on Dec 31, 2024. It may have published newer reports.']);
   expect(card(page, 'valuation').status).toBe('unavailable');
   expect(card(page, 'valuation', 'annual').status).toBe('unavailable');
 });

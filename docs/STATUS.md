@@ -1,0 +1,60 @@
+# Status
+
+Checked on December 24, 2026. Version 1 runs on live SEC data. No API keys were available, so prices, valuation and the quarters of most foreign companies have not been tried with the real services.
+
+## What you need to do
+
+1. In the project folder: `npm install`, then `cp .env.example .env.local`.
+2. Open `.env.local` and fill in `SEC_CONTACT` with your name and email address. Without it no company loads.
+3. `npm run dev`, then open <http://localhost:3000>.
+4. When you have time, add the two free keys to `.env.local` and start the dashboard again: [Finnhub](https://finnhub.io/register) for the share price and valuation, [Alpha Vantage](https://www.alphavantage.co/support/#api-key) for the quarters of foreign companies.
+5. After adding the keys, run `npm run live-check`. It also compares Alpha Vantage's Nebius revenue with the figures taken from the company's releases.
+
+## What works
+
+- Search over the SEC's full list of tickers, by ticker or name.
+- The stock page: six headline numbers and 12 charts, quarterly and annual, up to 5 years, each with its source and an explanation from the company's own numbers.
+- Nebius: nine quarters, from its results releases (Q3 2024 to Q3 2026), without any key.
+- The watchlist, which is kept in `data/app.db` on your computer.
+- The glossary.
+- When the SEC cannot be reached, the page shows the stored figures and their date.
+
+Opened in a browser at 1280 px and 375 px on a production build: the home page, the glossary, NVDA, MSFT, AMD, SNOW, NBIS, TSM, AAPL, JPM, SPY and an unknown ticker. None had an error or scrolled sideways. Search, adding to the watchlist, the annual view and the chart tooltip were also tried at 375 px on `npm run dev`. Opening the home page does not load the companies in the watchlist, so it costs no Alpha Vantage requests.
+
+## Not verified
+
+- Live answers from Finnhub and Alpha Vantage. Their code is tested only on hand-written sample files.
+- Running on a Mac, and opening it from a real phone. The checks ran on Linux.
+- The figures of companies outside the samples were not compared with their reports one by one.
+
+## Known problems
+
+- **Quarters you add yourself.** Nebius's file `data/manual-quarters/NBIS.json` has to be extended by hand after each results release.
+- **Nebius:** EPS and diluted shares are missing for Q4 2024 and Q4 2025, because the releases do not give them. Its P/E therefore stays empty until Q4 2026 is added.
+- **Nebius** reports cost of revenue without depreciation, so its gross margin looks high. The page says so.
+- **TSM** has no SEC figures after 2024, so its page is two years old without an Alpha Vantage key. The page says so.
+- **The stock split warning** also appears where a company listed on the stock market and its share count jumped (SNOW, PLTR, CRWV). Nothing is wrong with the figures there.
+- **NVDA** did not report capex separately for the first three quarters of fiscal 2023, and **SNOW** its share count for Q1 of fiscal 2025. They show as missing.
+- **AMZN** has no R&D figure, because it reports "technology and infrastructure" instead.
+- **Banks and insurers** show only what fits: JPM has no revenue, margins or cash flow cards.
+- **Funds** such as SPY open with empty cards and a notice.
+- A foreign company that reports in dollars, and whose US share stands for several ordinary shares, would get wrong P/S and P/FCF, and possibly a wrong P/E.
+- When the newest quarter lacks a figure, the "This quarter" sentence describes the latest quarter that has it. It names that quarter, but does not say that the newest is missing.
+- An unknown ticker shows the "not found" page with HTTP status 200.
+
+## Left for later
+
+Analyst estimates, valuation over time, AI commentary, comparing companies, and revenue by segment.
+
+## Output of `npm run live-check`
+
+```text
+Share prices: skipped: no key
+NVDA: 20 quarters, 5 years | latest FY2027-Q3 | revenue 115,844M USD | price none | ok 9 | partial [freeCashFlow capex] | notReported [] | unavailable [valuation]
+MSFT: 20 quarters, 5 years | latest FY2027-Q1 | revenue 92,279M USD | price none | ok 11 | partial [] | notReported [] | unavailable [valuation]
+AMD: 20 quarters, 5 years | latest FY2026-Q3 | revenue 13,377M USD | price none | ok 11 | partial [] | notReported [] | unavailable [valuation]
+SNOW: 20 quarters, 5 years | latest FY2027-Q3 | revenue 1,735.375M USD | price none | ok 8 | partial [cashDebt shares] | notReported [inventory] | unavailable [valuation] | warn: Some share figures may not be adjusted for a stock split.
+NBIS: 9 quarters, 2 years | latest FY2026-Q3 | revenue 980.8M USD | price none | ok 7 | partial [revenueGrowth earnings shares] | notReported [inventory] | unavailable [valuation] | info: Figures before the mid-2024 separation from Yandex describe a different business and are hidden. | info: Nebius reports cost of revenue excluding depreciation, so its gross margin looks higher than that of companies that include it.
+TSM: 0 quarters, 5 years | latest FY2024 | revenue 2,894,307.7M TWD | price none | ok 9 | partial [cashDebt] | notReported [sbc] | unavailable [valuation] | info: Quarterly data is not available for this company because it reports to the SEC only once a year. Add ALPHAVANTAGE_API_KEY to .env.local to see quarters. | warn: The latest figures available for this company are for the period that ended on Dec 31, 2024. It may have published newer reports.
+NBIS against Alpha Vantage: skipped: no key
+```

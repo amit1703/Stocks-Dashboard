@@ -4,15 +4,23 @@ A local web dashboard that shows the fundamentals of US-listed companies as quar
 
 ## Run it
 
-You need Node 20 or later.
+You need [Node](https://nodejs.org) 20 or later. In the project folder, the first time only:
 
 ```bash
-cp .env.example .env.local   # first time only
-npm install                  # first time only
+npm install
+cp .env.example .env.local
+open -e .env.local           # on a Mac; any text editor works
+```
+
+Fill in `SEC_CONTACT` with your name and email address, and save. Then, every time:
+
+```bash
 npm run dev
 ```
 
-Open <http://localhost:3000>. From a phone on the same Wi-Fi, open `http://<mac-ip>:3000`.
+Open <http://localhost:3000>. From a phone on the same Wi-Fi, open `http://<mac-ip>:3000`; `ipconfig getifaddr en0` prints the address of a Mac. Stop the dashboard with Ctrl+C.
+
+After a change to `.env.local`, stop it and start it again.
 
 ## Settings
 
@@ -20,8 +28,8 @@ Open <http://localhost:3000>. From a phone on the same Wi-Fi, open `http://<mac-
 
 | Variable | What it is for |
 | --- | --- |
-| `SEC_CONTACT` | A name and email address, sent to the SEC with every request as it requires |
-| `ALPHAVANTAGE_API_KEY` | Quarterly figures of foreign companies |
+| `SEC_CONTACT` | A name and email address, sent to the SEC with every request as it requires. The only setting that is needed |
+| `ALPHAVANTAGE_API_KEY` | Quarterly figures of foreign companies. Nebius works without it |
 | `FINNHUB_API_KEY` | Current share price, used by the valuation card |
 
 ## Development
@@ -29,7 +37,9 @@ Open <http://localhost:3000>. From a phone on the same Wi-Fi, open `http://<mac-
 | Command | What it does |
 | --- | --- |
 | `npm run check` | Type check, lint and tests |
-| `npm run fixtures:pages` | Rebuild the sample pages in `fixtures/pages` |
+| `npm run fixtures:pages` | Rebuild the sample pages in `fixtures/pages` from the recorded SEC data (offline) |
 | `npm run fixtures:sec` | Record SEC data again into `fixtures/sec` (needs network) |
+| `npm run live-check` | Load the sample companies from the live sources and print one line for each. Add tickers to check others: `npm run live-check -- AAPL` |
+| `DATA_MODE=fixtures npm run dev` | Run on the sample pages, without network |
 
-The design and the implementation plan are in `docs/superpowers/`.
+What works and what is still open is in [docs/STATUS.md](docs/STATUS.md). The design and the implementation plan are in `docs/superpowers/`.
