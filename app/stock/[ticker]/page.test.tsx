@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { CompanyNotFoundError, getCompanyPage } from '@/src/server/company';
+import { UpstreamUnavailableError } from '@/src/server/live';
 import { loadSamplePage } from '@/fixtures';
 import NotFound from './not-found';
 import StockPage from './page';
@@ -39,6 +40,13 @@ test('an unknown ticker goes to the not found page', async () => {
 test('any other failure is not reported as an unknown ticker', async () => {
   vi.mocked(getCompanyPage).mockRejectedValue(new Error('SEC unreachable'));
   await expect(open('NVDA')).rejects.toThrow('SEC unreachable');
+});
+
+test('a missing SEC contact shows how to set it', async () => {
+  vi.mocked(getCompanyPage).mockRejectedValue(new UpstreamUnavailableError('sec_contact_missing', null));
+  render(await open('NVDA'));
+  expect(screen.getByRole('heading', { name: 'One setting is missing' })).toBeInTheDocument();
+  expect(screen.getByText('SEC_CONTACT=Your Name you@example.com')).toBeInTheDocument();
 });
 
 test('the not found page names the ticker and offers a search', () => {

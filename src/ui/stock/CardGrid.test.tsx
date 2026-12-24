@@ -24,7 +24,7 @@ test('shows all cards in order, each with its title and source', () => {
   for (const id of CARD_IDS) {
     const card = within(screen.getByTestId(`card-${id}`));
     expect(card.getByRole('heading', { name: CARD_DEFS[id].title })).toBeInTheDocument();
-    expect(card.getByText('Source: Sample data')).toBeInTheDocument();
+    expect(card.getByText('Source: SEC filings (10-Q, 10-K)')).toBeInTheDocument();
   }
   expect(screen.queryByText('Not reported by this company')).not.toBeInTheDocument();
 });
@@ -38,7 +38,7 @@ test('leaves out a card the company does not report and names it at the bottom',
 });
 
 test('an unavailable card shows its note instead of a chart', () => {
-  show(sample('TSM'));
+  show(sample('TSM'), 'annual');
   const card = screen.getByTestId('card-valuation');
   expect(card).toHaveTextContent('Valuation is hidden for companies that do not report in US dollars.');
   expect(card.querySelector('.recharts-wrapper')).toBeNull();
