@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type JSX, type ReactNode } from 'react';
 import type { Lang } from './lang';
+import { MESSAGES, type Messages } from './messages';
 
 const LanguageContext = createContext<Lang>('en');
 
@@ -11,3 +12,5 @@ export function LanguageProvider({ lang, children }: { lang: Lang; children: Rea
 }
 
 export const useLang = (): Lang => useContext(LanguageContext);
+
+export const useMessages = (): Messages => MESSAGES[useLang()];

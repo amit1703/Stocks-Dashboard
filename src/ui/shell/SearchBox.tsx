@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type JSX, type KeyboardEvent } from 'react';
 import type { SearchResult } from '@/src/contract/types';
+import { useMessages } from '@/src/i18n/LanguageProvider';
 import { stockPath } from './paths';
 
 const MIN_LENGTH = 2;
@@ -13,6 +14,7 @@ const MAX_RESULTS = 8;
 interface Answer { query: string; results: SearchResult[] | null; isSetupMissing?: boolean; }
 
 export function SearchBox(): JSX.Element {
+  const t = useMessages();
   const router = useRouter();
   const listId = useId();
   const [text, setText] = useState('');
@@ -94,12 +96,12 @@ export function SearchBox(): JSX.Element {
       <input
         type="text"
         role="combobox"
-        aria-label="Search ticker or company"
+        aria-label={t.search}
         aria-expanded={showList}
         aria-controls={listId}
         aria-autocomplete="list"
         aria-activedescendant={showList && results.length > 0 ? `${listId}-${selected}` : undefined}
-        placeholder="Search ticker or company"
+        placeholder={t.search}
         autoComplete="off"
         autoCapitalize="none"
         autoCorrect="off"
@@ -121,7 +123,7 @@ export function SearchBox(): JSX.Element {
       {showList && (
         <div className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-sm border border-panel-border bg-panel shadow-lg shadow-black/40">
           {results.length > 0 ? (
-            <ul id={listId} role="listbox" aria-label="Companies">
+            <ul id={listId} role="listbox" aria-label={t.companies}>
               {results.map((result, index) => (
                 <li
                   key={result.ticker}
@@ -132,7 +134,9 @@ export function SearchBox(): JSX.Element {
                   onMouseDown={(event) => event.preventDefault()}
                   onMouseEnter={() => setSelected(index)}
                   onClick={() => go(result.ticker)}
-                  className="cursor-pointer truncate px-3 py-2.5 aria-selected:bg-accent/20"
+                  // Names are cut at their end, which is on the right in both directions.
+                  dir="ltr"
+                  className="cursor-pointer truncate rtl:text-right px-3 py-2.5 aria-selected:bg-accent/20"
                 >
                   <span className="font-semibold">{result.ticker}</span>
                   <span className="text-muted"> — {result.name}</span>
@@ -141,9 +145,9 @@ export function SearchBox(): JSX.Element {
             </ul>
           ) : (
             <p role="status" className="px-3 py-2.5 text-muted">
-              {!current ? 'Searching…' : current.results ? 'No company found'
-                : current.isSetupMissing ? 'Set SEC_CONTACT in .env.local, then restart the dashboard'
-                  : 'Search is not available right now'}
+              {!current ? t.searching : current.results ? t.noCompanyFound
+                : current.isSetupMissing ? t.searchNeedsSetup
+                  : t.searchFailed}
             </p>
           )}
         </div>

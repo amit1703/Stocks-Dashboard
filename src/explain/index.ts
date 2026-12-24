@@ -9,7 +9,7 @@ import { describePace, describeSeries, indexBefore, lastReportedIndex } from './
 export interface Explanation {
   what: string;
   thisPeriod: string | null;
-  periodHeading?: string;
+  periodHeading: string;
   learnMore: { heading: string; body: string }[];
   typeNote: string | null;
 }

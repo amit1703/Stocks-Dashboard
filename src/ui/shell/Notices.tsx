@@ -1,5 +1,9 @@
+'use client';
+
 import type { JSX } from 'react';
 import type { Notice } from '@/src/contract/types';
+import { useLang } from '@/src/i18n/LanguageProvider';
+import { translateNote } from '@/src/i18n/notes';
 
 const STYLES: Record<Notice['level'], string> = {
   info: 'border-panel-border bg-panel text-muted',
@@ -7,12 +11,13 @@ const STYLES: Record<Notice['level'], string> = {
 };
 
 export function Notices({ notices }: { notices: Notice[] }): JSX.Element | null {
+  const lang = useLang();
   if (notices.length === 0) return null;
   return (
     <ul className="space-y-2">
       {notices.map((notice) => (
         <li key={notice.text} className={`rounded-sm border px-4 py-3 text-sm ${STYLES[notice.level]}`}>
-          {notice.text}
+          {translateNote(notice.text, lang)}
         </li>
       ))}
     </ul>

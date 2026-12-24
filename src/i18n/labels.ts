@@ -62,6 +62,11 @@ export const cardTitle = (id: CardId, lang: Lang): string => (lang === 'he' ? CA
 export const calendarLabel = (label: string, lang: Lang): string =>
   lang === 'he' ? label.replace(/[A-Z][a-z]{2}/g, (month) => MONTHS_HE[month] ?? month) : label;
 
+/** A day in this year: 'Dec 23'. */
+export function formatDay(iso: string, lang: Lang): string {
+  return new Intl.DateTimeFormat(lang === 'he' ? 'he-IL' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
+}
+
 export function formatDate(iso: string, lang: Lang): string {
   return new Intl.DateTimeFormat(lang === 'he' ? 'he-IL' : 'en-US', {
     dateStyle: lang === 'he' ? 'long' : 'medium', timeZone: 'UTC',

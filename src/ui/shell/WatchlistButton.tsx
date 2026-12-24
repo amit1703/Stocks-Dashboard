@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useState, type JSX } from 'react';
+import { useMessages } from '@/src/i18n/LanguageProvider';
 import { addTicker, fetchWatchlist, removeTicker } from './watchlistApi';
 
 export function WatchlistButton({ ticker }: { ticker: string }): JSX.Element {
+  const t = useMessages();
   const [listed, setListed] = useState(false);
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -44,9 +46,9 @@ export function WatchlistButton({ ticker }: { ticker: string }): JSX.Element {
           listed ? 'border-text' : 'border-panel-border hover:border-text'
         }`}
       >
-        {listed ? 'In watchlist' : 'Add to watchlist'}
+        {listed ? t.inWatchlist : t.addToWatchlist}
       </button>
-      {failed && <p role="alert" className="mt-1 text-sm text-warn">Could not update the watchlist. Try again.</p>}
+      {failed && <p role="alert" className="mt-1 text-sm text-warn">{t.watchlistUpdateFailed}</p>}
     </div>
   );
 }
