@@ -1,0 +1,11 @@
+{
+  "title": "VWAP",
+  "what": "The average price paid during one trading day, where prices with more shares traded count for more.",
+  "learnMore": {
+    "definition": "VWAP stands for volume-weighted average price. It starts again every morning when the market opens.",
+    "calculation": "For each short stretch of the day, the typical price is multiplied by the number of shares traded. The sum since the open is divided by all the shares traded since the open.",
+    "howToRead": "A price above the line means that the stock trades above the average price paid that day, and a price below it means the opposite. Large investors often use VWAP to check the price they got.",
+    "watchFor": "Early in the day the line rests on little trading and moves easily. It says nothing about the days before, because it starts again each morning.",
+    "ourRule": "The app draws it on the 4-hour and 1-hour charts only, because one daily candle has a single VWAP value and not a line. For the last 60 days it is computed from 5-minute prices. Before that it is computed from hourly prices, which is less exact."
+  }
+}

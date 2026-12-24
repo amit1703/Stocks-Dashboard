@@ -1,4 +1,5 @@
 import type { CardId } from '@/src/contract/ids';
+import type { OverlayId } from '@/src/explain/technicalContent';
 import type { Timeframe } from '@/src/technical/types';
 
 export type View = 'quarterly' | 'annual';
@@ -37,4 +38,12 @@ export const technicalPath = (ticker: string, timeframe: Timeframe = '1d') =>
 
 export function timeframeFromQuery(params: { tf?: string | string[] }): Timeframe {
   return params.tf === '4h' || params.tf === '1h' ? params.tf : '1d';
+}
+
+/** The page that explains a drawing. With a ticker, it leads back to the chart it was opened from. */
+export function overlayPath(id: OverlayId, ticker?: string, timeframe: Timeframe = '1d'): string {
+  const params = new URLSearchParams();
+  if (ticker) params.set('ticker', ticker.toUpperCase());
+  if (ticker && timeframe !== '1d') params.set('tf', timeframe);
+  return `/technical/learn/${id}${params.size > 0 ? `?${params}` : ''}`;
 }

@@ -27,6 +27,8 @@ export function LevelsList({ page, marks, onChanged }: {
   // The touches are days, on every timeframe.
   const day = (at: number) => formatBarDate(at, '1d', lang);
 
+  const lastTouch = (level: Level) => day(Math.max(...level.touches.map((p) => p.t)));
+
   const rows: (Level | null)[] = [...levels].sort((a, b) => b.price - a.price);
   const under = rows.findIndex((level) => level!.price < close);
   rows.splice(under < 0 ? rows.length : under, 0, null);
@@ -67,8 +69,9 @@ export function LevelsList({ page, marks, onChanged }: {
                 title={level.touches.length > 0 ? t.levelDetails(level.touches.map((p) => day(p.t)).join(' · '), level.score.toFixed(1)) : undefined}
               >
                 {level.touches.length}
+                {level.touches.length > 0 && <span className="block text-xs text-muted sm:hidden">{lastTouch(level)}</span>}
               </td>
-              <td className={`${cell} hidden text-muted sm:table-cell`}>{level.touches.length > 0 ? day(Math.max(...level.touches.map((p) => p.t))) : '—'}</td>
+              <td className={`${cell} hidden text-muted sm:table-cell`}>{level.touches.length > 0 ? lastTouch(level) : '—'}</td>
               <td className="py-1.5 ps-3 text-end">
                 {level.origin === 'auto' ? (
                   <button type="button" className={PILL} disabled={busy} aria-label={t.hideLevel(money(level.price))}

@@ -1,7 +1,7 @@
 import { addMark, fetchTechnicalPage, removeMark, UnknownTickerError } from './technicalApi';
 
 const answer = (response: Response) => {
-  const fetch = vi.fn(async (..._args: [string, RequestInit?]) => response);
+  const fetch = vi.fn<typeof globalThis.fetch>(async () => response);
   vi.stubGlobal('fetch', fetch);
   return fetch;
 };

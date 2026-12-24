@@ -10,6 +10,7 @@ import { RulesPanel } from './RulesPanel';
 import * as api from './technicalApi';
 
 vi.mock('./technicalApi');
+vi.mock('next/navigation', () => ({ useParams: () => ({}), useSearchParams: () => new URLSearchParams() }));
 const page = samplePage('NVDA', '1d');
 beforeEach(() => { vi.mocked(api.addMark).mockResolvedValue({ id: 1, ticker: 'NVDA', kind: 'level', value: 1 }); });
 afterEach(() => vi.resetAllMocks());
@@ -86,6 +87,14 @@ test('a figure that needs more history says so, and a missing channel or level h
   expect(value('Place in the channel (0% bottom, 100% top)')).toHaveTextContent('no clear channel');
   expect(value('Nearest support')).toHaveTextContent('none near the price');
   expect(within(value('Short') as HTMLElement).getByText('Down')).toHaveClass('text-neg');
+});
+
+test('two VWAPs of the owner are told apart by where they start', () => {
+  const custom = (anchorT: number) => ({ ...page.anchoredVwaps[0], id: `custom-${anchorT}`, kind: 'custom' as const, anchorT });
+  const [first, second] = [Date.UTC(2026, 11, 1) / 1000, Date.UTC(2026, 11, 2, 15, 30) / 1000];
+  render(<HoverLegend page={{ ...page, anchoredVwaps: [custom(first), custom(second)] }} on={new Set(DEFAULT_ON)} candle={null} />);
+  expect(screen.getByText('VWAP from Dec 1, 2026')).toBeInTheDocument();
+  expect(screen.getByText('VWAP from Dec 2, 2026, 10:30')).toBeInTheDocument();
 });
 
 test('the legend shows the hovered candle, and the last one otherwise', () => {

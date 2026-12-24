@@ -25,6 +25,9 @@ const formatBarHour = (t: number, timeframe: Timeframe, lang: Lang) =>
 export const formatBarTime = (t: number, timeframe: Timeframe, lang: Lang): string =>
   (timeframe === '1d' ? formatBarDate(t, timeframe, lang) : `${formatBarDate(t, timeframe, lang)}, ${formatBarHour(t, timeframe, lang)}`);
 
+/** Where an anchored VWAP starts. A day is midnight UTC; any other time is an hour of a session. */
+export const formatAnchor = (t: number, lang: Lang): string => formatBarTime(t, t % 86_400 === 0 ? '1d' : '1h', lang);
+
 /** A label under the chart: a year, a month, a day or an hour, whichever changes there. */
 export function formatTick(t: number, unit: 'year' | 'month' | 'day' | 'time', timeframe: Timeframe, lang: Lang): string {
   if (unit === 'time') return formatBarHour(t, timeframe, lang);

@@ -18,7 +18,7 @@ import { ReadoutTable } from './ReadoutTable';
 import { RulesPanel } from './RulesPanel';
 import { TechnicalChart } from './TechnicalChart';
 import { addMark, fetchMarks, fetchTechnicalPage, removeMark, UnknownTickerError } from './technicalApi';
-import { formatBarDate, formatBarTime } from './time';
+import { formatAnchor, formatBarTime } from './time';
 import { TimeframeTabs } from './TimeframeTabs';
 import { useMarkChange } from './useMarkChange';
 import { useTechSettings } from './useTechSettings';
@@ -69,7 +69,8 @@ export function TechnicalView({ ticker, timeframe, children }: {
   if (state === 'unknown') notFound();
 
   // While another timeframe loads the old chart stays; if it fails, the old chart would stand under the wrong name.
-  const shown = page && (page.timeframe === timeframe || state === 'loading') ? page : null;
+  const shown = page && (page.timeframe === timeframe || state !== 'failed') ? page : null;
+  const loading = state === 'loading' || (state === 'ready' && page?.timeframe !== timeframe);
   const anchors = marks.filter((mark) => mark.kind === 'anchor').sort((a, b) => a.value - b.value);
   const { readout } = page ?? {};
 
@@ -102,8 +103,7 @@ export function TechnicalView({ ticker, timeframe, children }: {
         {anchors.length > 0 && (
           <ul className="flex flex-wrap gap-2">
             {anchors.map((mark) => {
-              // An anchor set on a daily candle is midnight UTC; any other is an hour of a session.
-              const date = formatBarDate(mark.value, mark.value % 86_400 === 0 ? '1d' : '1h', lang);
+              const date = formatAnchor(mark.value, lang);
               return (
                 <li key={mark.id} className="flex items-center gap-2 rounded-full bg-panel py-1.5 ps-3.5 pe-2 text-sm">
                   {t.customAnchor(date)}
@@ -130,12 +130,12 @@ export function TechnicalView({ ticker, timeframe, children }: {
           </div>
         )}
         {shown && overlays ? (
-          <div aria-busy={state === 'loading'} className={`space-y-4 transition-opacity ${state === 'loading' ? 'opacity-50' : ''}`}>
+          <div aria-busy={loading} className={`space-y-4 transition-opacity ${loading ? 'opacity-50' : ''}`}>
             <HoverLegend page={shown} on={on} candle={hovered} />
             <div className="relative">
               <TechnicalChart
                 page={shown} on={on} onHover={setHovered}
-                onCandleClick={(candle, point) => setClicked({ candle, ...point })}
+                onCandleClick={(candle, point) => { if (!loading) setClicked({ candle, ...point }); }}
               />
               {clicked && (
                 <CandleMenu

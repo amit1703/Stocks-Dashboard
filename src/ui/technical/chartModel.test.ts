@@ -24,6 +24,18 @@ test('a line without a single value is left out', () => {
   expect(buildChartModel(page, all).lines.map((line) => line.id)).not.toContain('sma200w');
 });
 
+test('the VWAP of a session is not joined to the next one, and no line runs over a gap', () => {
+  const page = samplePage('NVDA', '4h');
+  page.lines.ema9 = page.lines.ema9!.map((point, i) => (i === 30 ? { ...point, v: null } : point));
+  const line = (id: string) => buildChartModel(page, all).lines.find((l) => l.id === id)!.data;
+  const vwap = line('vwapSession');
+  const end = vwap.length - 1;
+  // Two candles a session: every second point ends one, but the newest has nothing after it.
+  expect(vwap.slice(-5).map((p) => p.last ?? false)).toEqual([true, false, true, false, false]);
+  expect(vwap[end].time).toBe(page.candles.at(-1)!.t);
+  expect(line('ema9').filter((p) => p.last).map((p) => p.time)).toEqual([page.candles[29].t]);
+});
+
 test('an overlay that is off is not in the model', () => {
   expect(buildChartModel(daily, without('ema9')).lines.map((line) => line.id)).not.toContain('ema9');
   const model = buildChartModel(daily, without('levels', 'volume', 'channel', 'trendLines', 'pivots', 'anchoredVwap'));

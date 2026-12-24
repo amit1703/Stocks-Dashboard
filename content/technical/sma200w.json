@@ -1,0 +1,11 @@
+{
+  "title": "200-week average",
+  "what": "The average closing price of the last 200 weeks, a line that shows where the price stands against almost four years.",
+  "learnMore": {
+    "definition": "This is a simple moving average (SMA) of weekly closes. It covers almost four years, so it is the slowest line on the chart.",
+    "calculation": "The daily candles are joined into weeks, and the last close of each week is taken. The last 200 of these closes are added up and divided by 200.",
+    "howToRead": "The line shows a price level that sums up several years of trading. A stock in a long uptrend can stay far above it for years, so a return to it is a large move.",
+    "watchFor": "A stock that has traded for less than 200 weeks has no such line. Because the line is slow, it says little about the coming days or weeks.",
+    "ourRule": "The app builds weekly candles from the daily ones and takes the plain average of the last 200 weekly closes. The line is drawn on the daily chart only. When there are fewer than 200 weeks, the line is left out and the page says so."
+  }
+}

@@ -7,7 +7,7 @@ import { Ltr } from '@/src/i18n/Ltr';
 import type { Candle, LineId, TechnicalPageData } from '@/src/technical/types';
 import { changeColor } from './changeColor';
 import { LINE_STYLE, OVERLAY_COLORS, type OverlaySwitch } from './overlays';
-import { formatBarTime } from './time';
+import { formatAnchor, formatBarTime } from './time';
 
 /** The figures of the candle under the pointer, or of the last one. */
 export function HoverLegend({ page, on, candle }: {
@@ -34,7 +34,7 @@ export function HoverLegend({ page, on, candle }: {
       };
     });
   const anchored = !on.has('anchoredVwap') ? [] : page.anchoredVwaps.map((anchor) => ({
-    id: anchor.id, color: OVERLAY_COLORS.anchoredVwap, label: t.anchors[anchor.kind],
+    id: anchor.id, color: OVERLAY_COLORS.anchoredVwap, label: anchor.kind === 'custom' ? t.customAnchor(formatAnchor(anchor.anchorT, lang)) : t.anchors[anchor.kind],
     text: price(anchor.points.find((p) => p.t === shown.t)?.v ?? null),
   }));
 

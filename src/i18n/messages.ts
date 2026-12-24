@@ -1,6 +1,6 @@
 import type { NewsSourceId } from '@/src/news/types';
 import type { PointFlag } from '@/src/contract/types';
-import type { AnchorKind, CandleSourceId, Timeframe, TrendState } from '@/src/technical/types';
+import type { AnchorKind, CandleSourceId, Stance, Timeframe, TrendState } from '@/src/technical/types';
 import type { OverlaySwitch } from '@/src/ui/technical/overlays';
 import { isolate, isolateLatin } from './bidi';
 import type { Lang } from './lang';
@@ -137,9 +137,9 @@ const en = {
       volumeAverage: '50-bar volume average',
       anchors: {
         ytd: 'VWAP from the start of the year', high52w: 'VWAP from the 52-week high', low52w: 'VWAP from the 52-week low',
-        earnings: 'VWAP from the last results', custom: 'VWAP from your point',
-      } satisfies Record<AnchorKind, string>,
-      anchorShort: { ytd: 'Year start', high52w: '52w high', low52w: '52w low', earnings: 'Results', custom: 'Yours' } satisfies Record<AnchorKind, string>,
+        earnings: 'VWAP from the last results',
+      } satisfies Record<Exclude<AnchorKind, 'custom'>, string>,
+      anchorShort: { ytd: 'Year start', high52w: '52w high', low52w: '52w low', earnings: 'Results' } satisfies Record<Exclude<AnchorKind, 'custom'>, string>,
       anchorHere: 'Anchor VWAP here',
       close: 'Close',
       customAnchor: (date: string) => `VWAP from ${date}`,
@@ -197,9 +197,37 @@ const en = {
       sessionOpen: 'session still open',
     },
     // Workstream E: the menu, the list and the explanations.
-    shell: {},
+    shell: {
+      nav: { label: 'Screens', news: 'News', fundamentals: 'Fundamentals', technical: 'Technical', glossary: 'Glossary' },
+      list: {
+        intro: 'The stocks you follow, by what their price chart shows. Open one to see its chart.',
+        sampleNotice: 'For now this list shows sample companies and prices, not real ones, and not your own watchlist.',
+        dayChange: 'Day change',
+        fromSma200d: 'From the 200-day average',
+        trendShort: 'Short trend',
+        trendLong: 'Long trend',
+      },
+      trends: { up: 'Up', down: 'Down', sideways: 'Sideways' },
+      whatIs: (title: string) => `What is this: ${title}`,
+      backToList: 'Back to Technical',
+      parts: {
+        definition: 'What it is', calculation: 'How it is calculated', howToRead: 'How to read it',
+        watchFor: 'What to watch for', ourRule: 'The rule used here',
+      },
+    },
     // Workstream F: the AI opinion.
-    opinion: {},
+    opinion: {
+      title: 'AI reading',
+      intro: 'An AI reads the figures of this page and says in plain words what they show. It sees no chart and no news.',
+      ask: 'Ask AI for a technical reading',
+      asking: 'Reading the figures…',
+      askAgain: 'Ask again',
+      stances: { bullish: 'Bullish', neutral: 'Neutral', bearish: 'Bearish' } satisfies Record<Stance, string>,
+      fields: { trend: 'Trend', momentum: 'Momentum', volume: 'Volume', levels: 'Support and resistance', watchFor: 'What would change this' },
+      writtenBy: (model: string, time: string) => `Written by ${model} from the figures above, ${time}. Not advice.`,
+      noKey: 'Add GEMINI_API_KEY to .env.local to get a reading.',
+      failed: 'The reading could not be loaded. Try again.',
+    },
   },
 };
 
@@ -336,9 +364,9 @@ const he: Messages = {
       volumeAverage: 'ממוצע נפח של 50 נרות',
       anchors: {
         ytd: isolateLatin('VWAP מתחילת השנה'), high52w: isolateLatin('VWAP מהשיא של 52 שבועות'), low52w: isolateLatin('VWAP מהשפל של 52 שבועות'),
-        earnings: isolateLatin('VWAP מהדוחות האחרונים'), custom: isolateLatin('VWAP מהנקודה שלך'),
+        earnings: isolateLatin('VWAP מהדוחות האחרונים'),
       },
-      anchorShort: { ytd: 'תחילת השנה', high52w: 'שיא שנתי', low52w: 'שפל שנתי', earnings: 'דוחות', custom: 'שלך' },
+      anchorShort: { ytd: 'תחילת השנה', high52w: 'שיא שנתי', low52w: 'שפל שנתי', earnings: 'דוחות' },
       anchorHere: isolateLatin('להתחיל VWAP מכאן'),
       close: 'סגירה',
       customAnchor: (date) => isolateLatin(`VWAP מ-${date}`),
@@ -396,9 +424,37 @@ const he: Messages = {
       sessionOpen: 'המסחר עוד פתוח',
     },
     // Workstream E: the menu, the list and the explanations.
-    shell: {},
+    shell: {
+      nav: { label: 'מסכים', news: 'חדשות', fundamentals: 'פונדמנטלי', technical: 'טכני', glossary: 'מילון' },
+      list: {
+        intro: 'המניות שבמעקב, לפי מה שרואים בגרף המחיר שלהן. לחיצה על מניה פותחת את הגרף שלה.',
+        sampleNotice: 'בינתיים מוצגות כאן חברות ומחירים לדוגמה בלבד. אלה לא מחירים אמיתיים, וזו לא רשימת המעקב שלך.',
+        dayChange: 'שינוי יומי',
+        fromSma200d: 'מרחק מממוצע 200 יום',
+        trendShort: 'מגמה קצרה',
+        trendLong: 'מגמה ארוכה',
+      },
+      trends: { up: 'עולה', down: 'יורדת', sideways: 'דשדוש' },
+      whatIs: (title) => `מה זה: ${title}`,
+      backToList: 'חזרה למסך הטכני',
+      parts: {
+        definition: 'מה זה', calculation: 'איך מחשבים', howToRead: 'איך קוראים את זה',
+        watchFor: 'למה לשים לב', ourRule: 'הכלל שלפיו זה מצויר כאן',
+      },
+    },
     // Workstream F: the AI opinion.
-    opinion: {},
+    opinion: {
+      title: 'ניתוח של AI',
+      intro: isolateLatin('AI קורא את המספרים שבעמוד הזה ואומר במילים פשוטות מה רואים בהם. הוא לא רואה את הגרף ולא חדשות.'),
+      ask: isolateLatin('לקבל ניתוח טכני מ-AI'),
+      asking: 'קורא את המספרים…',
+      askAgain: 'לשאול שוב',
+      stances: { bullish: 'שורי', neutral: 'ניטרלי', bearish: 'דובי' },
+      fields: { trend: 'מגמה', momentum: 'מומנטום', volume: 'מחזור מסחר', levels: 'תמיכה והתנגדות', watchFor: 'מה ישנה את התמונה' },
+      writtenBy: (model, time) => `נכתב על ידי ${isolate(model)} לפי המספרים שלמעלה (${time}). לא המלצה.`,
+      noKey: isolateLatin('כדי לקבל ניתוח צריך להוסיף את GEMINI_API_KEY לקובץ .env.local.'),
+      failed: 'לא ניתן היה לטעון את הניתוח. אפשר לנסות שוב.',
+    },
   },
 };
 

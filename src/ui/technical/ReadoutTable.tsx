@@ -2,10 +2,11 @@
 
 import type { JSX, ReactNode } from 'react';
 import { formatChange, formatValue } from '@/src/contract/format';
-import { useMessages } from '@/src/i18n/LanguageProvider';
+import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import type { Readout, TrendState } from '@/src/technical/types';
 import { changeColor } from './changeColor';
+import { formatAnchor } from './time';
 
 const TREND_COLORS: Record<TrendState, string> = { up: 'text-pos', down: 'text-neg', sideways: 'text-muted' };
 
@@ -13,6 +14,7 @@ const percent = (value: number) => formatChange(value / 100, 'pct');
 
 /** Every computed figure that the AI opinion is based on. */
 export function ReadoutTable({ readout, currency }: { readout: Readout; currency: string }): JSX.Element {
+  const lang = useLang();
   const t = useMessages().technical.chart;
   const none = (text: string) => <span className="font-normal text-muted">{text}</span>;
   const missing = none(t.notEnoughHistory);
@@ -47,7 +49,9 @@ export function ReadoutTable({ readout, currency }: { readout: Readout; currency
     { title: t.groups.levels, rows: [
       [t.nearestResistance, place(readout.nearestResistance)],
       [t.nearestSupport, place(readout.nearestSupport)],
-      ...readout.avwaps.map(({ kind, pctAway }): [string, ReactNode] => [t.anchors[kind], distance(pctAway)]),
+      ...readout.avwaps.map(({ kind, anchorT, pctAway }): [string, ReactNode] => [
+        kind === 'custom' ? t.customAnchor(formatAnchor(anchorT, lang)) : t.anchors[kind], distance(pctAway),
+      ]),
     ] },
   ];
 

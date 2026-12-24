@@ -34,7 +34,9 @@ vi.mock('lightweight-charts', async (original) => {
     },
   };
 });
-vi.mock('next/navigation', () => ({ notFound: () => { throw new Error('NEXT_NOT_FOUND'); } }));
+vi.mock('next/navigation', () => ({
+  notFound: () => { throw new Error('NEXT_NOT_FOUND'); }, useParams: () => ({}), useSearchParams: () => new URLSearchParams(),
+}));
 
 let fail: Timeframe | null;
 let requests: string[];
@@ -98,6 +100,17 @@ test('a clicked candle can start a VWAP, and the page is loaded again', async ()
   expect(requests).toContain(`POST /api/technical/NVDA/marks {"kind":"anchor","value":${t}}`);
   await waitFor(() => expect(pageRequests()).toHaveLength(2));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('the old chart stays, without a menu, until another timeframe has loaded', async () => {
+  const { rerender } = render(<TechnicalView ticker="NVDA" timeframe="1d" />);
+  await screen.findByTestId('technical-chart');
+  const daily = samplePage('NVDA', '1d').candles[1200];
+  rerender(<TechnicalView ticker="NVDA" timeframe="4h" />);
+  act(() => library.listeners.click!({ time: daily.t, point: { x: 10, y: 10 }, paneIndex: 0 }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  await waitFor(() => expect(library.visible).toHaveBeenCalledTimes(2));
+  expect(library.created).toHaveBeenCalledOnce();
 });
 
 test('a timeframe that fails does not leave the chart of another under its name', async () => {

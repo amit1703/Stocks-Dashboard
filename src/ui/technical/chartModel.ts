@@ -3,7 +3,8 @@ import { LEVEL_COLORS, levelNames } from './levelNames';
 import { LINE_STYLE, OVERLAY_COLORS, type OverlaySwitch } from './overlays';
 
 export type Pane = 'price' | 'volume' | 'cci';
-export interface ModelPoint { time: number; value: number; }
+/** last: the line stops here, and the next point starts it anew. */
+export interface ModelPoint { time: number; value: number; last?: true; }
 
 /**
  * What the chart draws. Colours may be design tokens, such as var(--pos), with two hex digits of opacity after them;
@@ -20,8 +21,17 @@ export interface ChartModel {
   markers: { time: number; side: 'high' | 'low' }[];
 }
 
-const withoutGaps = (points: LinePoint[]): ModelPoint[] =>
-  points.flatMap(({ t, v }) => (v === null ? [] : [{ time: t, value: v }]));
+const dayOf = (t: number) => Math.floor(t / 86_400);   // A New York session lies within one UTC day.
+
+/** The points that have a value. The line stops before a gap, and with `bySession` also at the end of each session. */
+function withoutGaps(points: LinePoint[], bySession = false): ModelPoint[] {
+  return points.flatMap(({ t, v }, i): ModelPoint[] => {
+    if (v === null) return [];
+    const next = points[i + 1];
+    const stops = next !== undefined && (next.v === null || (bySession && dayOf(next.t) !== dayOf(t)));
+    return [{ time: t, value: v, ...(stops && { last: true as const }) }];
+  });
+}
 
 export const candleColor = ({ o, c }: Candle): string => (c >= o ? 'var(--pos)' : 'var(--neg)');
 
@@ -33,7 +43,7 @@ export function buildChartModel(page: TechnicalPageData, on: Set<OverlaySwitch>)
 
   const lines: ChartModel['lines'] = (Object.keys(LINE_STYLE) as LineId[])
     .filter((id) => on.has(LINE_STYLE[id].overlay))
-    .map((id) => ({ id, color: LINE_STYLE[id].color, pane: LINE_STYLE[id].pane, data: withoutGaps(page.lines[id] ?? []) }));
+    .map((id) => ({ id, color: LINE_STYLE[id].color, pane: LINE_STYLE[id].pane, data: withoutGaps(page.lines[id] ?? [], id === 'vwapSession') }));
   if (on.has('anchoredVwap')) {
     lines.push(...page.anchoredVwaps.map((anchor) => ({
       id: anchor.id, color: OVERLAY_COLORS.anchoredVwap, pane: 'price' as const, data: withoutGaps(anchor.points), anchor,

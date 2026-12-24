@@ -141,17 +141,18 @@ export function TechnicalChart({ page, on, onCandleClick, onHover }: {
         ...(line.pane === 'volume' && { priceFormat: { type: 'volume' } }),
         ...(line.pane === 'cci' && { priceFormat: { type: 'price', precision: 0, minMove: 1 } }),
       }, paneIds.indexOf(line.pane));
-      added.setData(pointsOf(line.data));
+      // The colour of a point is that of the line from it to the next one.
+      added.setData(at(line.data.map(({ time, value, last }) => ({ time, value, ...(last && { color: 'transparent' }) }))));
       if (line.pane === 'cci') {
         for (const price of [100, -100]) {
           added.createPriceLine({ price, color: color('var(--rule)'), lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false });
         }
       }
       // Several anchored VWAPs share a colour, so each says where it starts.
-      if (line.anchor && byTime.has(line.anchor.anchorT)) {
+      if (line.anchor && line.anchor.anchorT >= page.candles[0].t) {
         createSeriesMarkers(added, [{
           time: line.data[0].time as UTCTimestamp, position: 'aboveBar', shape: 'circle', size: 0.6,
-          color: color(line.color), text: t.anchorShort[line.anchor.kind],
+          color: color(line.color), text: line.anchor.kind === 'custom' ? formatTick(line.anchor.anchorT, 'day', page.timeframe, lang) : t.anchorShort[line.anchor.kind],
         }]);
       }
       series.push(added);
@@ -186,7 +187,7 @@ export function TechnicalChart({ page, on, onCandleClick, onHover }: {
       chart.timeScale().setVisibleLogicalRange({ from: last - bars + 1, to: last + EMPTY_BARS_AT_END });
     }
     shown.current = { candles: page.candles, view };
-  }, [model, page, byTime, lang, t]);
+  }, [model, page, lang, t]);
 
   // Time runs left to right in both languages.
   return <div ref={container} dir="ltr" role="group" aria-label={t.chartLabel(page.ticker)} data-testid="technical-chart" className="h-[420px] md:h-[560px]" />;
