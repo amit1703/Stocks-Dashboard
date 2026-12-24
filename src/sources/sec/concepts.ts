@@ -76,6 +76,7 @@ export function totalDebt(get: DebtLookup): number | null {
   const paper = get('CommercialPaper');
   if (borrowings === null && paper === null) return longTerm;
   const shortTerm = Math.max(borrowings ?? 0, paper ?? 0); // borrowings include commercial paper
+  if (longTerm === null && shortTerm === 0) return null; // says nothing about long-term debt
   // AMD reports the current part of its long-term debt a second time as short-term borrowings.
   const isSameDebt = currentPart !== null && Math.abs(shortTerm - currentPart) <= 0.01 * currentPart;
   return (longTerm ?? 0) + (isSameDebt ? 0 : shortTerm);

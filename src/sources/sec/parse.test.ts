@@ -140,6 +140,10 @@ describe('choosing between facts', () => {
     expect(facts).toEqual([expect.objectContaining({ metric: 'totalDebt', start: null, value: expected })]);
   });
 
+  test('no commercial paper, with nothing said about other debt, is not zero debt (Oracle)', () => {
+    expect(parseCompanyFacts(company({ CommercialPaper: [point('2022-05-31', 0)] }))).toEqual([]);
+  });
+
   test('no figures', () => {
     expect(parseCompanyFacts({ cik: 1, entityName: 'Fund', facts: {} })).toEqual([]);
     expect(parseCompanyFacts({})).toEqual([]);
