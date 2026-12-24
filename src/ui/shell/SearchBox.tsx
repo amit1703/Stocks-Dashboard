@@ -19,13 +19,14 @@ export function SearchBox(): JSX.Element {
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [selected, setSelected] = useState(0);
   const [open, setOpen] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   // Enter pressed before the results arrived: open the first one when they do.
   const openFirst = useRef(false);
 
   const query = text.trim();
   const current = answer?.query === query ? answer : null;
   const results = current?.results ?? [];
-  const showList = open && current !== null;
+  const showList = open && query.length >= MIN_LENGTH;
 
   function go(ticker: string) {
     openFirst.current = false;
@@ -58,7 +59,7 @@ export function SearchBox(): JSX.Element {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query]);
+  }, [query, attempt]);
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing) return;
@@ -67,9 +68,17 @@ export function SearchBox(): JSX.Element {
       setOpen(false);
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      if (results.length > 0) go(results[selected].ticker);
-      else if (query.length > 0 && query.length < MIN_LENGTH) go(query);
-      else if (!current && query) openFirst.current = true;
+      if (!query) return;
+      if (query.length < MIN_LENGTH) return go(query);
+      if (!open) return setOpen(true);
+      if (results.length > 0) return go(results[selected].ticker);
+      if (current?.results) return;
+      openFirst.current = true;
+      if (current) {
+        // The last search failed: try it again.
+        setAnswer(null);
+        setAttempt(attempt + 1);
+      }
     } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && results.length > 0) {
       event.preventDefault();
       if (!open) return setOpen(true);
@@ -100,7 +109,10 @@ export function SearchBox(): JSX.Element {
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
+        onBlur={() => {
+          openFirst.current = false;
+          setOpen(false);
+        }}
         onKeyDown={onKeyDown}
         className="w-full rounded-lg border border-panel-border bg-panel px-3 py-2 text-base placeholder:text-muted focus:border-accent focus:outline-none"
       />
@@ -127,7 +139,7 @@ export function SearchBox(): JSX.Element {
             </ul>
           ) : (
             <p role="status" className="px-3 py-2.5 text-muted">
-              {current?.results ? 'No company found' : 'Search is not available right now'}
+              {!current ? 'Searching…' : current.results ? 'No company found' : 'Search is not available right now'}
             </p>
           )}
         </div>

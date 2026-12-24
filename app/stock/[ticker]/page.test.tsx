@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { CompanyNotFoundError, getCompanyPage } from '@/src/server/company';
+import { loadSamplePage } from '@/fixtures';
 import NotFound from './not-found';
 import StockPage from './page';
 
@@ -15,6 +16,20 @@ vi.mock('@/src/server/company', async (original) => ({
 }));
 
 const open = (ticker: string) => StockPage({ params: Promise.resolve({ ticker }) });
+
+afterEach(() => vi.unstubAllGlobals());
+
+test('shows the header, the notices and the controls of the company in the address', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json([])));
+  const page = loadSamplePage('NBIS')!;
+  vi.mocked(getCompanyPage).mockResolvedValue(page);
+  render(await open('nbis'));
+  expect(getCompanyPage).toHaveBeenLastCalledWith('NBIS');
+  expect(screen.getByRole('heading', { level: 1, name: 'NBIS Nebius Group N.V.' })).toBeInTheDocument();
+  expect(screen.getByText(page.notices[0].text)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Annual' })).toBeInTheDocument();
+  await screen.findByRole('button', { name: 'Add to watchlist' });
+});
 
 test('an unknown ticker goes to the not found page', async () => {
   vi.mocked(getCompanyPage).mockRejectedValue(new CompanyNotFoundError('ZZZZ'));

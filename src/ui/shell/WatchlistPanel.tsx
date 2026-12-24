@@ -49,11 +49,11 @@ export function WatchlistPanel(): JSX.Element {
             <li key={item.ticker} className="flex items-center">
               <Link
                 href={stockPath(item.ticker)}
-                className="flex min-w-0 flex-1 items-center gap-4 py-3 pl-4 hover:bg-accent/5"
+                className="flex min-w-0 flex-1 items-center gap-2 py-3 sm:gap-4 pl-4 hover:bg-accent/5"
               >
                 <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
                   <span className="block font-semibold sm:w-20 sm:shrink-0">{item.ticker}</span>
-                  <span className="block truncate text-sm text-muted">{item.name}</span>
+                  <span className="block text-sm text-muted sm:truncate">{item.name}</span>
                 </span>
                 <span className="w-20 shrink-0 text-right sm:w-28">{formatValue(item.price, 'perShare', 'USD')}</span>
                 <span className="w-24 shrink-0 text-right sm:w-36">
