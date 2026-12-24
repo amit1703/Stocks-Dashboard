@@ -105,6 +105,29 @@ describe('choosing between facts', () => {
       expect.objectContaining({ metric: 'sharesDiluted', value: 1000, currency: null })]);
   });
 
+  describe('discontinued operations', () => {
+    const year = { start: '2025-01-01', end: '2025-12-31', filed: '2026-04-30' };
+    const filing = (form: string) => company({
+      Revenues: [{ ...year, form, val: 530 }],
+      NetIncomeLoss: [{ ...year, form, val: 82 }, { ...year, start: '2024-01-01', end: '2024-12-31', form, val: -641 }],
+      IncomeLossFromContinuingOperations: [{ ...year, form, val: 10 }],
+      EarningsPerShareDiluted: { 'USD/shares': [{ ...year, form, val: 0.33 }] },
+      IncomeLossFromContinuingOperationsPerDilutedShare: { 'USD/shares': [{ ...year, form, val: 0.04 }] },
+      NetCashProvidedByUsedInOperatingActivities: [{ ...year, form, val: 385 }],
+      NetCashProvidedByUsedInOperatingActivitiesContinuingOperations: [{ ...year, form, val: 402 }],
+    });
+    const values = (form: string) => parseCompanyFacts(filing(form)).map((f) => [f.metric, f.value]);
+
+    test('a foreign filer uses continuing operations where given, as its quarterly releases do', () => {
+      expect(values('20-F')).toEqual([['revenue', 530], ['netIncome', 10], ['netIncome', -641], ['epsDiluted', 0.04], ['operatingCashFlow', 402]]);
+      expect(flow(nbis, 'operatingCashFlow', '2025-01-01', '2025-12-31')).toBe(401_900_000);
+    });
+
+    test('a US filer uses the reported totals', () => {
+      expect(values('10-K')).toEqual([['revenue', 530], ['netIncome', 82], ['netIncome', -641], ['epsDiluted', 0.33], ['operatingCashFlow', 385]]);
+    });
+  });
+
   test.each([
     ['notes payable (Oracle)', { LongTermNotesAndLoans: 120, NotesPayableCurrent: 10 }, 130],
     ['current debt as one line (Micron)', { LongTermDebtAndCapitalLeaseObligations: 40, DebtCurrent: 4 }, 44],

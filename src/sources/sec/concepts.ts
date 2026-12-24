@@ -31,6 +31,16 @@ export const SEC_CONCEPTS: Record<BaseMetricId, string[]> = {
   inventory: ['InventoryNet', 'ifrs-full:Inventories'],
 };
 
+/**
+ * Preferred for companies that report to the SEC only once a year. Their quarters come from results releases,
+ * which give continuing operations, so an annual total that includes a sold business (NBIS) would not match them.
+ */
+export const CONTINUING_CONCEPTS: Partial<Record<BaseMetricId, string>> = {
+  netIncome: 'IncomeLossFromContinuingOperations',
+  epsDiluted: 'IncomeLossFromContinuingOperationsPerDilutedShare',
+  operatingCashFlow: 'NetCashProvidedByUsedInOperatingActivitiesContinuingOperations',
+};
+
 /** Value of a debt concept on one date, or null when the company did not report it. */
 type DebtLookup = (concept: string) => number | null;
 

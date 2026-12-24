@@ -1,6 +1,6 @@
 import { BASE_METRICS, type BaseMetricId } from '@/src/contract/ids';
 import type { RawFact } from '../types';
-import { SEC_CONCEPTS, totalDebt } from './concepts';
+import { CONTINUING_CONCEPTS, SEC_CONCEPTS, totalDebt } from './concepts';
 
 interface SecFact { start?: string; end: string; val: number; form: string; filed: string }
 type Units = Record<string, SecFact[]>;
@@ -35,6 +35,12 @@ function reportingCurrency(facts: Facts): string | null {
     return ranked[0]?.[0] ?? null;
   };
   return find(['revenue']) ?? find(BASE_METRICS);
+}
+
+/** Whether the company files 20-F or 40-F instead of 10-K and 10-Q. */
+function isForeignFiler(facts: Facts): boolean {
+  const forms = Object.values(SEC_CONCEPTS).flat().flatMap((c) => Object.values(unitsOf(facts, c)).flat().map((f) => f.form));
+  return forms.some((form) => /^(20|40)-F/.test(form)) && !forms.some((form) => /^10-[KQ]/.test(form));
 }
 
 /** One fact per period: the latest filed, and among those of one filing date the largest. */
@@ -82,10 +88,12 @@ function sumDebt(concepts: string[], byConcept: Map<string, SecFact>[]): SecFact
 export function parseCompanyFacts(json: unknown): RawFact[] {
   const facts = (json as { facts?: Facts } | null)?.facts ?? {};
   const currency = reportingCurrency(facts);
+  const isForeign = isForeignFiler(facts);
   return BASE_METRICS.flatMap((metric): RawFact[] => {
     const unit = metric === 'sharesDiluted' ? 'shares' : metric === 'epsDiluted' ? `${currency}/shares` : currency;
     if (unit === null) return [];
-    const concepts = SEC_CONCEPTS[metric];
+    const continuing = isForeign ? CONTINUING_CONCEPTS[metric] : undefined;
+    const concepts = continuing ? [continuing, ...SEC_CONCEPTS[metric]] : SEC_CONCEPTS[metric];
     const byConcept = concepts.map((concept) => latestFiled(unitsOf(facts, concept)[unit] ?? []));
     const chosen = metric === 'totalDebt' ? sumDebt(concepts, byConcept) : firstAvailable(byConcept);
     return chosen.map((fact) => ({
