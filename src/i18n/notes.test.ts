@@ -43,6 +43,10 @@ const SERVER_TEXTS = [
   'Alpha Vantage could not provide quarters right now: its daily limit may be used up. Try again tomorrow.',
   'Alpha Vantage has no quarters for it either.',
   'Alpha Vantage does not provide EPS.',
+  'Could not be reached.',
+  'Some of it could not be loaded.',
+  'Add SEC_CONTACT to .env.local to see filings.',
+  'Some companies in the watchlist are not in the SEC list.',
   'Quarterly EPS is empty because Alpha Vantage, the source of these quarters, does not include it in its statements. The annual view has EPS from the SEC. Quarterly share counts are shares outstanding, not diluted shares.',
   'Quarterly figures were last updated on Dec 1, 2026.',
   'The share price could not be updated. It is from Dec 23, 2026.',
@@ -51,7 +55,7 @@ const SERVER_TEXTS = [
 
 test.each([...new Set(SERVER_TEXTS.filter(Boolean))])('is fully Hebrew: %s', (text) => {
   // What may stay in Latin letters: period labels, names, forms and settings.
-  const rest = he(text).replace(/Q\d|FY\d\d|SEC|\d\d-[A-Z]|6-K|Alpha Vantage|Finnhub|API|ALPHAVANTAGE_API_KEY|\.env\.local|Nebius|Yandex|EPS|YoY|QoQ/g, '');
+  const rest = he(text).replace(/Q\d|FY\d\d|SEC_CONTACT|SEC|\d\d-[A-Z]|6-K|Alpha Vantage|Finnhub|API|ALPHAVANTAGE_API_KEY|\.env\.local|Nebius|Yandex|EPS|YoY|QoQ/g, '');
   expect(rest).not.toMatch(/[A-Za-z]/);
   expect(rest === '' || /[א-ת]/.test(rest) || text === 'Alpha Vantage').toBe(true);
 });

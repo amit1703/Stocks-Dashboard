@@ -1,3 +1,4 @@
+import type { NewsSourceId } from '@/src/news/types';
 import type { PointFlag } from '@/src/contract/types';
 import { isolateLatin } from './bidi';
 import type { Lang } from './lang';
@@ -64,6 +65,28 @@ const en = {
   otherCharts: 'Other charts',
   previous: 'Previous',
   next: 'Next',
+
+  goToNews: 'Go to news',
+  news: 'News',
+  newsIntro: 'Your companies, the economy, politics and AI. Every line links to its source.',
+  newsUpdated: (time: string) => `Updated ${time}`,
+  updating: 'Updating…',
+  refresh: 'Refresh',
+  newsAbout: 'Show news about',
+  newsFilters: { all: 'All', stocks: 'My stocks', macro: 'Macro', ai: 'AI' },
+  newsFailed: 'The news could not be updated. Try again.',
+  newsEmpty: 'No news here from the last 7 days.',
+  newsNew: 'New since your last visit',
+  newsEarlier: 'Earlier',
+  newsLatest: 'Latest',
+  newsFilings: 'Older company filings',
+  newsAlsoIn: (count: number) => `Also in ${count} more`,
+  showFewer: 'Show fewer',
+  showMore: (count: number) => `Show ${count} more`,
+  newsSources: {
+    sec: 'SEC filings', finnhub: 'Finnhub', yahoo: 'Yahoo Finance', fed: 'Federal Reserve',
+    nvidia: 'Nvidia newsroom', trump: "Trump's posts", marketwatch: 'MarketWatch',
+  } satisfies Record<NewsSourceId, string>,
 
   loadingCompany: 'Loading company data…',
   pageFailed: 'This page could not be loaded',
@@ -139,6 +162,28 @@ const he: Messages = {
   otherCharts: 'גרפים נוספים',
   previous: 'הקודם',
   next: 'הבא',
+
+  goToNews: 'מעבר לחדשות',
+  news: 'חדשות',
+  newsIntro: 'החברות שבמעקב, הכלכלה, הפוליטיקה ובינה מלאכותית. כל שורה מקשרת למקור שלה.',
+  newsUpdated: (time) => `עודכן: ${time}`,
+  updating: 'מעדכן…',
+  refresh: 'רענון',
+  newsAbout: 'סינון חדשות לפי נושא',
+  newsFilters: { all: 'הכול', stocks: 'המניות שלי', macro: 'מאקרו', ai: 'בינה מלאכותית' },
+  newsFailed: 'לא ניתן היה לעדכן את החדשות. אפשר לנסות שוב.',
+  newsEmpty: 'אין כאן חדשות מ-7 הימים האחרונים.',
+  newsNew: 'חדש מאז הביקור האחרון',
+  newsEarlier: 'מוקדם יותר',
+  newsLatest: 'אחרונות',
+  newsFilings: 'דיווחים ישנים יותר של החברות',
+  newsAlsoIn: (count) => (count === 1 ? 'גם במקור נוסף אחד' : `גם ב-${count} מקורות נוספים`),
+  showFewer: 'להציג פחות',
+  showMore: (count) => (count === 1 ? 'להציג עוד אחת' : `להציג עוד ${count}`),
+  newsSources: {
+    sec: 'דיווחים ל-SEC', finnhub: 'Finnhub', yahoo: 'Yahoo Finance', fed: 'הבנק הפדרלי של ארה״ב',
+    nvidia: 'חדר החדשות של Nvidia', trump: 'הפוסטים של טראמפ', marketwatch: 'MarketWatch',
+  },
 
   loadingCompany: 'טוען את נתוני החברה…',
   pageFailed: 'לא ניתן היה לטעון את העמוד',

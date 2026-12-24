@@ -10,6 +10,8 @@ import { loadSamplePage, SAMPLE_TICKERS } from '@/fixtures';
 import { getGlossary } from '@/src/explain/terms';
 import { stripIsolates } from '@/src/i18n/bidi';
 import { LanguageProvider } from '@/src/i18n/LanguageProvider';
+import news from '@/fixtures/news.json';
+import { NewsPanel } from './news/NewsPanel';
 import { CompanyHeader } from './shell/CompanyHeader';
 import { GlossaryList } from './shell/GlossaryList';
 import { Notices } from './shell/Notices';
@@ -85,6 +87,17 @@ test('the watchlist is in Hebrew: empty, filled and failed', async () => {
   hebrew(<WatchlistPanel />);
   await screen.findByRole('alert');
   expectHebrew();
+});
+
+test('the news screen is in Hebrew, and headlines stay as published', async () => {
+  serve(news);
+  hebrew(<NewsPanel />);
+  await screen.findByRole('region', { name: 'חדש מאז הביקור האחרון' });
+  const published = [...news.stories, ...news.filings].flatMap((s) => [s.publisher, s.summary, ...s.tickers, ...(s.publisher === 'SEC' ? [s.title.split(':')[0]] : [s.title]),
+    ...s.others.flatMap((o) => [o.publisher, o.title])]).filter(Boolean);
+  expectHebrew([...published, ...news.sources.map((s) => s.name)]);
+  const headline = screen.getByText(news.stories.find((s) => s.publisher !== 'SEC')!.title);
+  expect(headline).toHaveAttribute('dir', 'ltr');
 });
 
 test.each([[[], 200], [{}, 500], [{ error: 'sec_contact_missing' }, 503]])('the search box is in Hebrew after %j', async (body, status) => {

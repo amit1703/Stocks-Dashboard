@@ -60,6 +60,11 @@ const RULES: Rule[] = [
     'הנתונים מלפני ההיפרדות מ-Yandex באמצע 2024 מתארים עסק אחר, ולכן הם מוסתרים.'],
   ['Nebius reports cost of revenue excluding depreciation, so its gross margin looks higher than that of companies that include it.',
     'ב-Nebius עלות ההכנסות מדווחת בלי פחת, ולכן שולי הרווח הגולמי שלה נראים גבוהים יותר מאשר בחברות שכוללות אותו.'],
+  // News sources
+  ['Could not be reached.', 'לא ניתן היה להתחבר.'],
+  ['Some of it could not be loaded.', 'חלק מהחדשות לא נטענו.'],
+  ['Add SEC_CONTACT to .env.local to see filings.', 'כדי לראות דיווחים צריך להוסיף את SEC_CONTACT לקובץ .env.local.'],
+  ['Some companies in the watchlist are not in the SEC list.', 'חלק מהחברות ברשימת המעקב לא מופיעות ברשימה של ה-SEC.'],
   // Sources
   ['SEC filings \\(([^)]+)\\)', (forms) => `דוחות ל-SEC (${forms})`],
   ['Company results releases (6-K)', 'הודעות של החברה על תוצאות (6-K)'],
