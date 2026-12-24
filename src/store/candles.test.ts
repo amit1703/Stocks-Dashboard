@@ -30,13 +30,18 @@ test('a fresh answer is stored and reused until it is too old', async () => {
   expect(yahoo.fetchCandles).toHaveBeenCalledTimes(3);
 });
 
-test('candles fetched in the session are fetched once more after it closes', async () => {
+test('candles are fetched again after the close, and once more when the closing figures have settled', async () => {
   const db = openDb(':memory:');
   const yahoo = source('yahoo', () => bars(2));
-  await loadCandles(db, [yahoo], 'NVDA', '1d', new Date('2026-12-24T20:55:00Z'));
-  await loadCandles(db, [yahoo], 'NVDA', '1d', new Date('2026-12-24T21:05:00Z'));
-  await loadCandles(db, [yahoo], 'NVDA', '1d', new Date('2026-12-25T02:00:00Z'));
-  expect(yahoo.fetchCandles).toHaveBeenCalledTimes(2);
+  const at = async (iso: string) => {
+    await loadCandles(db, [yahoo], 'NVDA', '1d', new Date(iso));
+    return yahoo.fetchCandles.mock.calls.length;
+  };
+  expect(await at('2026-12-23T20:55:00Z')).toBe(1);
+  expect(await at('2026-12-23T21:00:05Z')).toBe(2);
+  expect(await at('2026-12-23T21:20:00Z')).toBe(2);
+  expect(await at('2026-12-23T21:30:00Z')).toBe(3);
+  expect(await at('2026-12-24T08:59:00Z')).toBe(3);
 });
 
 test('the second source answers when the first fails or is empty', async () => {
@@ -79,4 +84,9 @@ test('a symbol with stored candles is not lost when the fallback does not know i
   await loadCandles(db, [source('yahoo', () => bars(2))], 'NVDA', '1d', open);
   expect(await loadCandles(db, [down('yahoo'), source('twelvedata', () => null)], 'NVDA', '1d', later(open, 60)))
     .toMatchObject({ candles: bars(2), stale: true });
+});
+
+test('a fallback that does not know the symbol does not turn an outage into an unknown symbol', async () => {
+  await expect(loadCandles(openDb(':memory:'), [down('yahoo'), source('twelvedata', () => null)], 'NVDA', '1d', open))
+    .rejects.toThrow(CandlesUnavailableError);
 });

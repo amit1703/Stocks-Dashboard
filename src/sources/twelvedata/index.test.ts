@@ -50,3 +50,9 @@ test('an HTTP error names the service and not the URL; a 404 is an unknown symbo
   vi.stubGlobal('fetch', async () => Response.json({ status: 'error', code: 404 }, { status: 404 }));
   expect(await createTwelveDataCandleSource('SECRET').fetchCandles('ZZZZ', '1d')).toBeNull();
 });
+
+test('a share class is asked for with a dot', async () => {
+  const fetchJson = vi.fn(async (url: string) => (url ? daily : null));
+  await createTwelveDataCandleSource('KEY', fetchJson).fetchCandles('BRK-B', '1d');
+  expect(fetchJson.mock.calls[0][0]).toContain('symbol=BRK.B&');
+});

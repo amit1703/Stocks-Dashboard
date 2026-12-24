@@ -5,6 +5,7 @@ import type { Database } from './db';
 
 const CACHE = 'candles';
 const MINUTE = 60_000;
+const SETTLING = 30 * MINUTE;
 
 export interface StoredCandles { candles: Candle[]; source: CandleSourceId; fetchedAt: string; stale: boolean; }
 
@@ -15,16 +16,22 @@ export function maxAgeMs(now: Date): number {
   return isRegularSession(now) ? 15 * MINUTE : 12 * 60 * MINUTE;
 }
 
-/** Candles fetched in the session hold an unfinished bar, so they are not reused after it closes. */
+/**
+ * Candles fetched in the session hold an unfinished bar, and just after it the closing auction may still be missing.
+ * So stored candles are not reused across the close, nor across the moment half an hour later.
+ */
 function isFresh(fetchedAt: string, now: Date): boolean {
   const fetched = new Date(fetchedAt);
-  return now.getTime() - fetched.getTime() <= maxAgeMs(now) && isRegularSession(fetched) === isRegularSession(now);
+  const sameSide = (delay: number) => isRegularSession(new Date(fetched.getTime() - delay))
+    === isRegularSession(new Date(now.getTime() - delay));
+  return now.getTime() - fetched.getTime() <= maxAgeMs(now) && sameSide(0) && sameSide(SETTLING);
 }
 
 /**
  * Stored candles while they are fresh; otherwise the first source that answers, whose candles replace the stored ones
  * whole. When every source fails, the stored candles with `stale: true`, or CandlesUnavailableError with none stored.
- * null when a source does not know the symbol, unless candles of it are stored: then that source counts as failed.
+ * null when a source does not know the symbol. That counts as a failure instead when candles of it are stored, or when
+ * an earlier source failed: the fallback knows fewer symbols, and an outage must not look like an unknown ticker.
  */
 export async function loadCandles(
   db: Database, sources: CandleSource[], ticker: string, interval: FetchInterval, now: Date,
@@ -38,7 +45,7 @@ export async function loadCandles(
   for (const source of sources) {
     try {
       const candles = await source.fetchCandles(symbol, interval);
-      if (candles === null && !entry) return null;
+      if (candles === null && !entry && failures.length === 0) return null;
       if (!candles?.length) throw new Error(`${source.id} has no candles for ${key}`);
       putCached(db, CACHE, key, { candles, source: source.id }, now);
       return { candles, source: source.id, fetchedAt: now.toISOString(), stale: false };

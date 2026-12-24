@@ -42,8 +42,10 @@ export function createTwelveDataCandleSource(
   return {
     id: 'twelvedata',
     async fetchCandles(ticker, interval) {
+      // The SEC list, and so this app, writes BRK-B for what is BRK.B elsewhere.
+      const symbol = encodeURIComponent(ticker.replace('-', '.'));
       const answer = answerSchema.parse(await fetchJson('https://api.twelvedata.com/time_series'
-        + `?symbol=${encodeURIComponent(ticker)}&interval=${INTERVAL[interval]}&outputsize=5000&adjust=splits`
+        + `?symbol=${symbol}&interval=${INTERVAL[interval]}&outputsize=5000&adjust=splits`
         + `&timezone=America/New_York&apikey=${encodeURIComponent(apiKey)}`));
       if (answer.status === 'error') {
         if (answer.code === 400 || answer.code === 404) return null;
