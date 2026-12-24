@@ -19,7 +19,10 @@ export interface NewsDeps {
   fetch: Pick<typeof defaultFetch, 'text' | 'json'>;
   finnhubKey?: string;
 }
-const newsDeps = (): NewsDeps => ({ live: liveDeps(), fetch: defaultFetch, finnhubKey: process.env.FINNHUB_API_KEY });
+export const newsDeps = (): NewsDeps => ({ live: liveDeps(), fetch: defaultFetch, finnhubKey: process.env.FINNHUB_API_KEY });
+
+/** Stories published before this time are no longer shown, except filings. */
+export const recentSince = (now: Date): string => new Date(now.getTime() - SHOWN).toISOString();
 
 /** What is stored, without fetching anything. */
 export function readNews(deps?: NewsDeps): NewsFeed {
@@ -27,7 +30,7 @@ export function readNews(deps?: NewsDeps): NewsFeed {
   const { db, now } = (deps ?? newsDeps()).live;
   const watchlist = listTickers(db);
   const newSince = getNewsState<string>(db, 'newSince');
-  const recent = new Date(now().getTime() - SHOWN).toISOString();
+  const recent = recentSince(now());
   const items = listNews(db, watchlist, new Date(now().getTime() - KEPT));
   const rank = (list: typeof items) => rankStories(list, watchlist, newSince, now());
   return {

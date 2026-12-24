@@ -37,8 +37,19 @@ export function deleteNewsBefore(db: Database, before: Date): void {
   db.transaction(() => {
     db.prepare('DELETE FROM news WHERE published_at < ?').run(before.toISOString());
     db.prepare('DELETE FROM news_tickers WHERE news_id NOT IN (SELECT id FROM news)').run();
+    db.prepare('DELETE FROM news_translations WHERE news_id NOT IN (SELECT id FROM news)').run();
   })();
 }
+
+export interface Translation { id: string; title: string; summary: string; }
+
+export function saveTranslations(db: Database, lang: string, translations: Translation[]): void {
+  const insert = db.prepare('INSERT OR REPLACE INTO news_translations (news_id, lang, title, summary) VALUES (?, ?, ?, ?)');
+  db.transaction(() => { for (const { id, title, summary } of translations) insert.run(id, lang, title, summary); })();
+}
+
+export const listTranslations = (db: Database, lang: string): Translation[] =>
+  db.prepare('SELECT news_id AS id, title, summary FROM news_translations WHERE lang = ?').all(lang) as Translation[];
 
 export function getNewsState<T>(db: Database, key: string): T | null {
   const value = db.prepare('SELECT value FROM news_state WHERE key = ?').pluck().get(key) as string | undefined;

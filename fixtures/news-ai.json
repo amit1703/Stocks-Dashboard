@@ -1,0 +1,205 @@
+{
+  "en": {
+    "enabled": true,
+    "summary": {
+      "madeAt": "2026-12-24T22:10:00.000Z",
+      "categories": {
+        "all": [
+          {
+            "text": "Sample point: an Nvidia supplier is adding chip packaging capacity.",
+            "links": [
+              {
+                "publisher": "example.com",
+                "title": "Sample: Nvidia supplier expands chip packaging capacity",
+                "url": "https://example.com/packaging",
+                "publishedAt": "2026-12-24T18:00:00.000Z"
+              }
+            ]
+          },
+          {
+            "text": "Sample point: the Federal Reserve published its latest FOMC statement.",
+            "links": [
+              {
+                "publisher": "Federal Reserve",
+                "title": "Sample: Federal Reserve issues FOMC statement",
+                "url": "https://www.federalreserve.gov/newsevents/pressreleases.htm",
+                "publishedAt": "2026-12-23T19:00:00.000Z"
+              }
+            ]
+          }
+        ],
+        "stocks": [
+          {
+            "text": "Sample point: an Nvidia supplier is adding chip packaging capacity.",
+            "links": [
+              {
+                "publisher": "example.com",
+                "title": "Sample: Nvidia supplier expands chip packaging capacity",
+                "url": "https://example.com/packaging",
+                "publishedAt": "2026-12-24T18:00:00.000Z"
+              }
+            ]
+          }
+        ],
+        "macro": [
+          {
+            "text": "Sample point: the Federal Reserve published its latest FOMC statement.",
+            "links": [
+              {
+                "publisher": "Federal Reserve",
+                "title": "Sample: Federal Reserve issues FOMC statement",
+                "url": "https://www.federalreserve.gov/newsevents/pressreleases.htm",
+                "publishedAt": "2026-12-23T19:00:00.000Z"
+              }
+            ]
+          },
+          {
+            "text": "Sample point: the Senate is debating a bill on chip exports.",
+            "links": [
+              {
+                "publisher": "MarketWatch",
+                "title": "Sample: Senate debates chip export bill",
+                "url": "https://example.com/export-bill",
+                "publishedAt": "2026-12-23T15:00:00.000Z"
+              }
+            ]
+          }
+        ],
+        "ai": [
+          {
+            "text": "Sample point: an Nvidia supplier is adding chip packaging capacity.",
+            "links": [
+              {
+                "publisher": "example.com",
+                "title": "Sample: Nvidia supplier expands chip packaging capacity",
+                "url": "https://example.com/packaging",
+                "publishedAt": "2026-12-24T18:00:00.000Z"
+              }
+            ]
+          },
+          {
+            "text": "Sample point: the Senate is debating a bill on chip exports.",
+            "links": [
+              {
+                "publisher": "MarketWatch",
+                "title": "Sample: Senate debates chip export bill",
+                "url": "https://example.com/export-bill",
+                "publishedAt": "2026-12-23T15:00:00.000Z"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "translations": {},
+    "more": false
+  },
+  "he": {
+    "enabled": true,
+    "summary": {
+      "madeAt": "2026-12-24T22:10:00.000Z",
+      "categories": {
+        "all": [
+          {
+            "text": "נקודה לדוגמה: ספקית של Nvidia מגדילה את כושר אריזת השבבים.",
+            "links": [
+              {
+                "publisher": "example.com",
+                "title": "Sample: Nvidia supplier expands chip packaging capacity",
+                "url": "https://example.com/packaging",
+                "publishedAt": "2026-12-24T18:00:00.000Z"
+              }
+            ]
+          },
+          {
+            "text": "נקודה לדוגמה: הבנק הפדרלי של ארה״ב פרסם את הודעת ה-FOMC האחרונה.",
+            "links": [
+              {
+                "publisher": "Federal Reserve",
+                "title": "Sample: Federal Reserve issues FOMC statement",
+                "url": "https://www.federalreserve.gov/newsevents/pressreleases.htm",
+                "publishedAt": "2026-12-23T19:00:00.000Z"
+              }
+            ]
+          }
+        ],
+        "stocks": [
+          {
+            "text": "נקודה לדוגמה: ספקית של Nvidia מגדילה את כושר אריזת השבבים.",
+            "links": [
+              {
+                "publisher": "example.com",
+                "title": "Sample: Nvidia supplier expands chip packaging capacity",
+                "url": "https://example.com/packaging",
+                "publishedAt": "2026-12-24T18:00:00.000Z"
+              }
+            ]
+          }
+        ],
+        "macro": [
+          {
+            "text": "נקודה לדוגמה: הבנק הפדרלי של ארה״ב פרסם את הודעת ה-FOMC האחרונה.",
+            "links": [
+              {
+                "publisher": "Federal Reserve",
+                "title": "Sample: Federal Reserve issues FOMC statement",
+                "url": "https://www.federalreserve.gov/newsevents/pressreleases.htm",
+                "publishedAt": "2026-12-23T19:00:00.000Z"
+              }
+            ]
+          },
+          {
+            "text": "נקודה לדוגמה: הסנאט דן בהצעת חוק על ייצוא שבבים.",
+            "links": [
+              {
+                "publisher": "MarketWatch",
+                "title": "Sample: Senate debates chip export bill",
+                "url": "https://example.com/export-bill",
+                "publishedAt": "2026-12-23T15:00:00.000Z"
+              }
+            ]
+          }
+        ],
+        "ai": [
+          {
+            "text": "נקודה לדוגמה: ספקית של Nvidia מגדילה את כושר אריזת השבבים.",
+            "links": [
+              {
+                "publisher": "example.com",
+                "title": "Sample: Nvidia supplier expands chip packaging capacity",
+                "url": "https://example.com/packaging",
+                "publishedAt": "2026-12-24T18:00:00.000Z"
+              }
+            ]
+          },
+          {
+            "text": "נקודה לדוגמה: הסנאט דן בהצעת חוק על ייצוא שבבים.",
+            "links": [
+              {
+                "publisher": "MarketWatch",
+                "title": "Sample: Senate debates chip export bill",
+                "url": "https://example.com/export-bill",
+                "publishedAt": "2026-12-23T15:00:00.000Z"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "translations": {
+      "sample-2": {
+        "title": "לדוגמה: ספקית של Nvidia מרחיבה את כושר אריזת השבבים",
+        "summary": "תקציר לדוגמה, למצב שבו הדשבורד פועל בלי רשת."
+      },
+      "sample-3": {
+        "title": "לדוגמה: הבנק הפדרלי מפרסם הודעת FOMC",
+        "summary": ""
+      },
+      "sample-4": {
+        "title": "לדוגמה: הסנאט דן בהצעת חוק על ייצוא שבבים",
+        "summary": "תקציר לדוגמה על מדיניות סחר."
+      }
+    },
+    "more": false
+  }
+}

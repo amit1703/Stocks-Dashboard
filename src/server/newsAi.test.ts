@@ -1,0 +1,127 @@
+// @vitest-environment node
+import { GeminiError, type Prompt } from '@/src/news/gemini';
+import type { NewsItem } from '@/src/news/types';
+import { openDb } from '@/src/store/db';
+import { deleteNewsBefore, listTranslations, saveNews } from '@/src/store/news';
+import { addTicker } from '@/src/store/watchlist';
+import type { LiveDeps } from './live';
+import { readNewsAi, updateNewsAi, type NewsAiDeps } from './newsAi';
+
+beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
+
+const item = (id: string, over: Partial<NewsItem> = {}): NewsItem => ({
+  id, source: 'yahoo', kind: 'article', publisher: 'a.com', title: `Headline ${id}`, summary: '', url: `https://a.com/${id}`,
+  publishedAt: '2026-12-24T10:00:00.000Z', topics: [], general: true, tickers: [], ...over,
+});
+const DEAL = item('deal', { title: 'Nvidia signs $1,200 million deal', summary: 'Shares rose 3%.', general: false, topics: ['ai'], tickers: [{ ticker: 'NVDA', named: true }] });
+const FED = item('fed', { title: 'Fed cuts rates by 0.25 points', topics: ['macro'] });
+
+interface Input { stories?: { number: number; title: string }[]; items?: { number: number; title: string }[]; categories?: { id: string; stories: number[] }[] }
+
+function setup(items: NewsItem[] = [DEAL, FED]) {
+  let time = Date.parse('2026-12-24T14:00:00Z');
+  const db = openDb(':memory:');
+  const now = () => new Date(time);
+  addTicker(db, 'NVDA');
+  const add = (...more: NewsItem[]) => saveNews(db, more, now());
+  add(...items);
+  // Answers like the model: one point per story of a category, and a Hebrew title for every item.
+  const answer = async ({ input }: Prompt): Promise<unknown> => {
+    const { stories, items: titles, categories } = input as Input;
+    if (titles) return { items: titles.map(({ number, title }) => ({ number, title: `עברית ${title}`, description: 'תיאור' })) };
+    return Object.fromEntries(categories!.map(({ id, stories: numbers }) => [id, numbers.map((n) => ({ text: stories![n - 1].title, stories: [n] }))]));
+  };
+  const generate = vi.fn(answer);
+  const deps = { news: { live: { db, now } as unknown as LiveDeps, fetch: { text: vi.fn(), json: vi.fn() } }, generate } satisfies NewsAiDeps;
+  return { db, deps, generate, add, wait: (minutes: number) => { time += minutes * 60_000; } };
+}
+const texts = (ai: Awaited<ReturnType<typeof updateNewsAi>>, id: 'all' | 'stocks' | 'macro' | 'ai') => ai.summary?.categories[id]?.map((p) => p.text).sort();
+
+test('without a key nothing is sent, and a note says what to add', async () => {
+  const { deps } = setup();
+  expect(await updateNewsAi('he', { ...deps, generate: null })).toMatchObject({ enabled: false, summary: null, more: false, note: expect.stringContaining('GEMINI_API_KEY') });
+});
+
+test('each category gets its own summary, and each point links to its story', async () => {
+  const { deps } = setup();
+  const ai = await updateNewsAi('en', deps);
+  expect(texts(ai, 'all')).toEqual([FED.title, DEAL.title]);
+  expect(texts(ai, 'stocks')).toEqual([DEAL.title]);
+  expect(texts(ai, 'macro')).toEqual([FED.title]);
+  expect(ai.summary!.categories.ai![0].links).toEqual([{ publisher: 'a.com', title: DEAL.title, url: DEAL.url, publishedAt: DEAL.publishedAt }]);
+  expect(ai).toMatchObject({ translations: {}, more: false });
+});
+
+test('the same news is never paid for twice, and new news is', async () => {
+  const { deps, generate, add } = setup();
+  await Promise.all([updateNewsAi('he', deps), updateNewsAi('he', deps)]);
+  expect(generate).toHaveBeenCalledTimes(2); // one summary, one batch of translations
+  expect(readNewsAi('he', deps)).toMatchObject({ more: false, translations: { deal: { title: `עברית ${DEAL.title}`, summary: 'תיאור' }, fed: { summary: '' } } });
+  await updateNewsAi('he', deps);
+  expect(generate).toHaveBeenCalledTimes(2);
+  add(item('new'));
+  await updateNewsAi('he', deps);
+  expect(generate).toHaveBeenCalledTimes(4);
+  expect((generate.mock.calls.at(-1)![0].input as Input).items).toHaveLength(1);
+});
+
+test('drops a point with an unknown story, a story of another category, or a figure no story has', async () => {
+  const { deps, generate } = setup();
+  generate.mockImplementation(async ({ input }) => {
+    const { stories } = input as Input;
+    const deal = stories!.find((s) => s.title === DEAL.title)!.number;
+    const fed = stories!.find((s) => s.title === FED.title)!.number;
+    return {
+      all: [{ text: 'Nvidia: 1200 million, up 3%', stories: [deal, 99] }, { text: 'Nvidia: 5 billion', stories: [deal] }, { text: 'Unknown', stories: [99] }, { text: 'None', stories: [] }],
+      macro: [{ text: 'Nvidia', stories: [deal] }, { text: 'Rates fell on December 24', stories: [fed, deal] }], stocks: [], other: [],
+    };
+  });
+  const ai = await updateNewsAi('en', deps);
+  expect(texts(ai, 'all')).toEqual(['Nvidia: 1200 million, up 3%']);
+  expect(ai.summary!.categories.macro).toEqual([{ text: 'Rates fell on December 24', links: [expect.objectContaining({ url: FED.url })] }]);
+  expect(ai.summary!.categories.stocks).toBeUndefined();
+});
+
+test('articles from Finnhub are not sent', async () => {
+  const { deps, generate } = setup([DEAL, item('private', { source: 'finnhub', title: 'From Finnhub' })]);
+  await updateNewsAi('he', deps);
+  expect(JSON.stringify(generate.mock.calls)).not.toContain('From Finnhub');
+  expect(readNewsAi('he', deps).more).toBe(false);
+});
+
+test('a failure keeps what is stored, says why, and is tried again only after 10 minutes', async () => {
+  const { deps, generate, add, wait } = setup();
+  const first = await updateNewsAi('en', deps);
+  add(item('new'));
+  generate.mockRejectedValueOnce(new GeminiError('The Gemini limit is used up for now. Try again later.'));
+  const failed = await updateNewsAi('en', deps);
+  expect(failed).toMatchObject({ summary: first.summary, more: false, note: expect.stringContaining('limit') });
+  await updateNewsAi('en', deps);
+  expect(generate).toHaveBeenCalledTimes(2);
+  wait(11);
+  const later = await updateNewsAi('en', deps);
+  expect(later.note).toBeUndefined();
+  expect(texts(later, 'all')).toContain('Headline new');
+});
+
+test('an answer of another shape counts as a failure', async () => {
+  const { deps, generate } = setup();
+  generate.mockResolvedValue({ all: 'text' });
+  expect(await updateNewsAi('he', deps)).toMatchObject({ summary: null, translations: {}, note: 'Gemini gave no usable answer.' });
+});
+
+test('many headlines are translated in parts, and ones the model leaves out do not cause endless requests', async () => {
+  const { deps, generate } = setup(Array.from({ length: 30 }, (_, i) => item(`n${i}`, { title: `Topic${i} word${i} thing${i}` })));
+  expect((await updateNewsAi('he', deps)).more).toBe(true);
+  generate.mockResolvedValue({ items: [] });
+  const second = await updateNewsAi('he', deps);
+  expect(Object.keys(second.translations)).toHaveLength(25);
+  expect(second.more).toBe(false);
+});
+
+test('a translation goes when its article is deleted', async () => {
+  const { db, deps } = setup();
+  await updateNewsAi('he', deps);
+  deleteNewsBefore(db, new Date('2026-12-25'));
+  expect(listTranslations(db, 'he')).toEqual([]);
+});

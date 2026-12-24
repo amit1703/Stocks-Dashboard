@@ -29,6 +29,18 @@ export interface NewsStory extends NewsLink {
   isNew: boolean;              // arrived since the previous visit
   others: NewsLink[];          // the same story elsewhere
 }
+
+/** The filters of the news screen. Each has its own summary. */
+export type NewsCategory = 'all' | 'stocks' | 'macro' | 'ai';
+export interface NewsPoint { text: string; links: NewsLink[]; } // links: the stories the text is based on, never empty
+/** What the AI model adds to the news in one language. */
+export interface NewsAi {
+  enabled: boolean;            // false without a key
+  summary: { madeAt: string; categories: Partial<Record<NewsCategory, NewsPoint[]>> } | null;
+  translations: Record<string, { title: string; summary: string }>; // by story id; empty in English
+  more: boolean;               // another request would add something
+  note?: string;               // why something is missing
+}
 export interface NewsSourceStatus { source: NewsSourceId; name: string; ok: boolean; note?: string; }
 export interface NewsFeed {
   updatedAt: string | null;    // null before the first refresh

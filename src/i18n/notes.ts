@@ -65,6 +65,13 @@ const RULES: Rule[] = [
   ['Some of it could not be loaded.', 'חלק מהחדשות לא נטענו.'],
   ['Add SEC_CONTACT to .env.local to see filings.', 'כדי לראות דיווחים צריך להוסיף את SEC_CONTACT לקובץ .env.local.'],
   ['Some companies in the watchlist are not in the SEC list.', 'חלק מהחברות ברשימת המעקב לא מופיעות ברשימה של ה-SEC.'],
+  // Summaries and translations of the news
+  ['Add GEMINI_API_KEY to .env.local to see AI summaries and Hebrew headlines.', 'כדי לראות סיכומים וכותרות בעברית צריך להוסיף את GEMINI_API_KEY לקובץ .env.local.'],
+  ['Gemini did not accept the key. Check GEMINI_API_KEY in .env.local.', 'המפתח של Gemini לא התקבל. צריך לבדוק את GEMINI_API_KEY בקובץ .env.local.'],
+  ['Gemini does not offer this model. Check GEMINI_MODEL in .env.local.', 'המודל הזה לא זמין ב-Gemini. צריך לבדוק את GEMINI_MODEL בקובץ .env.local.'],
+  ['The Gemini limit is used up for now. Try again later.', 'המכסה של Gemini נגמרה כרגע. אפשר לנסות שוב מאוחר יותר.'],
+  ['Gemini could not be reached.', 'לא ניתן היה להתחבר ל-Gemini.'],
+  ['Gemini gave no usable answer.', 'לא התקבלה תשובה תקינה מ-Gemini.'],
   // Sources
   ['SEC filings \\(([^)]+)\\)', (forms) => `דוחות ל-SEC (${forms})`],
   ['Company results releases (6-K)', 'הודעות של החברה על תוצאות (6-K)'],

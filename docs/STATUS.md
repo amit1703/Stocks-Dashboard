@@ -26,6 +26,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 
 ## Not verified
 
+- **Gemini's answers.** Summaries and translations are tested only on hand-written answers. With a wrong key, Google's real answer was received and explained on the page. The quality of the Hebrew, the time an answer takes and the limits of the free tier are unknown until a key is added.
 - Live answers from Finnhub. Its code is tested only on a hand-written sample file.
 - Alpha Vantage beyond TSM. There the page showed 20 quarters up to Q3 2026, with revenue, growth, margins and free cash flow. The figures were not compared with TSM's own reports.
 - Opening it from a real phone.
@@ -54,7 +55,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 
 ## Left for later
 
-Analyst estimates, valuation over time, AI commentary, comparing companies, and revenue by segment.
+Analyst estimates, valuation over time, AI commentary on a company's figures, comparing companies, and revenue by segment.
 
 ## Output of `npm run live-check`
 
