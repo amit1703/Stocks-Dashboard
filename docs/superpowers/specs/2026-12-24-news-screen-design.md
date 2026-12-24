@@ -36,6 +36,15 @@ Rejected: Alpha Vantage news (marked premium in its documentation), Google News 
 - "New" means first seen since the previous visit. Opening again within 30 minutes is the same visit.
 - Removing a company from the watchlist hides its news.
 
-## Later
+## Summaries and translation
 
-A daily AI summary, after about a week of use, if the owner still wants it.
+Added on December 24, 2026, after the owner saw the first version and asked for Hebrew headlines, a summary of each category, and Gemini, for which they have a key.
+
+- **One request writes the summaries of all four filters**, so that a story in several of them is sent once. Headlines are translated in batches of 25.
+- **The news never waits for the model.** The page shows the news, then asks for what is missing until nothing is.
+- **Traceable.** A point names its stories by number, and the server turns the numbers into links. It drops points with no valid story or with a figure that is not in them.
+- **Paid for once.** A summary is stored with a hash of its stories, a translation with the id of its article.
+- **News text is untrusted.** The prompt says so, and the model's answer can only become plain text and links to stories already in the database.
+- **Finnhub's articles are not sent.** Its terms forbid passing its data on.
+- **The original stays available**, as Yahoo's terms ask for unmodified text: one press shows the published headlines, and every headline links to its article.
+- **Model:** `gemini-3.5-flash-lite`, at $0.30 per million tokens in and $2.50 out on December 24, 2026. A summary takes about 6,000 tokens in and 1,200 out, which is about half a cent (an estimate, not measured).

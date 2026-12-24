@@ -1,11 +1,16 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import sample from '@/fixtures/news.json';
+import ai from '@/fixtures/news-ai.json';
+import { LanguageProvider } from '@/src/i18n/LanguageProvider';
+import { stripIsolates } from '@/src/i18n/bidi';
 import { NewsPanel } from './NewsPanel';
 
 const respond = (body: unknown, ok = true) => ({ ok, status: ok ? 200 : 500, json: async () => body }) as Response;
-const fetchMock = vi.fn(async (): Promise<Response> => respond(sample));
-beforeEach(() => { fetchMock.mockReset().mockImplementation(async () => respond(sample)); vi.stubGlobal('fetch', fetchMock); });
+const off = { enabled: false, summary: null, translations: {}, more: false, note: 'Add GEMINI_API_KEY to .env.local to see AI summaries and Hebrew headlines.' };
+const answer = (aiBody: unknown) => async (url: string) => respond(url.startsWith('/api/news/ai') ? aiBody : sample);
+const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(answer(off));
+beforeEach(() => { fetchMock.mockReset().mockImplementation(answer(off)); vi.stubGlobal('fetch', fetchMock); });
 afterEach(() => vi.unstubAllGlobals());
 
 test('shows what is new apart from what is earlier, with source and link', async () => {
@@ -30,8 +35,43 @@ test('Refresh forces an update, and a failure keeps the news on the screen', asy
   const button = await screen.findByRole('button', { name: 'Refresh' });
   fetchMock.mockImplementation(async () => respond(null, false));
   await userEvent.click(button);
-  expect(fetchMock).toHaveBeenLastCalledWith('/api/news', expect.objectContaining({ method: 'POST', body: '{"force":true}' }));
+  expect(fetchMock).toHaveBeenCalledWith('/api/news', expect.objectContaining({ method: 'POST', body: '{"force":true}' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('could not be updated');
   await waitFor(() => expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled());
   expect(screen.getByText(/FOMC statement/)).toBeInTheDocument();
+});
+
+test('without a key the news shows as before, with one line on how to add summaries', async () => {
+  render(<NewsPanel />);
+  expect(await screen.findByText(/Add GEMINI_API_KEY/)).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Summary' })).toBeNull();
+});
+
+test('each filter shows its own summary, with links to the sources', async () => {
+  fetchMock.mockImplementation(answer(ai.en));
+  render(<NewsPanel />);
+  const summary = await screen.findByRole('region', { name: 'Summary' });
+  expect(within(summary).getByText(/adding chip packaging capacity/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Macro' }));
+  expect(within(summary).queryByText(/adding chip packaging capacity/)).toBeNull();
+  expect(within(summary).getByRole('link', { name: 'MarketWatch: Sample: Senate debates chip export bill' })).toHaveAttribute('href', 'https://example.com/export-bill');
+});
+
+test('in Hebrew the headlines are translated, and the original is one press away', async () => {
+  fetchMock.mockImplementation(answer(ai.he));
+  render(<LanguageProvider lang="he"><NewsPanel /></LanguageProvider>);
+  const headline = (text: RegExp) => screen.queryAllByRole('link').some((link) => text.test(stripIsolates(link.textContent ?? '')));
+  await waitFor(() => expect(headline(/ספקית של Nvidia מרחיבה/)).toBe(true));
+  await userEvent.click(screen.getByRole('button', { name: 'להציג את המקור' }));
+  expect(headline(/ספקית של Nvidia מרחיבה/)).toBe(false);
+  expect(headline(/Nvidia supplier expands/)).toBe(true);
+});
+
+test('asks again while the server has more to translate', async () => {
+  let left = 2;
+  fetchMock.mockImplementation(async (url, init) => respond(!url.startsWith('/api/news/ai') ? sample
+    : { ...ai.he, more: init?.method === 'POST' && left-- > 0 }));
+  render(<LanguageProvider lang="he"><NewsPanel /></LanguageProvider>);
+  const writes = () => fetchMock.mock.calls.filter(([url, init]) => url === '/api/news/ai?lang=he' && init?.method === 'POST').length;
+  await waitFor(() => expect(writes()).toBe(3));
 });
