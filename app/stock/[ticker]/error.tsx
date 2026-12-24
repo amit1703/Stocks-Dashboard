@@ -13,7 +13,7 @@ export default function StockError({ reset }: { error: Error; reset: () => void 
     reset();
   });
   return (
-    <main className="mx-auto max-w-[1240px] space-y-4 px-5 py-8 sm:px-8">
+    <main className="mx-auto max-w-[1760px] space-y-4 px-5 py-8 sm:px-8 xl:px-12">
       <h1 className="text-4xl font-semibold tracking-tight">{t.pageFailed}</h1>
       <p className="text-muted">{t.pageFailedBody}</p>
       <button

@@ -44,7 +44,13 @@ function describeGaps(gaps: Series[], periods: Period[]): string {
     const range = first === last ? `for ${periods[first].label}` : `from ${periods[first].label} to ${periods[last].label}`;
     return `Complete data is available ${range} only.`;
   }
-  if (missing.length <= MAX_NAMED_GAPS) return `Missing: ${missing.map((p) => p.label).join(', ')}.`;
+  if (missing.length <= MAX_NAMED_GAPS) {
+    const incomplete = gaps.filter((s) => missing.some((p) => s.points[periods.indexOf(p)].value === null));
+    // A share of revenue is missing whenever its amount is, so naming the amount is enough.
+    const amounts = incomplete.filter((s) => s.unit !== 'percent');
+    const names = (amounts.length > 0 ? amounts : incomplete).map((s) => METRIC_LABELS[s.metric]).join(', ');
+    return `No figure was published for ${names} in ${missing.map((p) => p.label).join(', ')}.`;
+  }
   return `Data runs from ${periods[first].label} to ${periods[last].label}, with ${missing.length} of ${periods.length} periods incomplete.`;
 }
 

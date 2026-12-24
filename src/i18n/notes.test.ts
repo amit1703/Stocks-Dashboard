@@ -12,6 +12,7 @@ test('English notes stay as they are', () => {
 test.each([
   ['Complete data is available from Q3 FY25 to Q3 FY26 only.', 'נתונים מלאים קיימים רק מ-Q3 FY25 עד Q3 FY26.'],
   ['Complete data is available for FY25 only.', 'נתונים מלאים קיימים רק עבור FY25.'],
+  ['No figure was published for Diluted EPS in Q4 FY24, Q4 FY25.', 'לא פורסם נתון של רווח מדולל למניה (EPS) עבור Q4 FY24, Q4 FY25.'],
   ['Not reported: Total debt. Missing: Q4 FY24, Q4 FY25.', 'לא דווח: סך החוב. חסר: Q4 FY24, Q4 FY25.'],
   ['The latest figures available for this company are for the period that ended on Dec 31, 2024. It may have published newer reports.',
     'הנתונים האחרונים שיש לחברה הזאת הם לתקופה שהסתיימה ב-31 בדצמבר 2024. ייתכן שהיא פרסמה מאז דוחות חדשים יותר.'],
@@ -61,7 +62,7 @@ const SERVER_TEXTS = [
 
 test.each([...new Set(SERVER_TEXTS.filter(Boolean))])('is fully Hebrew: %s', (text) => {
   // What may stay in Latin letters: period labels, names, forms and settings.
-  const rest = he(text).replace(/Q\d|FY\d\d|SEC_CONTACT|SEC|\d\d-[A-Z]|6-K|Alpha Vantage|Finnhub|ALPHAVANTAGE_API_KEY|GEMINI_API_KEY|GEMINI_MODEL|Gemini|API|AI|\.env\.local|Nebius|Yandex|EPS|YoY|QoQ/g, '');
+  const rest = he(text).replace(/Q\d|FY\d\d|SEC_CONTACT|SEC|\d\d-[A-Z]|6-K|Alpha Vantage|Finnhub|ALPHAVANTAGE_API_KEY|GEMINI_API_KEY|GEMINI_MODEL|Gemini|API|AI|\.env\.local|Nebius|Yandex|EPS|FCF|Capex|SBC|R&D|YoY|QoQ/g, '');
   expect(rest).not.toMatch(/[A-Za-z]/);
   expect(rest === '' || /[א-ת]/.test(rest) || text === 'Alpha Vantage').toBe(true);
 });

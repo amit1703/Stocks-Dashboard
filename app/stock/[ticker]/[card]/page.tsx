@@ -46,7 +46,7 @@ export default async function ChartRoute({ params, searchParams }: Props) {
   if (!id || !exists('quarterly') || !exists('annual')) redirect(stockPath(ticker));
   const { view, range } = viewFromQuery((await searchParams) ?? {});
   return (
-    <main className="mx-auto max-w-[1240px] px-5 pt-6 pb-24 sm:px-8 sm:pt-10">
+    <main className="mx-auto max-w-[1760px] px-5 pt-6 pb-24 sm:px-8 xl:px-12 sm:pt-10">
       {/* The key resets the view and range when moving from one company to another. */}
       <ChartPage key={`${page.company.ticker}-${id}`} page={page} cardId={id} initialView={view} initialRange={range} />
     </main>

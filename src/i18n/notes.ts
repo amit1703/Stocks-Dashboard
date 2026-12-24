@@ -21,6 +21,8 @@ const RULES: Rule[] = [
   [`Complete data is available from ${PERIOD} to ${PERIOD} only.`, (a, b) => `נתונים מלאים קיימים רק מ-${a} עד ${b}.`],
   [`Data runs from ${PERIOD} to ${PERIOD}, with (\\d+) of (\\d+) periods incomplete.`,
     (a, b, n, all) => `הנתונים הם מ-${a} עד ${b}, וב-${n} מתוך ${all} התקופות חסר חלק מהם.`],
+  ['No figure was published for (.+?) in ((?:Q\\d )?FY\\d{2}(?:, (?:Q\\d )?FY\\d{2})*)\\.', (names, list) => `לא פורסם נתון של ${hebrewMetrics(names)} עבור ${list}.`],
+  // The wording of pages stored before the measure was named.
   ['Missing: ([^.]+)\\.', (list) => `חסר: ${list}.`],
   ['Not reported: ([^.]+)\\.', (list) => `לא דווח: ${hebrewMetrics(list)}.`],
   ['Not enough history yet: ([^.]+)\\.', (list) => `עדיין אין מספיק היסטוריה: ${hebrewMetrics(list)}.`],
