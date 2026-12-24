@@ -36,4 +36,4 @@ export interface CompanyPageData {
   fetchedAt: string;           // ISO timestamp
 }
 export interface SearchResult { ticker: string; name: string; }
-export interface WatchlistItem { ticker: string; name: string; price: number | null; revenueGrowthYoY: number | null; }
+export interface WatchlistItem { ticker: string; name: string; price: number | null; priceAsOf?: string | null; revenueGrowthYoY: number | null; }

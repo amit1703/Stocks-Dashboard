@@ -72,7 +72,7 @@ test('quarters in another currency than the annual reports are not mixed in', ()
   const page = build('TSM', { foreignQuarterFacts, foreignSource: 'alphavantage' });
   expect(page.company.currency).toBe('TWD');
   expect(page.quarterly.periods).toEqual([]);
-  expect(texts(page)).toContain(NO_QUARTERS);
+  expect(texts(page)[0]).toBe('Quarterly data is hidden because it is in another currency than the annual reports.');
 });
 
 test('SNOW: inventory is not reported', () => {

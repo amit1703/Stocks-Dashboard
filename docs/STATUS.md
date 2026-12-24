@@ -33,6 +33,8 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - **Nebius:** EPS and diluted shares are missing for Q4 2024 and Q4 2025, because the releases do not give them. Its P/E therefore stays empty until Q4 2026 is added.
 - **Nebius** reports cost of revenue without depreciation, so its gross margin looks high. The page says so.
 - **TSM** has no SEC figures after 2024, so its page is two years old without an Alpha Vantage key. The page says so.
+- **Right after a stock split**, P/E and P/S are wrong by the split ratio until the company's next quarterly filing, and nothing on the page says so. Adding the split to `data/overrides.json` corrects it.
+- **The watchlist** shows the price and growth from your last visit to each company, with the date of the price.
 - **The stock split warning** also appears where a company listed on the stock market and its share count jumped (SNOW, PLTR, CRWV). Nothing is wrong with the figures there.
 - **NVDA** did not report capex separately for the first three quarters of fiscal 2023, and **SNOW** its share count for Q1 of fiscal 2025. They show as missing.
 - **AMZN** has no R&D figure, because it reports "technology and infrastructure" instead.

@@ -173,10 +173,64 @@ test('the watchlist is stored and never fetches', async () => {
   await addToWatchlist('nvda', deps);
   await addToWatchlist('TSM', deps);
   const [nvda, tsm] = await listWatchlist(deps);
-  expect(nvda).toMatchObject({ ticker: 'NVDA', name: 'NVIDIA CORP', price: 200 });
+  expect(nvda).toMatchObject({ ticker: 'NVDA', name: 'NVIDIA CORP', price: 200, priceAsOf: '2026-12-24T12:00:00.000Z' });
   expect(nvda.revenueGrowthYoY).toBeGreaterThan(0);
-  expect(tsm).toEqual({ ticker: 'TSM', name: 'TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD', price: null, revenueGrowthYoY: null });
+  expect(tsm).toEqual({ ticker: 'TSM', name: 'TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD', price: null, priceAsOf: null, revenueGrowthYoY: null });
   await removeFromWatchlist('nvda', deps);
   expect((await listWatchlist(deps)).map((i) => i.ticker)).toEqual(['TSM']);
   for (const fetcher of [secFetch, price.fetchQuote, alphaVantage.fetchFacts]) expect(fetcher).not.toHaveBeenCalled();
+});
+
+test('a 404 counts as no filings even when the error class comes from another module copy', async () => {
+  const notFound = Object.assign(new Error('answered 404'), { name: 'SecRequestError', status: 404 });
+  const { deps, secFetch } = setup();
+  const original = secFetch.getMockImplementation()!;
+  secFetch.mockImplementation(async (url) => { if (url.includes('CIK0001067983')) throw notFound; return original(url); });
+  expect(texts(await getCompanyPage('BRK-B', deps))[0]).toMatch(/no financial statements/);
+});
+
+test('a preferred share does not get the multiples of the common share', async () => {
+  const { deps, secFetch } = setup();
+  const original = secFetch.getMockImplementation()!;
+  secFetch.mockImplementation(async (url) => (url.endsWith('company_tickers.json')
+    ? { 0: { cik_str: 1045810, ticker: 'NVDA-PC', title: 'NVIDIA CORP' } } : original(url)));
+  const page = await getCompanyPage('NVDA-PC', deps);
+  expect(page.quarterly.cards.at(-1)).toMatchObject({ status: 'unavailable', note: 'Valuation is shown only for common shares.' });
+});
+
+test('a failed Alpha Vantage load is not repeated for six hours', async () => {
+  const { deps, alphaVantage, wait } = setup();
+  alphaVantage.fetchFacts.mockRejectedValue(new Error('down'));
+  await getCompanyPage('TSM', deps);
+  await getCompanyPage('TSM', deps);
+  expect(alphaVantage.fetchFacts).toHaveBeenCalledTimes(1);
+  wait(7 * HOUR);
+  await getCompanyPage('TSM', deps);
+  expect(alphaVantage.fetchFacts).toHaveBeenCalledTimes(2);
+});
+
+test('an empty answer does not replace stored figures', async () => {
+  const { deps, secFetch, alphaVantage, wait } = setup();
+  await getCompanyPage('TSM', deps);
+  wait(8 * 24 * HOUR);
+  alphaVantage.fetchFacts.mockResolvedValue([]);
+  secFetch.mockImplementation(async (url) => { throw new SecRequestError(url, 404); });
+  const page = await getCompanyPage('TSM', deps);
+  expect(page.quarterly.periods).toHaveLength(1);
+  expect(page.annual.periods).toHaveLength(5);
+  expect(texts(page)[0]).toMatch(/last updated on Dec 24, 2026.*Quarterly figures were last updated/);
+});
+
+test('two foreign companies at the same time stay under the daily limit', async () => {
+  const { deps, alphaVantage, secFetch } = setup();
+  const original = secFetch.getMockImplementation()!;
+  secFetch.mockImplementation(async (url) => (url.endsWith('company_tickers.json')
+    ? { ...TICKERS, 3: { cik_str: 1046179, ticker: 'TSMWF', title: 'TSM ORDINARY' } } : original(url)));
+  for (let i = 0; i < 20; i++) recordCall(deps.db, 'alphavantage', deps.now());
+  alphaVantage.fetchFacts.mockImplementation(async () => {
+    for (let i = 0; i < 3; i++) { recordCall(deps.db, 'alphavantage', deps.now()); await Promise.resolve(); }
+    return [TSM_QUARTER];
+  });
+  await Promise.all([getCompanyPage('TSM', deps), getCompanyPage('TSMWF', deps)]);
+  expect(alphaVantage.fetchFacts).toHaveBeenCalledTimes(1);
 });

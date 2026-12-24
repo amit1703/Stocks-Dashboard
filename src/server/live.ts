@@ -3,7 +3,7 @@ import type { SearchResult, SourceId } from '@/src/contract/types';
 import { createAlphaVantageSource, fetchAlphaVantageJson } from '@/src/sources/alphavantage';
 import { createFinnhubPriceSource } from '@/src/sources/finnhub';
 import { createManualSource } from '@/src/sources/manual';
-import { createSecSource, fetchSecJson, SecRequestError } from '@/src/sources/sec';
+import { createSecSource, fetchSecJson, isSecNotFound } from '@/src/sources/sec';
 import { countCallsToday, getCachedAnyAge, putCached, recordCall } from '@/src/store/cache';
 import { openDb, type Database } from '@/src/store/db';
 import { getOverride } from '@/src/store/overrides';
@@ -54,7 +54,8 @@ const shared = globalThis as { __liveDeps?: LiveDeps };
 export const liveDeps = (): LiveDeps => (shared.__liveDeps ??= createDeps());
 
 const MINUTE = 60 * 1000;
-const DAY = 24 * 60 * MINUTE;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 const MAX_ALPHA_VANTAGE_CALLS = 22; // of 25 a day; one company takes 3
 const DATE = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
 const formatDay = (iso: string) => DATE.format(new Date(iso));
@@ -74,6 +75,17 @@ function once<T>(db: Database, key: string, work: () => Promise<T>): Promise<T> 
   return task;
 }
 
+const lastInLine = new WeakMap<Database, Promise<unknown>>();
+
+/** One company at a time, so that the daily limit is checked after the calls of the one before are counted. */
+function inLine<T>(db: Database, work: () => Promise<T>): Promise<T> {
+  const task = (lastInLine.get(db) ?? Promise.resolve()).then(work, work);
+  lastInLine.set(db, task);
+  return task;
+}
+
+const isEmptyList = (body: unknown) => Array.isArray(body) && body.length === 0;
+
 interface Loaded<T> { body: T; fetchedAt: string; error?: unknown }
 
 /** The stored copy while it is fresh, else a new one, else the stored copy whatever its age with the error. */
@@ -82,6 +94,7 @@ async function cached<T>({ db, now }: LiveDeps, source: string, key: string, max
   if (stored && now().getTime() - Date.parse(stored.fetchedAt) <= maxAge) return stored;
   try {
     const body = await load();
+    if (stored && isEmptyList(body) && !isEmptyList(stored.body)) throw new Error(`${source} no longer has figures for ${key}`);
     putCached(db, source, key, body, now());
     return { body, fetchedAt: now().toISOString() };
   } catch (error) {
@@ -128,7 +141,7 @@ async function loadSic({ cik }: TickerRow, deps: LiveDeps): Promise<string | und
     return body ?? undefined;
   } catch (error) {
     // Only the wording of some explanations depends on it.
-    if (!(error instanceof SecRequestError)) console.warn(`No industry code for CIK ${cik}:`, error);
+    if (!isSecNotFound(error)) console.warn(`No industry code for CIK ${cik}:`, error);
     return undefined;
   }
 }
@@ -141,12 +154,19 @@ async function loadForeignQuarters(row: TickerRow, deps: LiveDeps): Promise<Fore
 
   let hint = 'Add ALPHAVANTAGE_API_KEY to .env.local to see quarters.';
   try {
-    const { body, fetchedAt, error } = await cached(deps, 'alphavantage-facts', row.ticker, 7 * DAY, () => {
+    const { body, fetchedAt, error } = await cached(deps, 'alphavantage-facts', row.ticker, 7 * DAY, () => inLine(deps.db, async () => {
       if (!deps.alphaVantage) throw new Error('No Alpha Vantage key');
-      hint = 'Alpha Vantage could not provide quarters: its daily limit may be used up. Try again tomorrow.';
+      hint = 'Alpha Vantage could not provide quarters right now: its daily limit may be used up. Try again tomorrow.';
+      const failed = getCachedAnyAge(deps.db, 'alphavantage-failed', row.ticker);
+      if (failed && deps.now().getTime() - Date.parse(failed.fetchedAt) <= 6 * HOUR) throw new Error('Failed less than 6 hours ago');
       if (countCallsToday(deps.db, 'alphavantage', deps.now()) >= MAX_ALPHA_VANTAGE_CALLS) throw new Error('Daily limit reached');
-      return deps.alphaVantage.fetchFacts(row);
-    });
+      try {
+        return await deps.alphaVantage.fetchFacts(row);
+      } catch (error) {
+        putCached(deps.db, 'alphavantage-failed', row.ticker, true, deps.now()); // each attempt costs up to 3 calls
+        throw error;
+      }
+    }));
     return {
       facts: body, source: 'alphavantage',
       hint: 'Alpha Vantage has no quarters for it either.',
@@ -158,9 +178,13 @@ async function loadForeignQuarters(row: TickerRow, deps: LiveDeps): Promise<Fore
   }
 }
 
+// Preferred shares, warrants and units share the filings of the company, but their price says nothing about its value.
+const NOT_COMMON = /-(P[A-Z]?|WTA?|WS|UN?|RI?)$/;
+
 async function loadQuote(row: TickerRow, deps: LiveDeps): Promise<{ quote: PriceQuote | null; stale?: string; note?: string }> {
   const { price } = deps;
   if (!price) return { quote: null };
+  if (NOT_COMMON.test(row.ticker)) return { quote: null, note: 'Valuation is shown only for common shares.' };
   const note = 'The share price is not available right now.';
   try {
     const { body, error } = await cached(deps, 'finnhub', row.ticker, 15 * MINUTE,

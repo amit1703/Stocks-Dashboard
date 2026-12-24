@@ -19,6 +19,7 @@ function toItem(ticker: string, page: CompanyPageData | null | undefined, name?:
     ticker,
     name: page?.company.name ?? name ?? ticker,
     price: page?.price?.value ?? null,
+    priceAsOf: page?.price?.asOf ?? null,
     revenueGrowthYoY: page ? growthOf(page) : null,
   };
 }
