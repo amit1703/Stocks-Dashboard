@@ -23,7 +23,7 @@ export function ChartTooltip({ active, label, card, periods, currency }: {
 
   return (
     // The chart around it always runs left to right.
-    <div dir={dirOf(lang)} className="rounded-sm border border-panel-border bg-panel px-3 py-2 text-xs shadow-lg">
+    <div dir={dirOf(lang)} className="rounded-2xl border border-panel-border bg-panel px-4 py-3 text-xs shadow-lg">
       <div className="mb-1.5 flex gap-2">
         <span className="font-semibold">{period.label}</span>
         <span className="text-muted">{calendarLabel(period.calendarLabel, lang)}</span>

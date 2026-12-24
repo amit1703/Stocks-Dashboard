@@ -36,4 +36,6 @@ export interface CompanyPageData {
   fetchedAt: string;           // ISO timestamp
 }
 export interface SearchResult { ticker: string; name: string; }
-export interface WatchlistItem { ticker: string; name: string; price: number | null; priceAsOf?: string | null; revenueGrowthYoY: number | null; }
+export interface WatchlistItem { ticker: string; name: string; price: number | null; priceAsOf?: string | null; revenueGrowthYoY: number | null;
+  /** The latest reported period, its revenue, and the revenue of the periods up to it, oldest first. */
+  period?: string | null; revenue?: number | null; currency?: string; revenueTrend?: (number | null)[]; }

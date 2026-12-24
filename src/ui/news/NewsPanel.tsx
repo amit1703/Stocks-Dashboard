@@ -44,7 +44,7 @@ function Story({ story }: { story: NewsStory }): JSX.Element {
       {/* Headlines stay in English as published, so they keep their own direction on a Hebrew page. */}
       <a
         href={story.url} {...external} dir={translated ? 'rtl' : 'ltr'}
-        className="line-clamp-3 font-serif text-lg leading-snug hover:underline rtl:text-right"
+        className="line-clamp-3 text-lg leading-snug font-medium hover:underline rtl:text-right"
       >
         {isFiling(story) ? translateFiling(story.title, lang) : story.title}
       </a>
@@ -75,9 +75,9 @@ function Section({ title, stories }: { title: string; stories: NewsStory[] }): J
   const [open, setOpen] = useState(false);
   if (stories.length === 0) return null;
   return (
-    <section aria-label={title} className="mt-6">
-      <h3 className="border-b border-panel-border pb-2 text-sm text-muted">{title} ({stories.length})</h3>
-      <ul className="divide-y divide-panel-border">
+    <section aria-label={title} className="mt-8">
+      <h3 className="pb-1 text-sm font-medium tracking-wide text-muted uppercase">{title} ({stories.length})</h3>
+      <ul>
         {(open ? stories : stories.slice(0, SHORT)).map((story) => <Story key={story.id} story={story} />)}
       </ul>
       {stories.length > SHORT && (
@@ -121,12 +121,12 @@ export function NewsPanel(): JSX.Element {
   return (
     <section aria-labelledby="news-heading">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <h2 id="news-heading" className="font-serif text-4xl font-medium sm:text-5xl">{t.news}</h2>
+        <h2 id="news-heading" className="text-4xl font-semibold tracking-tight sm:text-5xl">{t.news}</h2>
         <p className="flex items-center gap-4 text-sm text-muted">
           {feed?.updatedAt && <span>{t.newsUpdated(when(feed.updatedAt, lang))}</span>}
           <button
             type="button" disabled={loading} onClick={() => update(true)}
-            className="min-h-10 cursor-pointer border border-panel-border px-4 text-text hover:border-rule disabled:cursor-default disabled:text-muted"
+            className="min-h-10 cursor-pointer rounded-full bg-panel px-5 text-text hover:bg-panel-border disabled:cursor-default disabled:text-muted"
           >
             {loading ? t.updating : t.refresh}
           </button>
@@ -134,7 +134,7 @@ export function NewsPanel(): JSX.Element {
       </div>
       <p className="mt-2 max-w-[60ch] text-muted">{t.newsIntro}</p>
 
-      <div className="mt-8 border-t-2 border-rule pt-3">
+      <div className="mt-8">
         <div role="group" aria-label={t.newsAbout} className="flex flex-wrap gap-x-6">
           {FILTERS.map(({ id }) => (
             <button

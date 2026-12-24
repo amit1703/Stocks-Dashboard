@@ -17,6 +17,11 @@ export function indexBefore(periods: Period[], from: number, steps: number): num
 
 /** One or a few sentences about the latest reported period, or null when the series has no value. */
 export function describeSeries(series: Series, periods: Period[], view: View, currency: string, lang: Lang = 'en'): string | null {
+  return describeSeriesParts(series, periods, view, currency, lang)?.join(' ') ?? null;
+}
+
+/** The same sentences one by one. The first states the figure and how it changed. */
+export function describeSeriesParts(series: Series, periods: Period[], view: View, currency: string, lang: Lang = 'en'): string[] | null {
   const last = lastReportedIndex(series);
   if (last < 0) return null;
   const phrases = PHRASES[lang];
@@ -25,14 +30,14 @@ export function describeSeries(series: Series, periods: Period[], view: View, cu
   const periodLabel = periods[last].label;
   const format = (v: number | null) => formatValue(v, unit, currency);
 
-  if (unit === 'ratio') return phrases.multiple(metric, format(value), view === 'quarterly' ? periodLabel : null);
+  if (unit === 'ratio') return [phrases.multiple(metric, format(value), view === 'quarterly' ? periodLabel : null)];
 
   const isNegative = (metric === 'netIncome' || metric === 'freeCashFlow') && value! < 0;
   const subject = phrases.value(metric, format(value), periodLabel, view, isNegative);
 
   const yearSteps = view === 'annual' ? 1 : 4;
   if (points.slice(Math.max(0, last - yearSteps + 1), last + 1).some((p) => p.flags?.includes('possibleSplit'))) {
-    return `${subject}. ${phrases.possibleSplit}`;
+    return [`${subject}.`, phrases.possibleSplit];
   }
 
   const yearBefore: Since = view === 'annual' ? 'previousYear' : 'yearAgo';
@@ -64,7 +69,7 @@ export function describeSeries(series: Series, periods: Period[], view: View, cu
   if (view === 'quarterly' && unit !== 'percent' && recent.length === STREAK) {
     sentences.push(phrases.streak(metric, recent.filter((p) => p.yoy! >= FLAT[changeUnit]).length));
   }
-  return sentences.join(' ');
+  return sentences;
 }
 
 function paceOf(latest: number, previous: number): Pace {

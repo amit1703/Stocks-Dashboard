@@ -1,45 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import glossary from '@/content/glossary.json';
-import type { Explanation } from '@/src/explain';
-import { ExplanationBlock } from './ExplanationBlock';
+import { ExplanationPart } from './ExplanationPart';
+import { Headline } from './Headline';
 import { Term } from './Term';
 import { withTerms } from './withTerms';
 
 const yoy = () => glossary.find((g) => g.id === 'yoy')!.short;
-const explanation: Explanation = {
-  what: 'How fast it grows, YoY.',
-  thisPeriod: 'It was high.',
-  periodHeading: 'This quarter',
-  learnMore: [{ heading: 'What it is', body: 'The definition.' }, { heading: 'Why it matters', body: 'The reason.' }],
-  typeNote: 'A note on chip makers.',
-};
-
-describe('ExplanationBlock', () => {
-  test('keeps the longer text for the Learn more screen', async () => {
-    const onLearnMore = vi.fn();
-    render(<ExplanationBlock explanation={explanation} title="Revenue" onLearnMore={onLearnMore} />);
-    expect(screen.queryByText('The definition.')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Learn more about Revenue' }));
-    expect(onLearnMore).toHaveBeenCalledOnce();
-  });
-
-  test('shows the period sentence under the heading of the view', () => {
-    const { rerender } = render(<ExplanationBlock explanation={explanation} title="Revenue" onLearnMore={() => {}} />);
-    expect(screen.getByText('This quarter')).toBeVisible();
-    rerender(<ExplanationBlock explanation={{ ...explanation, periodHeading: 'This year' }} title="Revenue" onLearnMore={() => {}} />);
-    expect(screen.getByText('This year')).toBeVisible();
-    rerender(<ExplanationBlock explanation={{ ...explanation, thisPeriod: null }} title="Revenue" onLearnMore={() => {}} />);
-    expect(screen.queryByText('This quarter')).not.toBeInTheDocument();
-  });
-
-  test('explains a term in its text', async () => {
-    render(<ExplanationBlock explanation={explanation} title="Revenue" onLearnMore={() => {}} />);
-    await userEvent.click(screen.getByRole('button', { name: 'YoY' }));
-    expect(screen.getByText(yoy())).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Glossary' })).toHaveAttribute('href', '/glossary#yoy');
-  });
-});
 
 describe('Term', () => {
   test('opens on hover and closes when the pointer leaves', async () => {
@@ -93,5 +60,28 @@ describe('withTerms', () => {
   test('prefers the longest term and does not match inside words', () => {
     expect(terms('Free cash flow and P/FCF.')).toEqual(['Free cash flow', 'P/FCF']);
     expect(terms('An indebted firm.')).toEqual([]);
+  });
+});
+
+test('a part of the explanation explains a term in its text', async () => {
+  render(<ExplanationPart heading="What it is" body="How fast it grows, YoY." />);
+  expect(screen.getByRole('heading', { name: 'What it is' })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'YoY' }));
+  expect(screen.getByText(yoy())).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Glossary' })).toHaveAttribute('href', '/glossary#yoy');
+});
+
+describe('Headline', () => {
+  test('colours a rise and a fall, and leaves the rest as it is', () => {
+    const { container } = render(<p><Headline text="Revenue was $5B in Q3 FY27, up 12.5% from a year ago and down 0.2 points from last quarter." lang="en" /></p>);
+    expect(container).toHaveTextContent('Revenue was $5B in Q3 FY27, up 12.5% from a year ago and down 0.2 points from last quarter.');
+    expect(screen.getByText('up 12.5%')).toHaveClass('text-pos');
+    expect(screen.getByText('down 0.2 points')).toHaveClass('text-neg');
+  });
+
+  test('does the same in Hebrew', () => {
+    render(<p><Headline text="ההכנסות עמדו על $5B, עלייה של 12.5% לעומת אשתקד וירידה של 0.2 נקודות אחוז לעומת הרבעון הקודם." lang="he" /></p>);
+    expect(screen.getByText('עלייה של 12.5%')).toHaveClass('text-pos');
+    expect(screen.getByText('ירידה של 0.2 נקודות אחוז')).toHaveClass('text-neg');
   });
 });

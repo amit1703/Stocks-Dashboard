@@ -19,12 +19,12 @@ export function FiguresTable({ card, periods, count, currency }: {
   const first = Math.max(0, periods.length - count);
   const newestFirst = periods.slice(first).map((period, i) => ({ period, index: first + i })).reverse();
   // Figures line up on their right side in both directions, so that their sizes can be compared.
-  const cell = 'whitespace-nowrap py-2 ps-6 text-right';
+  const cell = 'whitespace-nowrap py-2.5 ps-6 text-right';
 
   return (
     <div className="overflow-x-auto" tabIndex={0} role="group" aria-label={t.allFigures}>
       <table className="w-full text-sm">
-        <thead className="border-b border-rule text-muted">
+        <thead className="border-b border-panel-border text-muted">
           <tr>
             <th scope="col" className="py-2 text-start font-medium">{t.period}</th>
             {card.series.flatMap((s) => [

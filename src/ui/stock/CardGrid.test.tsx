@@ -1,5 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, screen, within } from '@testing-library/react';
 import { loadSamplePage } from '@/fixtures';
 import { formatValue } from '@/src/contract/format';
 import { CARD_DEFS, CARD_IDS } from '@/src/contract/ids';
@@ -25,7 +24,7 @@ test('shows all cards in order, each with its title and source', () => {
   expect(cardIds()).toEqual([...CARD_IDS]);
   for (const id of CARD_IDS) {
     const card = within(screen.getByTestId(`card-${id}`));
-    expect(card.getByRole('heading', { name: CARD_DEFS[id].title })).toBeInTheDocument();
+    expect(card.getByRole('heading', { name: new RegExp(`^${CARD_DEFS[id].title.replace('/', '\\/')}`) })).toBeInTheDocument();
     expect(card.getByText('Source: SEC filings (10-Q, 10-K)')).toBeInTheDocument();
   }
   expect(screen.queryByText('Not reported by this company')).not.toBeInTheDocument();
@@ -92,7 +91,7 @@ test('a possible unadjusted split is marked on the chart and named under it', ()
 
 test('a card with several series has a legend, a card with one does not', () => {
   show(sample('NVDA'));
-  expect(within(screen.getByTestId('card-margins')).getAllByRole('listitem').map((i) => i.textContent))
+  expect(within(screen.getByTestId('card-margins')).getAllByRole('listitem').map((i) => i.textContent!.replace(/\s*[\d.]+%$/, '')))
     .toEqual(['Gross margin', 'Operating margin', 'Net margin']);
   expect(within(screen.getByTestId('card-revenue')).queryByRole('list')).not.toBeInTheDocument();
 });
@@ -109,43 +108,25 @@ test('valuation shows three stats and the price they use', () => {
   expect(card).toHaveTextContent('Trailing twelve months at $1234.50');
 });
 
-test('a card shows the latest number of each series beside its chart', () => {
+test('a card opens with a sentence on its latest figure, with the change in colour', () => {
+  show(sample('NVDA'));
+  const card = screen.getByTestId('card-margins');
+  expect(card).toHaveTextContent(/Gross margin was \d+\.\d% in Q3 FY27/);
+  expect(within(card).getByText(/^up \d/)).toHaveClass('text-pos');
+  expect(within(card).getByText(/^down \d/)).toHaveClass('text-neg');
+});
+
+test('the legend gives the latest number of each series', () => {
   const page = sample('NVDA');
   show(page);
   const tile = page.quarterly.tiles.find((t) => t.id === 'grossMargin')!;
-  expect(screen.getByTestId('latest-grossMargin')).toHaveTextContent(formatValue(tile.value, 'percent'));
+  expect(within(screen.getByTestId('card-margins')).getAllByRole('listitem')[0]).toHaveTextContent(formatValue(tile.value, 'percent'));
 });
 
-describe('Learn more', () => {
-  const open = (title: string) => userEvent.click(screen.getByRole('button', { name: `Learn more about ${title}` }));
-  afterEach(() => window.history.replaceState(null, '', '/'));
-
-  test('opens the full explanation and every figure on a screen of its own', async () => {
-    const page = sample('NVDA');
-    show(page, 'quarterly', 12);
-    await open('Revenue');
-    const dialog = within(screen.getByRole('dialog', { name: 'Revenue' }));
-    expect(dialog.getByText('How it is calculated')).toBeInTheDocument();
-    const rows = dialog.getAllByRole('row');
-    expect(rows).toHaveLength(13);
-    expect(rows[1]).toHaveTextContent(page.quarterly.periods.at(-1)!.label);
-  });
-
-  test('moves to the next chart, and closes', async () => {
-    show(sample('NVDA'));
-    await open('Revenue');
-    expect(screen.queryByRole('button', { name: /^Previous/ })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /^Next/ }));
-    expect(screen.getByRole('dialog', { name: 'Revenue growth' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  test('the Back button closes it', async () => {
-    show(sample('NVDA'));
-    await open('Margins');
-    expect(window.location.hash).toBe('#learn-margins');
-    act(() => window.history.back());
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  });
+test('Learn more leads to the page of the chart, in the view and range on screen', () => {
+  const { unmount } = show(sample('NVDA'));
+  expect(screen.getByRole('link', { name: 'Learn more about Revenue' })).toHaveAttribute('href', '/stock/NVDA/revenue');
+  unmount();
+  show(sample('NVDA'), 'annual', 12);
+  expect(screen.getByRole('link', { name: 'Learn more about Margins' })).toHaveAttribute('href', '/stock/NVDA/margins?view=annual&range=12');
 });

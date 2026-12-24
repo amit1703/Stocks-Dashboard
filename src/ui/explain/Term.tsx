@@ -66,7 +66,7 @@ export function Term(props: { id: string; children: ReactNode }): JSX.Element {
       {open && (
         // The top padding keeps the pointer inside the wrapper on its way from the term to the link.
         <span ref={popover} id={popoverId} className="absolute start-0 top-full z-20 w-64 max-w-[calc(100vw-1rem)] pt-1">
-          <span className="block rounded-sm border border-panel-border bg-panel p-3 text-start text-sm font-normal text-text shadow-lg">
+          <span className="block rounded-2xl border border-panel-border bg-panel p-4 text-start text-sm font-normal text-text shadow-lg">
             <span className="block">{entry.short}</span>
             <Link href={`/glossary#${entry.id}`} className="mt-2 inline-block underline">{t.glossary}</Link>
           </span>

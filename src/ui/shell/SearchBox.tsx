@@ -118,10 +118,10 @@ export function SearchBox(): JSX.Element {
           setOpen(false);
         }}
         onKeyDown={onKeyDown}
-        className="w-full rounded-sm border border-panel-border bg-panel px-3 py-2 text-base placeholder:text-muted focus:border-accent focus:outline-none"
+        className="w-full rounded-full border border-transparent bg-panel px-5 py-2 text-base placeholder:text-muted focus:border-rule focus:outline-none"
       />
       {showList && (
-        <div className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-sm border border-panel-border bg-panel shadow-lg shadow-black/40">
+        <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl bg-panel shadow-lg shadow-black/40">
           {results.length > 0 ? (
             <ul id={listId} role="listbox" aria-label={t.companies}>
               {results.map((result, index) => (
@@ -136,7 +136,7 @@ export function SearchBox(): JSX.Element {
                   onClick={() => go(result.ticker)}
                   // Names are cut at their end, which is on the right in both directions.
                   dir="ltr"
-                  className="cursor-pointer truncate rtl:text-right px-3 py-2.5 aria-selected:bg-accent/20"
+                  className="cursor-pointer truncate rtl:text-right px-5 py-2.5 aria-selected:bg-accent/20"
                 >
                   <span className="font-semibold">{result.ticker}</span>
                   <span className="text-muted"> — {result.name}</span>
@@ -144,7 +144,7 @@ export function SearchBox(): JSX.Element {
               ))}
             </ul>
           ) : (
-            <p role="status" className="px-3 py-2.5 text-muted">
+            <p role="status" className="px-5 py-2.5 text-muted">
               {!current ? t.searching : current.results ? t.noCompanyFound
                 : current.isSetupMissing ? t.searchNeedsSetup
                   : t.searchFailed}

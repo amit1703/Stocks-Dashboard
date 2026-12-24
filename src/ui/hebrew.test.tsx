@@ -17,7 +17,9 @@ import { GlossaryList } from './shell/GlossaryList';
 import { Notices } from './shell/Notices';
 import { SearchBox } from './shell/SearchBox';
 import { WatchlistPanel } from './shell/WatchlistPanel';
+import { ChartPage } from './stock/ChartPage';
 import { ChartTooltip } from './stock/ChartTooltip';
+import { cardsInOrder } from './stock/groups';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), useParams: () => ({ ticker: 'zzzz' }) }));
 
@@ -42,16 +44,28 @@ function expectHebrew(allowed: string[] = []) {
   expect(english).toEqual([]);
 }
 
-test.each(SAMPLE_TICKERS)('%s: the stock page has no English left, in both views and in the large screen', async (ticker) => {
+test.each(SAMPLE_TICKERS)('%s: the stock page has no English left, in both views', async (ticker) => {
   const page = loadSamplePage(ticker)!;
   hebrew(<><CompanyHeader page={page} /><Notices notices={page.notices} /><StockView page={page} /></>);
   await screen.findByRole('button', { name: 'הוספה למעקב' });
   expectHebrew([ticker, page.company.name]);
   await userEvent.click(screen.getByRole('button', { name: 'שנתי' }));
   expectHebrew([ticker, page.company.name]);
-  await userEvent.click(screen.getAllByRole('button', { name: /^הסבר מלא/ })[0]);
-  expect(within(screen.getByRole('dialog')).getByText('איך מחשבים')).toBeInTheDocument();
-  expectHebrew([ticker, page.company.name]);
+  expect(screen.getAllByRole('link', { name: /^הסבר מלא/ }).length).toBeGreaterThan(0);
+});
+
+test.each(SAMPLE_TICKERS)('%s: the page of every chart has no English left, in both views', async (ticker) => {
+  const page = loadSamplePage(ticker)!;
+  // The terms at the bottom are glossary entries, which carry English names and what an abbreviation stands for.
+  const allowed = [ticker, page.company.name, ...getGlossary('he').flatMap((entry) => [stripIsolates(entry.short), entry.english ?? ''])].filter(Boolean);
+  for (const { id } of cardsInOrder(page.annual.cards)) {
+    const { unmount } = hebrew(<ChartPage page={page} cardId={id} />);
+    expect(screen.getByText('איך מחשבים')).toBeInTheDocument();
+    expectHebrew(allowed);
+    await userEvent.click(screen.getByRole('button', { name: 'שנתי' }));
+    expectHebrew(allowed);
+    unmount();
+  }
 });
 
 test('a tooltip reads right to left inside the left-to-right chart', () => {
@@ -75,7 +89,8 @@ test('the watchlist is in Hebrew: empty, filled and failed', async () => {
   await screen.findByText(/רשימת המעקב ריקה/);
   expectHebrew();
   unmount();
-  serve([{ ticker: 'NVDA', name: 'NVIDIA Corp', price: 212.4, priceAsOf: '2026-12-23T21:00:00.000Z', revenueGrowthYoY: 1.03 }]);
+  serve([{ ticker: 'NVDA', name: 'NVIDIA Corp', price: 212.4, priceAsOf: '2026-12-23T21:00:00.000Z', revenueGrowthYoY: 1.03,
+    period: 'Q3 FY27', revenue: 115.8e9, currency: 'USD', revenueTrend: [1, 2, 3] }]);
   const filled = hebrew(<WatchlistPanel />);
   await screen.findByRole('link');
   expectHebrew(['NVDA', 'NVIDIA Corp']);

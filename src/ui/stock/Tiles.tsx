@@ -11,7 +11,7 @@ import { ChangeBadge } from './ChangeBadge';
 export function Tiles({ tiles, periods, currency }: { tiles: Tile[]; periods: Period[]; currency: string }): JSX.Element {
   const lang = useLang();
   return (
-    <div className="grid grid-cols-2 gap-px overflow-hidden border-y border-panel-border bg-panel-border sm:grid-cols-3 lg:grid-cols-6">
+    <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:flex lg:justify-between">
       {tiles.map((tile) => {
         const period = periods.find((p) => p.key === tile.period);
         const isAnnual = period?.fiscalQuarter === null;
@@ -19,10 +19,10 @@ export function Tiles({ tiles, periods, currency }: { tiles: Tile[]; periods: Pe
           <div
             key={tile.id}
             data-testid={`tile-${tile.id}`}
-            className="flex min-w-0 flex-col gap-1 bg-bg px-4 py-4 lg:first:ps-0"
+            className="flex min-w-0 flex-col gap-1"
           >
             <div className="text-sm text-muted">{metricLabel(tile.metric, lang)}</div>
-            <div className="text-3xl font-semibold [font-variant-numeric:proportional-nums]">
+            <div className="text-[1.75rem] font-semibold leading-tight [font-variant-numeric:proportional-nums]">
               <Ltr>{formatValue(tile.value, tile.unit, currency)}</Ltr>
             </div>
             <div className="flex flex-col gap-0.5">

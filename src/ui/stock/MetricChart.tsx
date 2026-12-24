@@ -1,13 +1,15 @@
 'use client';
 
-import type { JSX } from 'react';
+import { useId, type JSX } from 'react';
 import {
-  Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Area, Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
+import { formatValue } from '@/src/contract/format';
 import { CARD_DEFS, METRIC_UNITS } from '@/src/contract/ids';
 import type { CardData, Period } from '@/src/contract/types';
 import { metricLabel } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
+import { Ltr } from '@/src/i18n/Ltr';
 import { axisTicks, formatTick, stackScales, toChartRows } from './chartData';
 import { ChartTooltip } from './ChartTooltip';
 import { seriesColor } from './seriesStyle';
@@ -16,8 +18,17 @@ const TICK = { fill: 'var(--muted)', fontSize: 12 };
 const MAX_LABELS = 12;
 const DIGIT_WIDTH = 7.6;
 
-export type ChartSize = 'lead' | 'standard';
-const HEIGHTS: Record<ChartSize, string> = { lead: 'h-[320px] lg:h-[440px]', standard: 'h-[300px] lg:h-[360px]' };
+export type ChartSize = 'page' | 'standard' | 'small';
+const HEIGHTS: Record<ChartSize, string> = {
+  page: 'h-[340px] lg:h-[500px]', standard: 'h-[300px] lg:h-[400px]', small: 'h-[200px] lg:h-[240px]',
+};
+
+/** Where a line needs a dot: its last point, and any point with no neighbour to draw a line to. */
+function dotted(values: (number | null)[]): Set<number> {
+  const known = (i: number) => values[i] !== null && values[i] !== undefined;
+  const last = values.findLastIndex((v) => v !== null);
+  return new Set(values.flatMap((_, i) => (known(i) && (i === last || (!known(i - 1) && !known(i + 1))) ? [i] : [])));
+}
 
 /** Series on the right axis in CARD_DEFS measure something else, so they get their own strip under the main plot. */
 export function MetricChart({ card, periods, count, currency, size = 'standard' }: {
@@ -25,10 +36,14 @@ export function MetricChart({ card, periods, count, currency, size = 'standard' 
 }): JSX.Element {
   const lang = useLang();
   const t = useMessages();
+  const gradient = useId();
   const values = toChartRows(card, periods, count);
-  const series = CARD_DEFS[card.id].series
+  const shown = CARD_DEFS[card.id].series
     .map((s, i) => ({ ...s, color: seriesColor(i) }))
     .filter((s) => card.series.some((c) => c.metric === s.metric));
+  // A series of the lower strip that is shown alone takes the whole plot.
+  const alone = shown.every((s) => s.axis === 'right');
+  const series = alone ? shown.map((s) => ({ ...s, axis: 'left' as const })) : shown;
   const valuesOn = (axis: 'left' | 'right') => series
     .filter((s) => s.axis === axis)
     .flatMap((s) => values.map((row) => row[s.metric] as number | null));
@@ -38,6 +53,8 @@ export function MetricChart({ card, periods, count, currency, size = 'standard' 
   }
 
   const hasBars = series.some((s) => s.kind === 'bar');
+  // One line alone gets a soft fill under it. More lines would cover each other.
+  const filled = !hasBars && series.length === 1;
   const lowerSeries = series.filter((s) => s.axis === 'right');
   const upperTicks = axisTicks(valuesOn('left'));
   const lowerTicks = lowerSeries.length > 0 ? axisTicks(valuesOn('right'), 2, 3) : [];
@@ -74,8 +91,14 @@ export function MetricChart({ card, periods, count, currency, size = 'standard' 
       {/* Time runs from left to right in every language. */}
       <div dir="ltr" className={HEIGHTS[size]}>
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={2} barCategoryGap="22%">
-            <CartesianGrid vertical={false} stroke="var(--panel-border)" />
+          <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={3} barCategoryGap="26%">
+            <defs>
+              <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor={series[0].color} stopOpacity={0.28} />
+                <stop offset="1" stopColor={series[0].color} stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} stroke="var(--grid)" />
             <XAxis
               dataKey="period"
               ticks={labelled}
@@ -98,27 +121,42 @@ export function MetricChart({ card, periods, count, currency, size = 'standard' 
             />
             <Tooltip
               content={<ChartTooltip card={card} periods={periods} currency={currency} />}
-              cursor={{ fill: 'var(--muted)', fillOpacity: 0.12, stroke: 'var(--muted)', strokeOpacity: 0.4 }}
+              cursor={{ fill: 'var(--muted)', fillOpacity: 0.08, stroke: 'var(--muted)', strokeOpacity: 0.3 }}
               isAnimationActive={false}
               wrapperStyle={{ zIndex: 10 }}
             />
-            {series.map((s) => (s.kind === 'bar' ? (
-              <Bar
-                key={s.metric} dataKey={s.metric} fill={s.color}
-                maxBarSize={32} radius={[2, 2, 0, 0]} isAnimationActive={false}
-              >
-                {/* The latest period stands out from its history. */}
-                {rows.map((row, i) => <Cell key={row.period} fillOpacity={i === rows.length - 1 ? 1 : 0.62} />)}
-              </Bar>
-            ) : (
-              <Line
-                key={s.metric} dataKey={s.metric} stroke={s.color} strokeWidth={2}
-                dot={{ r: 3, fill: s.color, stroke: 'var(--bg)', strokeWidth: 1 }} activeDot={{ r: 5 }}
-                connectNulls={false} isAnimationActive={false}
+            {filled && (
+              <Area
+                dataKey={series[0].metric} type="monotone" stroke="none" fill={`url(#${gradient})`}
+                connectNulls={false} isAnimationActive={false} activeDot={false} tooltipType="none"
               />
-            )))}
-            <ReferenceLine y={0} stroke="var(--rule)" />
-            {scales && <ReferenceLine y={scales.toPlot(0)} stroke="var(--rule)" />}
+            )}
+            {series.map((s) => {
+              if (s.kind === 'bar') {
+                return (
+                  <Bar
+                    key={s.metric} dataKey={s.metric} fill={s.color}
+                    maxBarSize={30} radius={[8, 8, 0, 0]} isAnimationActive={false}
+                  >
+                    {/* The latest period stands out from its history. */}
+                    {rows.map((row, i) => <Cell key={row.period} fillOpacity={i === rows.length - 1 ? 1 : 0.5} />)}
+                  </Bar>
+                );
+              }
+              const dots = dotted(rows.map((row) => row[s.metric] as number | null));
+              return (
+                <Line
+                  key={s.metric} dataKey={s.metric} type="monotone" stroke={s.color} strokeWidth={2.5} strokeLinecap="round"
+                  dot={({ cx, cy, index }: { cx?: number; cy?: number; index?: number }) => (dots.has(index!)
+                    ? <circle key={index} cx={cx} cy={cy} r={4.5} fill={s.color} stroke="var(--bg)" strokeWidth={2} />
+                    : <g key={index} />)}
+                  activeDot={{ r: 5, stroke: 'var(--bg)', strokeWidth: 2 }}
+                  connectNulls={false} isAnimationActive={false}
+                />
+              );
+            })}
+            <ReferenceLine y={0} stroke="var(--panel-border)" />
+            {scales && <ReferenceLine y={scales.toPlot(0)} stroke="var(--panel-border)" />}
             {possibleSplits.map((p) => (
               <ReferenceDot
                 key={p.key} x={p.period} y={p.value}
@@ -129,17 +167,21 @@ export function MetricChart({ card, periods, count, currency, size = 'standard' 
         </ResponsiveContainer>
       </div>
       {series.length > 1 && (
-        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
-          {series.map((s) => (
-            <li key={s.metric} className="flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className={s.kind === 'bar' ? 'size-2.5 rounded-[2px]' : 'h-0.5 w-3.5'}
-                style={{ background: s.color }}
-              />
-              {metricLabel(s.metric, lang)}
-            </li>
-          ))}
+        <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-sm text-muted">
+          {series.map((s) => {
+            const latest = card.series.find((c) => c.metric === s.metric)!.points.findLast((p) => p.value !== null);
+            return (
+              <li key={s.metric} className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className={s.kind === 'bar' ? 'size-2.5 rounded-full' : 'h-[3px] w-4 rounded-full'}
+                  style={{ background: s.color }}
+                />
+                <span>{metricLabel(s.metric, lang)}</span>
+                {latest && <Ltr className="font-medium text-text">{formatValue(latest.value, METRIC_UNITS[s.metric], currency)}</Ltr>}
+              </li>
+            );
+          })}
         </ul>
       )}
       {possibleSplits.length > 0 && (
