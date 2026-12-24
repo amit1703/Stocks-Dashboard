@@ -75,6 +75,18 @@ test('quarters in another currency than the annual reports are not mixed in', ()
   expect(texts(page)[0]).toBe('Quarterly data is hidden because it is in another currency than the annual reports.');
 });
 
+test('quarters from Alpha Vantage say why EPS is missing and which share count they use', () => {
+  const quarter = (metric: RawFact['metric'], value: number, currency: string | null = 'TWD'): RawFact => ({ metric, value, currency,
+    start: '2026-07-01', end: '2026-09-30', form: 'AV', filed: '2026-09-30', source: 'alphavantage' });
+  const page = build('TSM', { foreignSource: 'alphavantage',
+    foreignQuarterFacts: [quarter('revenue', 1.5e12), quarter('netIncome', 7e11), quarter('sharesDiluted', 2.6e10, null)] });
+  expectValid(page);
+  expect(card(page, 'earnings').note).toBe('Alpha Vantage does not provide EPS.');
+  expect(card(page, 'earnings', 'annual').note).toBeUndefined();
+  expect(texts(page)).toEqual(['Quarterly EPS is empty because Alpha Vantage, the source of these quarters, does not include it in '
+    + 'its statements. The annual view has EPS from the SEC. Quarterly share counts are shares outstanding, not diluted shares.']);
+});
+
 test('SNOW: inventory is not reported', () => {
   const page = build('SNOW', { sic: '7372' });
   expectValid(page);

@@ -112,7 +112,7 @@ test('a used-up quota falls back to the stored quarters and gives their date', a
   alphaVantage.fetchFacts.mockRejectedValue(new QuotaExceededError('25 requests per day'));
   const page = await getCompanyPage('TSM', deps);
   expect(page.quarterly.periods).toHaveLength(1);
-  expect(texts(page)).toEqual(['Quarterly figures were last updated on Dec 24, 2026.']);
+  expect(texts(page)[0]).toBe('Quarterly figures were last updated on Dec 24, 2026.');
 });
 
 test('without keys the page opens and says what a key would add', async () => {
