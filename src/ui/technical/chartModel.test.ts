@@ -1,0 +1,73 @@
+import { samplePage } from '@/fixtures/technical/samplePage';
+import { buildChartModel } from './chartModel';
+import { DEFAULT_ON, OVERLAY_IDS, overlaysFor, type OverlaySwitch } from './overlays';
+
+const daily = samplePage('NVDA', '1d');
+const all = new Set<OverlaySwitch>(OVERLAY_IDS);
+const without = (...ids: OverlaySwitch[]) => new Set(OVERLAY_IDS.filter((id) => !ids.includes(id)));
+
+test('with everything on there is one line per line of the page and per anchored VWAP, without gaps', () => {
+  const { lines } = buildChartModel(daily, all);
+  expect(lines.map((line) => line.id).sort())
+    .toEqual([...Object.keys(daily.lines), ...daily.anchoredVwaps.map((a) => a.id)].sort());
+  expect(lines.every((line) => line.data.length > 0 && line.data.every((point) => typeof point.value === 'number'))).toBe(true);
+});
+
+test('each line is in its pane', () => {
+  const panes = Object.fromEntries(buildChartModel(daily, all).lines.map((line) => [line.id, line.pane]));
+  expect(panes).toMatchObject({ sma200d: 'price', volumeAvg50: 'volume', cci20: 'cci' });
+});
+
+test('a line without a single value is left out', () => {
+  const page = samplePage('NVDA', '1d');
+  page.lines.sma200w = page.candles.map(({ t }) => ({ t, v: null }));
+  expect(buildChartModel(page, all).lines.map((line) => line.id)).not.toContain('sma200w');
+});
+
+test('an overlay that is off is not in the model', () => {
+  expect(buildChartModel(daily, without('ema9')).lines.map((line) => line.id)).not.toContain('ema9');
+  const model = buildChartModel(daily, without('levels', 'volume', 'channel', 'trendLines', 'pivots', 'anchoredVwap'));
+  expect(model).toMatchObject({ priceLines: [], zones: [], volume: [], segments: [], markers: [] });
+  expect(model.lines.map((line) => line.id)).not.toContain('volumeAvg50');
+  expect(model.candles).toHaveLength(daily.candles.length);
+});
+
+test('volume bars take the colour of their candle', () => {
+  const { volume } = buildChartModel(daily, all);
+  expect(volume[daily.candles.findIndex((c) => c.c > c.o)].color).toContain('var(--pos)');
+  expect(volume[daily.candles.findIndex((c) => c.c < c.o)].color).toContain('var(--neg)');
+});
+
+test('each level has a price line with its short name and a zone', () => {
+  const { priceLines, zones } = buildChartModel(daily, all);
+  expect(priceLines.map(({ title, color }) => [title, color])).toEqual([['R1', 'var(--neg)'], ['S1', 'var(--pos)']]);
+  expect(zones.map(({ low, high }) => [low, high])).toEqual(daily.levels.map(({ low, high }) => [low, high]));
+});
+
+test('the trend line, and the three lines of the channel, run between two points', () => {
+  const { segments } = buildChartModel(daily, all);
+  expect(segments.map((s) => [s.id, s.dashed])).toEqual([['trend-up', false], ['channel-mid', false], ['channel-upper', true], ['channel-lower', true]]);
+  expect(segments.every((s) => s.data.length === 2)).toBe(true);
+  expect(segments[2].data[0].value).toBeCloseTo(daily.channel!.from.mid + daily.channel!.halfWidth);
+});
+
+test('no channel gives no channel lines', () => {
+  expect(buildChartModel({ ...daily, channel: null }, all).segments.map((s) => s.id)).toEqual(['trend-up']);
+});
+
+test('pivots are placed by their time, and those outside the candles are dropped', () => {
+  const page = samplePage('NVDA', '1d');
+  const outside = { i: 3, t: page.candles[0].t - 86_400, side: 'high' as const, price: 100 };
+  const { markers } = buildChartModel({ ...page, pivots: [outside, ...page.pivots] }, all);
+  expect(markers.map((m) => m.time)).toEqual(page.pivots.map((p) => p.t));
+});
+
+test('the switches of each timeframe', () => {
+  for (const timeframe of ['1h', '4h'] as const) {
+    const ids = overlaysFor(timeframe);
+    expect(ids).toEqual(expect.arrayContaining(['vwapSession', 'anchoredVwap', 'ema9', 'ema21', 'levels', 'volume', 'cci20']));
+    for (const id of ['trendLines', 'channel', 'pivots', 'sma200d', 'sma200w']) expect(ids).not.toContain(id);
+  }
+  expect(overlaysFor('1d')).not.toContain('vwapSession');
+  expect(DEFAULT_ON).toEqual(OVERLAY_IDS.filter((id) => id !== 'pivots'));
+});

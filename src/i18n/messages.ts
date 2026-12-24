@@ -1,6 +1,8 @@
 import type { NewsSourceId } from '@/src/news/types';
 import type { PointFlag } from '@/src/contract/types';
-import { isolateLatin } from './bidi';
+import type { AnchorKind, CandleSourceId, Timeframe, TrendState } from '@/src/technical/types';
+import type { OverlaySwitch } from '@/src/ui/technical/overlays';
+import { isolate, isolateLatin } from './bidi';
 import type { Lang } from './lang';
 
 /** The text of the interface. Explanations are in content/, and sentences about the figures in src/explain/phrases.ts. */
@@ -116,7 +118,84 @@ const en = {
   // The Technical screen. Each part is edited by one workstream of docs/superpowers/plans/2026-12-24-technical-screen.md.
   technical: {
     // Workstream D: the chart page.
-    chart: {},
+    chart: {
+      loading: 'Loading prices…',
+      failed: 'The prices could not be loaded right now.',
+      updateFailed: 'The chart could not be updated. It shows what was loaded before.',
+      changeFailed: 'This could not be saved. Try again.',
+      candleLength: 'Length of a candle',
+      timeframes: { '1d': 'Daily', '4h': '4 hours', '1h': '1 hour' } satisfies Record<Timeframe, string>,
+      shownOnChart: 'Shown on the chart',
+      overlays: {
+        sma200d: '200-day average', sma200w: '200-week average', ema21: 'EMA 21', ema9: 'EMA 9', vwapSession: 'VWAP',
+        anchoredVwap: 'Anchored VWAP', levels: 'Support and resistance', trendLines: 'Trend lines', channel: 'Channel',
+        pivots: 'Pivots', volume: 'Volume', cci20: 'CCI 20',
+      } satisfies Record<OverlaySwitch, string>,
+      chartLabel: (ticker: string) => `Candle chart of ${ticker}`,
+      clickHint: 'Click a candle to start an Anchored VWAP there.',
+      ohlc: { open: 'Open', high: 'High', low: 'Low', close: 'Close', change: 'Change', volume: 'Volume' },
+      volumeAverage: '50-bar volume average',
+      anchors: {
+        ytd: 'VWAP from the start of the year', high52w: 'VWAP from the 52-week high', low52w: 'VWAP from the 52-week low',
+        earnings: 'VWAP from the last results', custom: 'VWAP from your point',
+      } satisfies Record<AnchorKind, string>,
+      anchorShort: { ytd: 'Year start', high52w: '52w high', low52w: '52w low', earnings: 'Results', custom: 'Yours' } satisfies Record<AnchorKind, string>,
+      anchorHere: 'Anchor VWAP here',
+      close: 'Close',
+      customAnchor: (date: string) => `VWAP from ${date}`,
+      removeAnchor: (date: string) => `Remove the VWAP from ${date}`,
+
+      readout: 'The state of the chart',
+      readoutNote: 'All figures here are from daily candles.',
+      groups: { trend: 'Trend', averages: 'Price against its averages', momentum: 'Momentum and range', levels: 'Levels and Anchored VWAP' },
+      trends: { short: 'Short', medium: 'Medium', long: 'Long' },
+      trendStates: { up: 'Up', down: 'Down', sideways: 'Sideways' } satisfies Record<TrendState, string>,
+      channelPosition: 'Place in the channel (0% bottom, 100% top)',
+      slope: 'Slope of the 200-day average, a month',
+      emaCross: 'EMA 9 against EMA 21',
+      emaStates: { above: 'Above', below: 'Below' },
+      forDays: (days: number) => (days === 0 ? 'since the last day' : days === 1 ? 'for 1 day' : `for ${days} days`),
+      cciZones: { overbought: 'overbought', oversold: 'oversold', neutral: 'neutral' },
+      relVolume: 'Volume against its 50-day average',
+      high52w: '52-week high',
+      low52w: '52-week low',
+      nearestSupport: 'Nearest support',
+      nearestResistance: 'Nearest resistance',
+      notEnoughHistory: 'not enough history',
+      noChannel: 'no clear channel',
+      noLevel: 'none near the price',
+
+      levelsTitle: 'Support and resistance',
+      level: 'Level',
+      fromPrice: 'From the price',
+      touches: 'Touches',
+      lastTouch: 'Last touch',
+      levelDetails: (dates: string, score: string) => `Touched on ${dates}. Score ${score}.`,
+      yours: 'yours',
+      priceNow: 'Price now',
+      noLevels: 'No level was found near the price.',
+      hide: 'Hide',
+      hideLevel: (price: string) => `Hide the level at ${price}`,
+      remove: 'Remove',
+      removeLevel: (price: string) => `Remove the level at ${price}`,
+      addLevel: 'Add level',
+      levelPrice: 'Price of a new level',
+      hiddenLevels: 'Hidden levels',
+      restoreLevel: (price: string) => `Restore the level at ${price}`,
+      restore: 'Restore',
+
+      rules: 'How it is drawn',
+      sensitivity: 'Levels and trend lines',
+      sensitivities: { 3: 'More', 5: 'Normal', 8: 'Fewer' },
+      sensitivityNote: 'How many turning points count. More finds smaller turns, so there are more levels and lines, and weaker ones.',
+      channelLength: 'Length of the channel',
+      channelLengths: { 60: '3 months', 120: '6 months', 250: '12 months' },
+      channelNote: 'How far back the channel is fitted. A longer one shows the wider move and reacts more slowly.',
+
+      source: (name: string, date: string) => `Prices: ${name}, as of ${date}`,
+      sources: { yahoo: 'Yahoo Finance', twelvedata: 'Twelve Data', sample: 'sample data' } satisfies Record<CandleSourceId, string>,
+      sessionOpen: 'session still open',
+    },
     // Workstream E: the menu, the list and the explanations.
     shell: {},
     // Workstream F: the AI opinion.
@@ -238,7 +317,84 @@ const he: Messages = {
   // The Technical screen. Each part is edited by one workstream of docs/superpowers/plans/2026-12-24-technical-screen.md.
   technical: {
     // Workstream D: the chart page.
-    chart: {},
+    chart: {
+      loading: 'טוען מחירים…',
+      failed: 'לא ניתן היה לטעון את המחירים כרגע.',
+      updateFailed: 'לא ניתן היה לעדכן את הגרף. מוצג מה שנטען קודם.',
+      changeFailed: 'השינוי לא נשמר. אפשר לנסות שוב.',
+      candleLength: 'אורך הנר',
+      timeframes: { '1d': 'יומי', '4h': '4 שעות', '1h': 'שעה' },
+      shownOnChart: 'מה מוצג על הגרף',
+      overlays: {
+        sma200d: 'ממוצע 200 יום', sma200w: 'ממוצע 200 שבועות', ema21: 'EMA 21', ema9: 'EMA 9', vwapSession: 'VWAP',
+        anchoredVwap: 'Anchored VWAP', levels: 'תמיכה והתנגדות', trendLines: 'קווי מגמה', channel: 'תעלה',
+        pivots: 'נקודות מפנה', volume: 'נפח מסחר', cci20: 'CCI 20',
+      },
+      chartLabel: (ticker) => `גרף נרות של ${ticker}`,
+      clickHint: isolateLatin('לחיצה על נר מאפשרת להתחיל ממנו Anchored VWAP.'),
+      ohlc: { open: 'פתיחה', high: 'גבוה', low: 'נמוך', close: 'סגירה', change: 'שינוי', volume: 'נפח' },
+      volumeAverage: 'ממוצע נפח של 50 נרות',
+      anchors: {
+        ytd: isolateLatin('VWAP מתחילת השנה'), high52w: isolateLatin('VWAP מהשיא של 52 שבועות'), low52w: isolateLatin('VWAP מהשפל של 52 שבועות'),
+        earnings: isolateLatin('VWAP מהדוחות האחרונים'), custom: isolateLatin('VWAP מהנקודה שלך'),
+      },
+      anchorShort: { ytd: 'תחילת השנה', high52w: 'שיא שנתי', low52w: 'שפל שנתי', earnings: 'דוחות', custom: 'שלך' },
+      anchorHere: isolateLatin('להתחיל VWAP מכאן'),
+      close: 'סגירה',
+      customAnchor: (date) => isolateLatin(`VWAP מ-${date}`),
+      removeAnchor: (date) => isolateLatin(`הסרת ה-VWAP מ-${date}`),
+
+      readout: 'מצב הגרף',
+      readoutNote: 'כל הנתונים כאן מחושבים מנרות יומיים.',
+      groups: { trend: 'מגמה', averages: 'המחיר מול הממוצעים', momentum: 'מומנטום וטווח', levels: isolateLatin('רמות ו-Anchored VWAP') },
+      trends: { short: 'טווח קצר', medium: 'טווח בינוני', long: 'טווח ארוך' },
+      trendStates: { up: 'עולה', down: 'יורדת', sideways: 'מדשדשת' },
+      channelPosition: isolateLatin('המיקום בתעלה (0% למטה, 100% למעלה)'),
+      slope: 'שיפוע ממוצע 200 יום, לחודש',
+      emaCross: isolateLatin('EMA 9 מול EMA 21'),
+      emaStates: { above: 'מעל', below: 'מתחת' },
+      forDays: (days) => (days === 0 ? 'מהיום האחרון' : days === 1 ? 'כבר יום אחד' : `כבר ${days} ימים`),
+      cciZones: { overbought: 'קניית יתר', oversold: 'מכירת יתר', neutral: 'ניטרלי' },
+      relVolume: 'נפח המסחר מול ממוצע 50 יום',
+      high52w: 'שיא של 52 שבועות',
+      low52w: 'שפל של 52 שבועות',
+      nearestSupport: 'התמיכה הקרובה',
+      nearestResistance: 'ההתנגדות הקרובה',
+      notEnoughHistory: 'אין מספיק היסטוריה',
+      noChannel: 'אין תעלה ברורה',
+      noLevel: 'אין קרוב למחיר',
+
+      levelsTitle: 'תמיכה והתנגדות',
+      level: 'רמה',
+      fromPrice: 'מרחק מהמחיר',
+      touches: 'נגיעות',
+      lastTouch: 'נגיעה אחרונה',
+      levelDetails: (dates, score) => isolateLatin(`נגיעות: ${dates}. ציון ${score}.`),
+      yours: 'שלך',
+      priceNow: 'המחיר עכשיו',
+      noLevels: 'לא נמצאו רמות קרובות למחיר.',
+      hide: 'הסתרה',
+      hideLevel: (price) => isolateLatin(`הסתרת הרמה ב-${price}`),
+      remove: 'הסרה',
+      removeLevel: (price) => isolateLatin(`הסרת הרמה ב-${price}`),
+      addLevel: 'הוספת רמה',
+      levelPrice: 'מחיר של רמה חדשה',
+      hiddenLevels: 'רמות מוסתרות',
+      restoreLevel: (price) => isolateLatin(`החזרת הרמה ב-${price}`),
+      restore: 'החזרה',
+
+      rules: 'איך זה מצויר',
+      sensitivity: 'רמות וקווי מגמה',
+      sensitivities: { 3: 'יותר', 5: 'רגיל', 8: 'פחות' },
+      sensitivityNote: 'כמה נקודות מפנה נספרות. ״יותר״ מוצא גם תפניות קטנות, ולכן יש יותר רמות וקווים, אבל חלשים יותר.',
+      channelLength: 'אורך התעלה',
+      channelLengths: { 60: '3 חודשים', 120: '6 חודשים', 250: '12 חודשים' },
+      channelNote: 'כמה אחורה התעלה מחושבת. תעלה ארוכה מראה את המהלך הרחב, ומגיבה לאט יותר.',
+
+      source: (name, date) => `מחירים: ${isolate(name)}, נכון ל-${date}`,
+      sources: { yahoo: 'Yahoo Finance', twelvedata: 'Twelve Data', sample: 'נתונים לדוגמה' },
+      sessionOpen: 'המסחר עוד פתוח',
+    },
     // Workstream E: the menu, the list and the explanations.
     shell: {},
     // Workstream F: the AI opinion.

@@ -12,7 +12,7 @@ const RANGES: Range[] = [20, 12, 4];
 
 interface Option<T> { value: T; label: string; disabled?: boolean; }
 
-function Segmented<T extends string | number>({ label, options, value, onChange }: {
+export function Segmented<T extends string | number>({ label, options, value, onChange }: {
   label: string; options: Option<T>[]; value: T; onChange: (value: T) => void;
 }) {
   return (
