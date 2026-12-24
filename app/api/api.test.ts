@@ -3,6 +3,7 @@ import { UpstreamUnavailableError } from '@/src/server/live';
 import { searchCompanies } from '@/src/server/search';
 import { companyPageDataSchema } from '@/src/contract/schema';
 import { GET as getCompany } from './company/[ticker]/route';
+import { GET as getNewsAi, POST as postNewsAi } from './news/ai/route';
 import { GET as getNews, POST as postNews } from './news/route';
 import { GET as search } from './search/route';
 import { DELETE as remove, GET as list, POST as add } from './watchlist/route';
@@ -65,4 +66,10 @@ test('GET and POST /api/news return the feed', async () => {
   expect(stored.stories.length).toBeGreaterThan(0);
   const updated = await postNews(new Request(url('/api/news'), { method: 'POST' }));
   expect((await updated.json()).stories).toEqual(stored.stories);
+});
+
+test('GET and POST /api/news/ai answer in the asked language', async () => {
+  const hebrew = new Request(url('/api/news/ai?lang=he'));
+  expect(Object.keys((await (await getNewsAi(hebrew)).json()).translations)).not.toHaveLength(0);
+  expect((await (await postNewsAi(new Request(url('/api/news/ai'), { method: 'POST' }))).json()).translations).toEqual({});
 });

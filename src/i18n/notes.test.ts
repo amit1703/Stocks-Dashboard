@@ -29,6 +29,12 @@ const SERVER_TEXTS = [
   'Some figures are missing in every period.',
   'Data runs from Q4 FY24 to Q3 FY27, with 10 of 20 periods incomplete.',
   'There is not enough history to show this yet.',
+  'Add GEMINI_API_KEY to .env.local to see AI summaries and Hebrew headlines.',
+  'Gemini did not accept the key. Check GEMINI_API_KEY in .env.local.',
+  'Gemini does not offer this model. Check GEMINI_MODEL in .env.local.',
+  'The Gemini limit is used up for now. Try again later.',
+  'Gemini could not be reached.',
+  'Gemini gave no usable answer.',
   'Not enough history yet: Revenue growth YoY, Inventory growth YoY.',
   'Valuation needs four quarters of results.',
   'Valuation is shown only for common shares.',
@@ -55,7 +61,7 @@ const SERVER_TEXTS = [
 
 test.each([...new Set(SERVER_TEXTS.filter(Boolean))])('is fully Hebrew: %s', (text) => {
   // What may stay in Latin letters: period labels, names, forms and settings.
-  const rest = he(text).replace(/Q\d|FY\d\d|SEC_CONTACT|SEC|\d\d-[A-Z]|6-K|Alpha Vantage|Finnhub|API|ALPHAVANTAGE_API_KEY|\.env\.local|Nebius|Yandex|EPS|YoY|QoQ/g, '');
+  const rest = he(text).replace(/Q\d|FY\d\d|SEC_CONTACT|SEC|\d\d-[A-Z]|6-K|Alpha Vantage|Finnhub|ALPHAVANTAGE_API_KEY|GEMINI_API_KEY|GEMINI_MODEL|Gemini|API|AI|\.env\.local|Nebius|Yandex|EPS|YoY|QoQ/g, '');
   expect(rest).not.toMatch(/[A-Za-z]/);
   expect(rest === '' || /[א-ת]/.test(rest) || text === 'Alpha Vantage').toBe(true);
 });

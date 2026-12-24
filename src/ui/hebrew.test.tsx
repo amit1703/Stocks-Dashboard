@@ -11,6 +11,7 @@ import { getGlossary } from '@/src/explain/terms';
 import { stripIsolates } from '@/src/i18n/bidi';
 import { LanguageProvider } from '@/src/i18n/LanguageProvider';
 import news from '@/fixtures/news.json';
+import newsAi from '@/fixtures/news-ai.json';
 import { NewsPanel } from './news/NewsPanel';
 import { CompanyHeader } from './shell/CompanyHeader';
 import { GlossaryList } from './shell/GlossaryList';
@@ -27,7 +28,7 @@ beforeEach(() => serve([]));
 afterEach(() => vi.unstubAllGlobals());
 
 // What stays in Latin letters: abbreviations, period labels, currencies, scales, source names, tickers and settings.
-const LATIN = /\b(?:Q\d|FY\d\d|YoY|QoQ|EPS|FCF|R&D|SBC|Capex|P\/E|P\/S|P\/FCF|USD|TWD|SEC|\d\d-[A-Z]|6-K|Alpha Vantage|Finnhub|API|Nebius|Yandex|top line|research and development|capital expenditure|ZZZZ|SEC_CONTACT|\.?env\.local)\b|\d[BMTKx]\b/g;
+const LATIN = /\b(?:Q\d|FY\d\d|YoY|QoQ|EPS|FCF|R&D|SBC|Capex|P\/E|P\/S|P\/FCF|USD|TWD|SEC|\d\d-[A-Z]|6-K|Alpha Vantage|Finnhub|API|Nebius|Yandex|top line|research and development|capital expenditure|ZZZZ|SEC_CONTACT|GEMINI_API_KEY|AI|\.?env\.local)\b|\d[BMTKx]\b/g;
 
 function expectHebrew(allowed: string[] = []) {
   const texts: string[] = [];
@@ -89,15 +90,25 @@ test('the watchlist is in Hebrew: empty, filled and failed', async () => {
   expectHebrew();
 });
 
-test('the news screen is in Hebrew, and headlines stay as published', async () => {
-  serve(news);
+const PUBLISHED = [...news.stories, ...news.filings].flatMap((s) => [s.publisher, s.summary, ...s.tickers, ...(s.publisher === 'SEC' ? [s.title.split(':')[0]] : [s.title]),
+  ...s.others.flatMap((o) => [o.publisher, o.title])]).filter(Boolean).concat(news.sources.map((s) => s.name));
+const serveNews = (ai: unknown) => vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(url.startsWith('/api/news/ai') ? ai : news)));
+
+test('the news screen is in Hebrew, and without a key headlines stay as published', async () => {
+  serveNews({ enabled: false, summary: null, translations: {}, more: false, note: 'Add GEMINI_API_KEY to .env.local to see AI summaries and Hebrew headlines.' });
   hebrew(<NewsPanel />);
-  await screen.findByRole('region', { name: 'חדש מאז הביקור האחרון' });
-  const published = [...news.stories, ...news.filings].flatMap((s) => [s.publisher, s.summary, ...s.tickers, ...(s.publisher === 'SEC' ? [s.title.split(':')[0]] : [s.title]),
-    ...s.others.flatMap((o) => [o.publisher, o.title])]).filter(Boolean);
-  expectHebrew([...published, ...news.sources.map((s) => s.name)]);
+  await screen.findByText(/GEMINI_API_KEY/);
+  expectHebrew(PUBLISHED);
   const headline = screen.getByText(news.stories.find((s) => s.publisher !== 'SEC')!.title);
   expect(headline).toHaveAttribute('dir', 'ltr');
+});
+
+test('with a key, summaries and headlines are in Hebrew too', async () => {
+  serveNews(newsAi.he);
+  hebrew(<NewsPanel />);
+  await screen.findByRole('region', { name: 'סיכום' });
+  expectHebrew([...PUBLISHED, 'Nvidia', 'FOMC']);
+  expect(screen.getAllByText(/מרחיבה את כושר/)[0]).toHaveAttribute('dir', 'rtl');
 });
 
 test.each([[[], 200], [{}, 500], [{ error: 'sec_contact_missing' }, 503]])('the search box is in Hebrew after %j', async (body, status) => {

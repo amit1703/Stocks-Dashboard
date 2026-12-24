@@ -31,6 +31,8 @@ After a change to `.env.local`, stop it and start it again.
 | `SEC_CONTACT` | A name and email address, sent to the SEC with every request as it requires. The only setting that is needed |
 | `ALPHAVANTAGE_API_KEY` | Quarterly figures of foreign companies. Nebius works without it |
 | `FINNHUB_API_KEY` | Current share price, used by the valuation card, and more news about the companies in the watchlist |
+| `GEMINI_API_KEY` | An AI summary for each news category, and headlines in Hebrew |
+| `GEMINI_MODEL` | Another Gemini model than the default, `gemini-3.5-flash-lite` |
 
 ## News
 
@@ -38,9 +40,22 @@ The home page shows news beside the watchlist: filings and articles about the co
 
 The sources are in `src/news/sources.ts`, the words that decide what counts as macro, policy or AI are in `src/news/topics.ts`, and the order of the stories is decided in `src/news/rank.ts`.
 
+### Summaries and translation
+
+With `GEMINI_API_KEY`, each filter of the news gets a short summary, and on Hebrew pages the headlines and descriptions are translated. Without it the news works as before.
+
+- Every point of a summary links to the stories it is based on. A point without a story, or with a figure that its stories do not contain, is dropped. That catches invented figures, not every mistake, so check the source.
+- The model sees headlines and short descriptions, not whole articles.
+- Results are stored in `data/app.db`. A summary is written again only when its stories change, and a headline is translated once.
+- The titles, descriptions, publishers and dates of public news are sent to Google, with the tickers of your watchlist that each story mentions. On the free tier Google uses what it receives to improve its products; on the paid tier it does not. Articles from Finnhub are not sent, because its terms do not allow it, so they are not in the summary and stay in English.
+- The 150 most important stories are translated. Under "Also in", titles stay in English. The original headline is one press away.
+- After an error, for example when the limit is used up, the next attempt is 10 minutes later.
+
+The prompts are in `src/news/summarize.ts` and `src/news/translate.ts`.
+
 ## Hebrew and English
 
-The button at the top of every page switches between them, and the choice is remembered in the browser. English is the default. Hebrew pages read right to left; only time in the charts still runs left to right. News headlines stay in the language they were published in.
+The button at the top of every page switches between them, and the choice is remembered in the browser. English is the default. Hebrew pages read right to left; only time in the charts still runs left to right. News headlines are translated only with a Gemini key.
 
 | To change | Edit |
 | --- | --- |

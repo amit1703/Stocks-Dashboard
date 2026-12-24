@@ -2,22 +2,18 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, type JSX } from 'react';
+import { isolateLatin } from '@/src/i18n/bidi';
 import { translateFiling } from '@/src/i18n/filings';
 import type { Lang } from '@/src/i18n/lang';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import { translateNote } from '@/src/i18n/notes';
-import type { NewsFeed, NewsLink, NewsStory } from '@/src/news/types';
+import { CATEGORIES } from '@/src/news/categories';
+import type { NewsAi, NewsCategory, NewsFeed, NewsLink, NewsStory } from '@/src/news/types';
 import { stockPath } from '@/src/ui/shell/paths';
 import { fetchStoredNews, updateNews } from './newsApi';
-
-const FILTERS = [
-  { id: 'all', keep: () => true },
-  { id: 'stocks', keep: (story: NewsStory) => story.tickers.length > 0 },
-  { id: 'macro', keep: (story: NewsStory) => story.topics.includes('macro') || story.topics.includes('policy') },
-  { id: 'ai', keep: (story: NewsStory) => story.topics.includes('ai') },
-] as const;
-type FilterId = (typeof FILTERS)[number]['id'];
+import { NewsSummary } from './NewsSummary';
+import { useNewsAi } from './useNewsAi';
 
 const SHORT = 10;
 const TIME = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -35,20 +31,24 @@ const isFiling = (link: NewsLink) => link.publisher === 'SEC';
 
 const external = { target: '_blank', rel: 'noopener noreferrer' };
 
-function Story({ story }: { story: NewsStory }): JSX.Element {
+type Translations = NewsAi['translations'];
+
+function Story({ story, translation }: { story: NewsStory; translation?: Translations[string] }): JSX.Element {
   const lang = useLang();
   const t = useMessages();
-  const translated = lang === 'he' && isFiling(story);
+  const translated = translation !== undefined || (lang === 'he' && isFiling(story));
+  const summary = translation ? isolateLatin(translation.summary) : story.summary;
+  const dir = translated ? 'rtl' : 'ltr';
   return (
     <li className="py-4">
-      {/* Headlines stay in English as published, so they keep their own direction on a Hebrew page. */}
+      {/* A headline without a translation stays in English as published, so it keeps its own direction on a Hebrew page. */}
       <a
-        href={story.url} {...external} dir={translated ? 'rtl' : 'ltr'}
+        href={story.url} {...external} dir={dir} title={translation && story.title}
         className="line-clamp-3 font-serif text-lg leading-snug hover:underline rtl:text-right"
       >
-        {isFiling(story) ? translateFiling(story.title, lang) : story.title}
+        {translation ? isolateLatin(translation.title) : isFiling(story) ? translateFiling(story.title, lang) : story.title}
       </a>
-      {story.summary && <p dir="ltr" className="mt-1 line-clamp-2 text-sm text-muted rtl:text-right">{story.summary}</p>}
+      {summary && <p dir={dir} className="mt-1 line-clamp-2 text-sm text-muted rtl:text-right">{summary}</p>}
       <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
         {story.tickers.map((ticker) => (
           <Link key={ticker} href={stockPath(ticker)} className="font-medium text-text hover:underline">{ticker}</Link>
@@ -70,7 +70,7 @@ function Story({ story }: { story: NewsStory }): JSX.Element {
   );
 }
 
-function Section({ title, stories }: { title: string; stories: NewsStory[] }): JSX.Element | null {
+function Section({ title, stories, translations }: { title: string; stories: NewsStory[]; translations: Translations }): JSX.Element | null {
   const t = useMessages();
   const [open, setOpen] = useState(false);
   if (stories.length === 0) return null;
@@ -78,7 +78,7 @@ function Section({ title, stories }: { title: string; stories: NewsStory[] }): J
     <section aria-label={title} className="mt-6">
       <h3 className="border-b border-panel-border pb-2 text-sm text-muted">{title} ({stories.length})</h3>
       <ul className="divide-y divide-panel-border">
-        {(open ? stories : stories.slice(0, SHORT)).map((story) => <Story key={story.id} story={story} />)}
+        {(open ? stories : stories.slice(0, SHORT)).map((story) => <Story key={story.id} story={story} translation={translations[story.id]} />)}
       </ul>
       {stories.length > SHORT && (
         <button type="button" onClick={() => setOpen(!open)} className="cursor-pointer py-2 text-sm text-muted underline hover:text-text">
@@ -93,10 +93,12 @@ export function NewsPanel(): JSX.Element {
   const lang = useLang();
   const t = useMessages();
   const [feed, setFeed] = useState<NewsFeed | null>(null);
-  const [filter, setFilter] = useState<FilterId>('all');
+  const [filter, setFilter] = useState<NewsCategory>('all');
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [original, setOriginal] = useState(false);
   const started = useRef(false);
+  const { ai, writing } = useNewsAi(lang, loading);
 
   function update(force: boolean) {
     setLoading(true);
@@ -112,10 +114,12 @@ export function NewsPanel(): JSX.Element {
     void update(false);
   }, []);
 
-  const { keep } = FILTERS.find(({ id }) => id === filter)!;
+  const { keep } = CATEGORIES.find(({ id }) => id === filter)!;
   const stories = feed?.stories.filter(keep) ?? [];
   const filings = filter === 'all' || filter === 'stocks' ? feed?.filings ?? [] : [];
   const problems = feed?.sources.filter((source) => !source.ok) ?? [];
+  const hasTranslations = feed?.stories.some((story) => ai?.translations[story.id]) ?? false;
+  const translations = original ? {} : ai?.translations ?? {};
   const empty = feed && !loading && stories.length === 0 && filings.length === 0;
 
   return (
@@ -136,7 +140,7 @@ export function NewsPanel(): JSX.Element {
 
       <div className="mt-8 border-t-2 border-rule pt-3">
         <div role="group" aria-label={t.newsAbout} className="flex flex-wrap gap-x-6">
-          {FILTERS.map(({ id }) => (
+          {CATEGORIES.map(({ id }) => (
             <button
               key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}
               className={`min-h-10 cursor-pointer border-b-2 ${filter === id ? 'border-text font-medium' : 'border-transparent text-muted hover:text-text'}`}
@@ -148,14 +152,29 @@ export function NewsPanel(): JSX.Element {
         {failed && <p role="alert" className="py-4 text-warn">{t.newsFailed}</p>}
         {!feed && !failed && <p className="py-6 text-muted">{t.loading}</p>}
         {empty && <p className="py-6 text-lg">{t.newsEmpty}</p>}
+        {ai?.enabled && stories.length > 0 && (
+          <NewsSummary
+            points={ai.summary?.categories[filter]} writing={writing && !ai.summary}
+            madeAt={ai.summary ? when(ai.summary.madeAt, lang) : undefined}
+          />
+        )}
+        {hasTranslations && (
+          <p className="mt-4 text-sm text-muted">
+            {t.newsTranslated}{' '}
+            <button type="button" onClick={() => setOriginal(!original)} className="cursor-pointer underline hover:text-text">
+              {original ? t.newsShowTranslation : t.newsShowOriginal}
+            </button>
+          </p>
+        )}
         {/* A new filter starts with short lists again. */}
         <div key={filter}>
-          <Section title={t.newsNew} stories={stories.filter((story) => story.isNew)} />
-          <Section title={feed?.newSince ? t.newsEarlier : t.newsLatest} stories={stories.filter((story) => !story.isNew)} />
-          <Section title={t.newsFilings} stories={filings} />
+          <Section translations={translations} title={t.newsNew} stories={stories.filter((story) => story.isNew)} />
+          <Section translations={translations} title={feed?.newSince ? t.newsEarlier : t.newsLatest} stories={stories.filter((story) => !story.isNew)} />
+          <Section translations={translations} title={t.newsFilings} stories={filings} />
         </div>
-        {problems.length > 0 && (
+        {(problems.length > 0 || ai?.note) && (
           <ul className="mt-6 text-sm text-muted">
+            {ai?.note && <li>{translateNote(ai.note, lang)}</li>}
             {problems.map(({ source, note }) => <li key={source}>{t.newsSources[source]}: {note && translateNote(note, lang)}</li>)}
           </ul>
         )}
