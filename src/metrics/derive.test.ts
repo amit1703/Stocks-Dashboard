@@ -74,6 +74,30 @@ describe('incomplete filings', () => {
   const q = (n: number, value: number, year = 2025) => fact('revenue',
     `${year}-${['01-01', '04-01', '07-01', '10-01'][n - 1]}`, `${year}-${['03-31', '06-30', '09-30', '12-31'][n - 1]}`, value);
 
+  test('a quarter derived by the source is marked, and gives way to a reported one', () => {
+    const derived = { ...q(2, 11), derived: true };
+    expect(buildTables([q(1, 10), derived], 12).quarterly.values.revenue![1]).toMatchObject({ value: 11, flags: ['derived'] });
+    expect(buildTables([q(1, 10), q(2, 12), derived], 12).quarterly.values.revenue![1]).toMatchObject({ value: 12, flags: [] });
+  });
+
+  test('fourth quarter EPS and shares in the year of an IPO (Astera Labs 2024)', () => {
+    const dates = [['2024-01-01', '2024-03-31'], ['2024-04-01', '2024-06-30'], ['2024-07-01', '2024-09-30'], ['2024-01-01', '2024-12-31']];
+    const rows = (metric: BaseMetricId, values: number[]) => values.map((v, i) => fact(metric, dates[i][0], dates[i][1], v));
+    const { quarterly } = buildTables([...rows('netIncome', [-93, -7.5, -7.6, -83.4]), ...rows('epsDiluted', [-1.77, -0.05, -0.05, -0.64]),
+      ...rows('sharesDiluted', [52.5, 155.2, 156.8, 131.3])], 12);
+    expect(quarterly.values.sharesDiluted![3]!.value).toBeCloseTo(160.7);
+    expect(quarterly.values.epsDiluted![3]!.value).toBeCloseTo(24.7 / 160.7); // not -0.64 + 1.87
+    expect(quarterly.values.epsDiluted![3]!.flags).toEqual(['derived']);
+  });
+
+  test('a fourth quarter share count that cannot be estimated leaves EPS out too', () => {
+    const dates = [['2024-01-01', '2024-03-31'], ['2024-04-01', '2024-06-30'], ['2024-07-01', '2024-09-30'], ['2024-01-01', '2024-12-31']];
+    const rows = (metric: BaseMetricId, values: number[]) => values.map((v, i) => fact(metric, dates[i][0], dates[i][1], v));
+    const { quarterly } = buildTables([...rows('netIncome', [1, 1, 1, 4]), ...rows('epsDiluted', [1, 1, 1, 4]),
+      ...rows('sharesDiluted', [100, 100, 100, 300])], 12);
+    expect([quarterly.values.sharesDiluted![3], quarterly.values.epsDiluted![3]]).toEqual([null, null]);
+  });
+
   test('a value that cannot be derived is null', () => {
     const { quarterly } = buildTables([q(1, 10), q(2, 11), q(3, 12),
       fact('capex', '2025-01-01', '2025-03-31', 1), fact('capex', '2025-01-01', '2025-09-30', 6)], 12);

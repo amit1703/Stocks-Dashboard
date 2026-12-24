@@ -10,7 +10,11 @@ test('a year that ends in the first days of a month belongs to the month before'
   expect(detectFiscalYearEndMonth([fact('revenue', '2025-08-29', '2026-09-03', 1)])).toBe(8);
 });
 
-test('without annual revenue the fiscal year is the calendar year', () => {
+test('a company without annual revenue is placed by its net income', () => {
+  expect(detectFiscalYearEndMonth([fact('netIncome', '2024-07-01', '2025-06-30', -1)])).toBe(6);
+});
+
+test('without annual figures the fiscal year is the calendar year', () => {
   expect(detectFiscalYearEndMonth([fact('revenue', '2025-04-01', '2025-06-30', 1)])).toBe(12);
 });
 

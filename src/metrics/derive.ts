@@ -5,8 +5,8 @@ import { addDays, daysBetween, fiscalPosition, makePeriod, spanOf, type Quarter,
 
 export interface PeriodValue { value: number; source: SourceId; flags: PointFlag[]; }
 export interface PeriodTable { periods: Period[]; values: Partial<Record<BaseMetricId, (PeriodValue | null)[]>>; }
-/** A fact whose value was changed by adjustFactsForSplits. */
-export type MetricFact = RawFact & { splitAdjusted?: boolean };
+/** A source can mark a value that it adjusted for a split, or derived by subtraction. */
+export type MetricFact = RawFact & { splitAdjusted?: boolean; derived?: boolean };
 
 // One year more than the page shows, so that the oldest shown period still has a year-over-year change.
 const QUARTERS_KEPT = 24;
@@ -22,7 +22,10 @@ type Column = Map<number, Cell>;
 const quarterIndex = (fiscalYear: number, quarter: number) => fiscalYear * 4 + quarter - 1;
 
 function toCell(fact: MetricFact): Cell {
-  return { value: fact.value, source: fact.source, flags: fact.splitAdjusted ? ['splitAdjusted'] : [], start: fact.start!, end: fact.end };
+  const flags: PointFlag[] = [];
+  if (fact.derived) flags.push('derived');
+  if (fact.splitAdjusted) flags.push('splitAdjusted');
+  return { value: fact.value, source: fact.source, flags, start: fact.start!, end: fact.end };
 }
 
 function subtract(total: Cell, part: Cell): Cell {
@@ -46,8 +49,8 @@ function byFiscalYear(facts: MetricFact[], fyEndMonth: number): Map<number, Fisc
     if (span !== 1 && span !== quarter) continue; // not from the start of the year, such as trailing twelve months
     const year = years.get(fiscalYear) ?? { quarters: {}, yearToDate: {} };
     years.set(fiscalYear, year);
-    if (span === 1) year.quarters[quarter] = toCell(fact);
-    if (span === quarter) year.yearToDate[span] = toCell(fact);
+    if (span === 1 && !(fact.derived && year.quarters[quarter])) year.quarters[quarter] = toCell(fact);
+    if (span === quarter && !(fact.derived && year.yearToDate[span])) year.yearToDate[span] = toCell(fact);
   }
   return years;
 }
@@ -67,6 +70,37 @@ function singleQuarters(metric: BaseMetricId, { quarters, yearToDate }: FiscalYe
   return result;
 }
 
+const MAX_STEADY_CHANGE = 1.1;
+const MAX_QUARTER_CHANGE = 1.4;
+const spread = (values: number[]) => Math.max(...values) / Math.min(...values);
+
+/** The average share count of the year, or an estimate where the count changed a lot, as in the year of an IPO. */
+function fourthQuarterShares(quarters: FiscalYearFacts['quarters'], year: Cell): Cell | undefined {
+  const cell: Cell = { ...year, flags: [...new Set<PointFlag>(['derived', ...year.flags])] };
+  const [q1, q2, q3] = [quarters[1], quarters[2], quarters[3]];
+  if (!q1 || !q2 || !q3 || spread([q1.value, q2.value, q3.value, year.value]) <= MAX_STEADY_CHANGE) return cell;
+  const estimate = 4 * year.value - q1.value - q2.value - q3.value;
+  return estimate > 0 && spread([estimate, q3.value]) <= MAX_QUARTER_CHANGE ? { ...cell, value: estimate } : undefined;
+}
+
+/**
+ * EPS of a year minus its first quarters only works for a steady share count. Where it was not steady, fourth
+ * quarter EPS is net income divided by the estimated share count, and is left out where there is no estimate.
+ */
+function fixFourthQuarterEps(quarterly: Map<BaseMetricId, Column>, annual: Map<BaseMetricId, Column>): void {
+  const eps = quarterly.get('epsDiluted')!;
+  const shares = quarterly.get('sharesDiluted')!;
+  for (const [index, cell] of eps) {
+    if (index % 4 !== 3 || !cell.flags.includes('derived')) continue;
+    const average = annual.get('sharesDiluted')?.get(Math.floor(index / 4));
+    const fourth = shares.get(index);
+    if (!average || fourth?.value === average.value) continue;
+    const netIncome = quarterly.get('netIncome')?.get(index);
+    if (fourth && netIncome) eps.set(index, { ...cell, value: netIncome.value / fourth.value });
+    else eps.delete(index);
+  }
+}
+
 function flowColumns(metric: BaseMetricId, facts: MetricFact[], fyEndMonth: number): { quarterly: Column; annual: Column } {
   const quarterly: Column = new Map();
   const annual: Column = new Map();
@@ -74,11 +108,10 @@ function flowColumns(metric: BaseMetricId, facts: MetricFact[], fyEndMonth: numb
     const year = reported.yearToDate[4];
     if (year) annual.set(fiscalYear, year);
     if (metric === 'sharesDiluted') {
-      // An average cannot be derived by subtraction. The fourth quarter uses the average of the year.
+      const quarters = { ...reported.quarters };
+      if (!quarters[4] && year) quarters[4] = fourthQuarterShares(quarters, year);
       for (const quarter of [1, 2, 3, 4] as const) {
-        const cell = reported.quarters[quarter]
-          ?? (quarter === 4 && year ? { ...year, flags: ['derived' as const, ...year.flags] } : undefined);
-        if (cell) quarterly.set(quarterIndex(fiscalYear, quarter), cell);
+        if (quarters[quarter]) quarterly.set(quarterIndex(fiscalYear, quarter), quarters[quarter]);
       }
     } else {
       for (const [quarter, cell] of Object.entries(singleQuarters(metric, reported))) {
@@ -153,6 +186,7 @@ export function buildTables(facts: MetricFact[], fyEndMonth: number): { quarterl
     quarterly.set(metric, columns.quarterly);
     annual.set(metric, columns.annual);
   }
+  fixFourthQuarterEps(quarterly, annual);
   return {
     quarterly: buildTable(byMetric, quarterly, fyEndMonth, false),
     annual: buildTable(byMetric, annual, fyEndMonth, true),

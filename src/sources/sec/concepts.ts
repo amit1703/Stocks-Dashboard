@@ -27,7 +27,8 @@ export const SEC_CONCEPTS: Record<BaseMetricId, string[]> = {
     'AvailableForSaleSecuritiesDebtSecuritiesCurrent', 'DebtSecuritiesCurrent'],
   totalDebt: ['LongTermDebt', 'LongTermDebtNoncurrent', 'LongTermDebtCurrent', 'ShortTermBorrowings', 'CommercialPaper',
     'ConvertibleDebtNoncurrent', 'ConvertibleDebtCurrent', 'ConvertibleLongTermNotesPayable', 'LongTermNotesAndLoans',
-    'LongTermNotesPayable', 'LongTermDebtAndCapitalLeaseObligations', 'NotesPayableCurrent', 'DebtCurrent'],
+    'LongTermNotesPayable', 'LongTermDebtAndCapitalLeaseObligations', 'NotesPayableCurrent', 'DebtCurrent',
+    'DebtLongtermAndShorttermCombinedAmount'],
   inventory: ['InventoryNet', 'ifrs-full:Inventories'],
 };
 
@@ -55,22 +56,40 @@ export function totalDebt(get: DebtLookup): number | null {
 
   let longTerm: number | null;
   let currentPart = current;
+  const withLeases = get('LongTermDebtAndCapitalLeaseObligations');
+  const allCurrent = get('DebtCurrent'); // includes all short-term borrowing
   if (noncurrent !== null && current !== null) {
     longTerm = noncurrent + current;
+  } else if (noncurrent === null && withLeases !== null && allCurrent !== null) {
+    // The two lines of the balance sheet (MU). Its LongTermDebt is a note that some quarters lack.
+    return withLeases + allCurrent;
   } else if (total !== null) {
     longTerm = Math.max(total, noncurrent ?? 0, current ?? 0);
   } else {
-    // Companies whose long-term debt is only notes use narrower concepts (SNOW, NET, ORCL, SMCI).
-    const notes = noncurrent ?? first(get, ['ConvertibleDebtNoncurrent', 'ConvertibleLongTermNotesPayable',
-      'LongTermNotesAndLoans', 'LongTermNotesPayable', 'LongTermDebtAndCapitalLeaseObligations']);
-    currentPart = current ?? first(get, ['ConvertibleDebtCurrent', 'NotesPayableCurrent']);
-    if (currentPart === null) {
-      // DebtCurrent already includes all short-term borrowing.
-      const allCurrent = get('DebtCurrent');
-      if (allCurrent !== null) return (notes ?? 0) + allCurrent;
-    }
-    longTerm = notes === null && currentPart === null ? null : (notes ?? 0) + (currentPart ?? 0);
+    longTerm = noncurrent;
   }
+
+  if (!longTerm || (noncurrent !== null && current === null && total === null)) {
+    // Nothing, zero or only a part: companies whose debt is notes use other concepts (SNOW, NET, ORCL, SMCI).
+    const convertible = first(get, ['ConvertibleDebtNoncurrent', 'ConvertibleLongTermNotesPayable']);
+    const notes = noncurrent || (convertible ?? first(get, ['LongTermNotesAndLoans', 'LongTermNotesPayable',
+      'LongTermDebtAndCapitalLeaseObligations']) ?? noncurrent);
+    currentPart = current || (first(get, ['ConvertibleDebtCurrent', 'NotesPayableCurrent']) ?? current);
+    if (notes !== null) {
+      if (currentPart === null && allCurrent !== null) return notes + allCurrent;
+      longTerm = notes + (currentPart ?? 0);
+    }
+
+    const combined = get('DebtLongtermAndShorttermCombinedAmount');
+    if (combined !== null) {
+      // Normally the total. SMCI uses it for its loans, next to larger convertible notes.
+      const isSeparate = convertible !== null && combined < convertible;
+      longTerm = isSeparate ? (longTerm ?? 0) + combined : Math.max(longTerm ?? 0, combined);
+    }
+  }
+
+  // The current part alone says nothing about the rest (GOOGL, September 2024).
+  if (longTerm === null && (currentPart || allCurrent)) return null;
 
   const borrowings = get('ShortTermBorrowings');
   const paper = get('CommercialPaper');

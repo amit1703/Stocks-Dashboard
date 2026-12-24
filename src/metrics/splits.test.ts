@@ -2,33 +2,29 @@ import { buildTables, type PeriodTable } from './derive';
 import { adjustFactsForSplits, flagPossibleSplits } from './splits';
 import { fact, NVDA_SPLITS, recordedFacts, table } from './testing';
 
-const raw = recordedFacts('NVDA');
-const unadjusted = buildTables(raw, 1);
-const adjusted = buildTables(adjustFactsForSplits(raw, NVDA_SPLITS), 1);
 const flagged = (t: PeriodTable, metric: 'sharesDiluted' | 'epsDiluted') =>
   t.periods.filter((_, i) => t.values[metric]![i]?.flags.includes('possibleSplit')).map((p) => p.key);
 
+const { quarterly, annual } = buildTables(adjustFactsForSplits(recordedFacts('NVDA'), NVDA_SPLITS), 1);
+const eps = (t: PeriodTable, key: string) => t.values.epsDiluted![t.periods.findIndex((p) => p.key === key)]!;
+
 test('NVDA has no cliffs in shares, in quarters and in years', () => {
-  for (const { values } of [adjusted.quarterly, adjusted.annual]) {
+  for (const { values } of [quarterly, annual]) {
     const shares = values.sharesDiluted!.map((v) => v!.value);
     for (let i = 1; i < shares.length; i++) expect(Math.abs(shares[i] / shares[i - 1] - 1)).toBeLessThan(0.1);
   }
+  expect(flagged(flagPossibleSplits(quarterly), 'sharesDiluted')).toEqual([]);
 });
 
 test('figures restated in a later filing are not adjusted a second time', () => {
-  const year = (key: string) => adjusted.annual.periods.findIndex((p) => p.key === key);
   // FY2024 was filed at $11.93 before the 10-for-1 split, and again at $1.19 after it.
-  expect(adjusted.annual.values.epsDiluted![year('FY2024')]).toEqual({ value: 1.19, source: 'sec', flags: [] });
+  expect(eps(annual, 'FY2024')).toEqual({ value: 1.19, source: 'sec', flags: [] });
   // FY2022 was last filed before that split.
-  expect(adjusted.annual.values.epsDiluted![year('FY2022')]!.value).toBeCloseTo(0.385);
-  expect(adjusted.annual.values.epsDiluted![year('FY2022')]!.flags).toEqual(['splitAdjusted']);
-});
-
-test('quarters derived from filings before and after a split use one basis', () => {
-  const i = adjusted.quarterly.periods.findIndex((p) => p.key === 'FY2023-Q4');
-  // 0.17 for the year, restated, minus 0.64, 0.26 and 0.27 as first filed. Nvidia reported 0.57 before the split.
-  expect(adjusted.quarterly.values.epsDiluted![i]!.value).toBeCloseTo(0.053);
-  expect(adjusted.quarterly.values.epsDiluted![i]!.flags).toEqual(['derived', 'splitAdjusted']);
+  expect(eps(annual, 'FY2022').value).toBeCloseTo(0.385);
+  expect(eps(annual, 'FY2022').flags).toEqual(['splitAdjusted']);
+  // Nvidia reported $0.57 for this quarter before the split.
+  expect(eps(quarterly, 'FY2023-Q4').value).toBeCloseTo(0.057);
+  expect(eps(quarterly, 'FY2023-Q4').flags).toEqual(['derived', 'splitAdjusted']);
 });
 
 test('several splits after a filing are combined, and other metrics are left alone', () => {
@@ -37,12 +33,6 @@ test('several splits after a filing are combined, and other metrics are left alo
   const result = adjustFactsForSplits(facts, NVDA_SPLITS);
   expect(result.map((f) => f.value)).toEqual([632 * 40, 3.2 / 40, 5661]);
   expect(facts[0].value).toBe(632);
-});
-
-test('an unadjusted split is flagged on shares and EPS, an adjusted one is not', () => {
-  expect(flagged(flagPossibleSplits(unadjusted.quarterly), 'sharesDiluted').length).toBeGreaterThan(0);
-  expect(flagged(flagPossibleSplits(unadjusted.quarterly), 'epsDiluted')).toEqual(flagged(flagPossibleSplits(unadjusted.quarterly), 'sharesDiluted'));
-  expect(flagged(flagPossibleSplits(adjusted.quarterly), 'sharesDiluted')).toEqual([]);
 });
 
 test('a jump is found across a missing quarter, and for a reverse split', () => {

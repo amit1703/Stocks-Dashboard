@@ -23,15 +23,18 @@ export function spanOf(fact: RawFact): Span | null {
 // 52/53-week years can end in the first days of the next month, so dates are moved a week back first.
 const nominalMonth = (end: string) => new Date(addDays(end, -7));
 
-/** Most frequent end month of annual revenue. A mode, because some 10-Qs also report trailing twelve months. */
+/** Most frequent end month of annual revenue, or else of net income or cash flow. A mode, because some 10-Qs also report trailing twelve months. */
 export function detectFiscalYearEndMonth(facts: RawFact[]): number {
-  const counts = new Map<number, number>();
-  for (const f of facts) {
-    if (f.metric !== 'revenue' || spanOf(f) !== 4) continue;
-    const month = nominalMonth(f.end).getUTCMonth() + 1;
-    counts.set(month, (counts.get(month) ?? 0) + 1);
+  for (const metric of ['revenue', 'netIncome', 'operatingCashFlow']) {
+    const counts = new Map<number, number>();
+    for (const f of facts) {
+      if (f.metric !== metric || spanOf(f) !== 4) continue;
+      const month = nominalMonth(f.end).getUTCMonth() + 1;
+      counts.set(month, (counts.get(month) ?? 0) + 1);
+    }
+    if (counts.size > 0) return [...counts].sort((a, b) => b[1] - a[1])[0][0];
   }
-  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 12;
+  return 12;
 }
 
 /** The fiscal year and the quarter that end on, or close to, this date. */
