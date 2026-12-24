@@ -33,12 +33,14 @@ export interface NewsStory extends NewsLink {
 /** The filters of the news screen. Each has its own summary. */
 export type NewsCategory = 'all' | 'stocks' | 'macro' | 'ai';
 export interface NewsPoint { text: string; links: NewsLink[]; } // links: the stories the text is based on, never empty
+/** Asked for apart, so that neither waits for the other. */
+export type NewsAiPart = 'summary' | 'headlines';
 /** What the AI model adds to the news in one language. */
 export interface NewsAi {
   enabled: boolean;            // false without a key
   summary: { madeAt: string; categories: Partial<Record<NewsCategory, NewsPoint[]>> } | null;
   translations: Record<string, { title: string; summary: string }>; // by story id; empty in English
-  more: boolean;               // another request would add something
+  more: boolean;               // headlines are left to translate
   note?: string;               // why something is missing
 }
 export interface NewsSourceStatus { source: NewsSourceId; name: string; ok: boolean; note?: string; }

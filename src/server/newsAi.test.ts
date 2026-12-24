@@ -5,7 +5,11 @@ import { openDb } from '@/src/store/db';
 import { deleteNewsBefore, listTranslations, saveNews } from '@/src/store/news';
 import { addTicker } from '@/src/store/watchlist';
 import type { LiveDeps } from './live';
-import { readNewsAi, updateNewsAi, type NewsAiDeps } from './newsAi';
+import { readNews } from './news';
+import { prepareHebrew, readNewsAi, updateNewsAi as updatePart, type NewsAiDeps } from './newsAi';
+
+/** Like the page: both parts at once. */
+const updateNewsAi = async (lang: 'en' | 'he', deps: NewsAiDeps) => (await Promise.all([updatePart(lang, 'summary', deps), updatePart(lang, 'headlines', deps)]))[1];
 
 beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
 
@@ -110,13 +114,36 @@ test('an answer of another shape counts as a failure', async () => {
   expect(await updateNewsAi('he', deps)).toMatchObject({ summary: null, translations: {}, note: 'Gemini gave no usable answer.' });
 });
 
-test('many headlines are translated in parts, and ones the model leaves out do not cause endless requests', async () => {
-  const { deps, generate } = setup(Array.from({ length: 30 }, (_, i) => item(`n${i}`, { title: `Topic${i} word${i} thing${i}` })));
-  expect((await updateNewsAi('he', deps)).more).toBe(true);
+const many = () => Array.from({ length: 50 }, (_, i) => item(`n${i}`, { title: `Topic${i} word${i} thing${i}` }));
+
+test('the top headlines are translated first, and ones the model leaves out do not cause endless requests', async () => {
+  const { deps, generate } = setup(many());
+  const top = readNews(deps.news).stories.slice(0, 10).map((s) => s.id).sort();
+  const first = await updatePart('he', 'headlines', deps);
+  expect(Object.keys(first.translations).sort()).toEqual(top);
+  expect(first.more).toBe(true);
+  expect(Object.keys((await updatePart('he', 'headlines', deps)).translations)).toHaveLength(40);
   generate.mockResolvedValue({ items: [] });
-  const second = await updateNewsAi('he', deps);
-  expect(Object.keys(second.translations)).toHaveLength(25);
-  expect(second.more).toBe(false);
+  expect((await updatePart('he', 'headlines', deps)).more).toBe(false);
+});
+
+test('headlines do not wait for a slow summary', async () => {
+  const { deps, generate } = setup();
+  const answer = generate.getMockImplementation()!;
+  generate.mockImplementation((prompt) => ((prompt.input as Input).items ? answer(prompt) : new Promise(() => {})));
+  void updatePart('he', 'summary', deps);
+  expect(Object.keys((await updatePart('he', 'headlines', deps)).translations)).toHaveLength(2);
+});
+
+test('new headlines are translated ahead only once Hebrew has been used', async () => {
+  const { deps, generate, add } = setup();
+  await prepareHebrew(deps);
+  expect(generate).not.toHaveBeenCalled();
+  await updatePart('he', 'headlines', deps);
+  add(...many());
+  await prepareHebrew(deps);
+  expect(readNewsAi('he', deps).more).toBe(false);
+  expect(generate).toHaveBeenCalledTimes(4); // 2 headlines, then 10, 30 and 10
 });
 
 test('a translation goes when its article is deleted', async () => {

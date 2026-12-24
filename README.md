@@ -48,6 +48,7 @@ With `GEMINI_API_KEY`, each filter of the news gets a short summary, and on Hebr
 - The model sees headlines and short descriptions, not whole articles.
 - Results are stored in `data/app.db`. A summary is written again only when its stories change, and a headline is translated once.
 - The titles, descriptions, publishers and dates of public news are sent to Google, with the tickers of your watchlist that each story mentions. On the free tier Google uses what it receives to improve its products; on the paid tier it does not. Articles from Finnhub are not sent, because its terms do not allow it, so they are not in the summary and stay in English.
+- The headlines at the top of the screen are translated first, 10 of them, and the rest follow in batches of 30. Once Hebrew has been used, new headlines are translated when they arrive, also while the page is in English.
 - The 150 most important stories are translated. Under "Also in", titles stay in English. The original headline is one press away.
 - After an error, for example when the limit is used up, the next attempt is 10 minutes later.
 
