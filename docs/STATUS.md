@@ -1,6 +1,6 @@
 # Status
 
-Checked on December 24, 2026. Version 1 runs on live SEC data. No API keys were available, so prices, valuation and the quarters of most foreign companies have not been tried with the real services.
+Checked on December 24, 2026. Version 1 runs on live SEC data. No API keys were available, so prices and valuation have not been tried with the real service. Alpha Vantage was first tried later the same day on the owner's Mac, with TSM.
 
 ## What you need to do
 
@@ -23,8 +23,9 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 
 ## Not verified
 
-- Live answers from Finnhub and Alpha Vantage. Their code is tested only on hand-written sample files.
-- Running on a Mac, and opening it from a real phone. The checks ran on Linux.
+- Live answers from Finnhub. Its code is tested only on a hand-written sample file.
+- Alpha Vantage beyond TSM. There the page showed 20 quarters up to Q3 2026, with revenue, growth, margins and free cash flow. The figures were not compared with TSM's own reports.
+- Opening it from a real phone.
 - The figures of companies outside the samples were not compared with their reports one by one.
 
 ## Known problems
@@ -34,6 +35,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - **Nebius** reports cost of revenue without depreciation, so its gross margin looks high. The page says so.
 - **TSM** has no SEC figures after 2024, so its page is two years old without an Alpha Vantage key. The page says so.
 - **Right after a stock split**, P/E and P/S are wrong by the split ratio until the company's next quarterly filing, and nothing on the page says so. Adding the split to `data/overrides.json` corrects it.
+- **Quarters from Alpha Vantage have no EPS**, so P/E is empty for these companies. Its statements do not include EPS, and its separate earnings report gives adjusted EPS without a currency, which cannot stand next to the SEC's figures. Its share counts are shares outstanding, not diluted. The page says so.
 - **The watchlist** shows the price and growth from your last visit to each company, with the date of the price.
 - **The stock split warning** also appears where a company listed on the stock market and its share count jumped (SNOW, PLTR, CRWV). Nothing is wrong with the figures there.
 - **NVDA** did not report capex separately for the first three quarters of fiscal 2023, and **SNOW** its share count for Q1 of fiscal 2025. They show as missing.

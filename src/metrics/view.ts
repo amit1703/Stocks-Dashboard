@@ -14,6 +14,8 @@ export interface ViewOptions {
   sourceLabel: string;
   /** Why there is no price, when it is not a missing key. */
   priceNote?: string;
+  /** Metrics the source never provides, with the sentence to show instead of "Not reported". */
+  notProvided?: Partial<Record<MetricId, string>>;
   /** For the annual view: the quarterly table, because valuation always uses the last four quarters. */
   quarterly?: PeriodTable;
 }
@@ -46,7 +48,8 @@ function describeGaps(gaps: Series[], periods: Period[]): string {
   return `Data runs from ${periods[first].label} to ${periods[last].label}, with ${missing.length} of ${periods.length} periods incomplete.`;
 }
 
-function availability(id: CardId, series: Series[], periods: Period[], isAnnual: boolean, isReported: (m: MetricId) => boolean): Availability {
+function availability(id: CardId, series: Series[], periods: Period[], isAnnual: boolean,
+  isReported: (m: MetricId) => boolean, notProvided: NonNullable<ViewOptions['notProvided']> = {}): Availability {
   // Its card also plots revenue growth, which every company has.
   if (id === 'inventory' && !isReported('inventory')) return { status: 'notReported' };
 
@@ -60,9 +63,10 @@ function availability(id: CardId, series: Series[], periods: Period[], isAnnual:
   }
 
   const labels = (list: Series[]) => list.map((s) => METRIC_LABELS[s.metric]).join(', ');
-  const notReported = empty.filter((s) => !tooShort.includes(s));
+  const notReported = empty.filter((s) => !tooShort.includes(s) && !notProvided[s.metric]);
   const gaps = expected.filter((s) => !empty.includes(s) && s.points.some((p) => p.value === null));
   const notes = [
+    ...empty.map((s) => notProvided[s.metric] ?? false),
     notReported.length > 0 && `Not reported: ${labels(notReported)}.`,
     tooShort.length > 0 && `Not enough history yet: ${labels(tooShort)}.`,
     gaps.length > 0 && describeGaps(gaps, periods),
@@ -102,7 +106,7 @@ export function buildView(table: PeriodTable, isAnnual: boolean, opts: ViewOptio
       ? { status: 'unavailable' as const, note: `No ${isAnnual ? 'annual' : 'quarterly'} figures are available for this company.` }
       : id === 'valuation'
         ? valuationAvailability(series, opts)
-        : availability(id, series, periods, isAnnual, (m) => !isEmpty(seriesFor(m)));
+        : availability(id, series, periods, isAnnual, (m) => !isEmpty(seriesFor(m)), opts.notProvided);
     const hasData = status === 'ok' || status === 'partial';
     return {
       id, status, sourceLabel: opts.sourceLabel, ...(note ? { note } : {}),
