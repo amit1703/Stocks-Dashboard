@@ -37,7 +37,7 @@ function expectHebrew(allowed: string[] = []) {
     texts.push(...['aria-label', 'title', 'placeholder'].map((name) => element.getAttribute(name) ?? ''));
   }
   const english = texts.map(stripIsolates)
-    .map((text) => allowed.reduce((rest, name) => rest.replaceAll(name, ''), text).replace(LATIN, ''))
+    .map((text) => [...allowed].sort((a, b) => b.length - a.length).reduce((rest, name) => rest.replaceAll(name, ''), text).replace(LATIN, ''))
     .filter((text) => /[A-Za-z]/.test(text));
   expect(english).toEqual([]);
 }

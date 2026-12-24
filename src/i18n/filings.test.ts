@@ -12,6 +12,10 @@ test('the parts of a filing title are translated, and the company name is not', 
   expect(he('A headline of another kind')).toBe('A headline of another kind');
 });
 
+test('a company name keeps its last full stop', () => {
+  expect(translateFiling('Nebius Group N.V.: Company report (6-K)', 'he')).toBe('\u2066Nebius Group N.V.\u2069: דיווח של החברה (\u20666-K\u2069)');
+});
+
 test('every title that a filing can get has a Hebrew version', () => {
   const codes = ['1.03', '4.02', '2.02', '2.01', '5.02', '1.01', '1.02', '1.05', '2.03', '2.05', '2.06', '3.01', '3.02', '4.01', '5.07', '7.01', '8.01', '9.01'];
   const rows = [...['10-Q', '10-K', '20-F', '40-F', '6-K', 'SCHEDULE 13D', '10-K/A'].map((form) => [form, '']), ...codes.map((code) => ['8-K', code])];

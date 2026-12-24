@@ -17,6 +17,7 @@ Checked on December 24, 2026. Version 1 runs on live SEC data. No API keys were 
 - Nebius: nine quarters, from its results releases (Q3 2024 to Q3 2026), without any key.
 - The watchlist, which is kept in `data/app.db` on your computer.
 - The glossary.
+- Hebrew, with a right-to-left layout, from the button at the top of every page.
 - When the SEC cannot be reached, the page shows the stored figures and their date.
 
 Opened in a browser at 1280 px and 375 px on a production build: the home page, the glossary, NVDA, MSFT, AMD, SNOW, NBIS, TSM, AAPL, JPM, SPY and an unknown ticker. None had an error or scrolled sideways. Search, adding to the watchlist, the annual view and the chart tooltip were also tried at 375 px on `npm run dev`. Opening the home page does not load the companies in the watchlist, so it costs no Alpha Vantage requests.

@@ -1,4 +1,4 @@
-import { isolateLatin } from './bidi';
+import { isolate, isolateLatin } from './bidi';
 import type { Lang } from './lang';
 
 // The labels that src/news/filings.ts gives to filings. filings.test.ts checks that none is missing.
@@ -33,5 +33,5 @@ export function translateFiling(title: string, lang: Lang): string {
   if (lang === 'en' || !parts) return title;
   const [, company, events, form] = parts;
   const hebrew = events.split('; ').map((event) => LABELS[event] ?? event).join('; ');
-  return isolateLatin(`${company}: ${hebrew} (${form.replace('amended', 'מתוקן')})`);
+  return `${isolate(company)}: ${isolateLatin(`${hebrew} (${form.replace('amended', 'מתוקן')})`)}`;
 }
