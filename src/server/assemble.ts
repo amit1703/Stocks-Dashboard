@@ -25,6 +25,8 @@ export interface AssembleInput {
 const NO_FIGURES = 'The SEC has no financial statements for this symbol. It may be a fund, or a company that listed recently.';
 const NO_QUARTERS = 'Quarterly data is not available for this company because it reports to the SEC only once a year.';
 const OTHER_CURRENCY = 'Quarterly data is hidden because it is in another currency than the annual reports.';
+const NO_EPS = 'Quarterly EPS is empty because Alpha Vantage, the source of these quarters, does not include it in its statements. '
+  + 'The annual view has EPS from the SEC. Quarterly share counts are shares outstanding, not diluted shares.';
 const POSSIBLE_SPLIT = 'Some share figures may not be adjusted for a stock split.';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -65,7 +67,10 @@ export function assemblePage(input: AssembleInput): CompanyPageData {
   const foreignLabel = input.foreignSource === 'manual' ? 'Company results releases (6-K)' : 'Alpha Vantage';
   const hasForeignQuarters = isForeign && quarterly.periods.length > 0;
   const opts = { price: quote?.value ?? null, currency, priceNote: input.priceNote };
-  const quarterlyView = buildView(quarterly, false, { ...opts, sourceLabel: hasForeignQuarters ? foreignLabel : secLabel });
+  const isAlphaVantage = hasForeignQuarters && input.foreignSource === 'alphavantage';
+  const quarterlyView = buildView(quarterly, false, { ...opts,
+    ...(isAlphaVantage && { notProvided: { epsDiluted: 'Alpha Vantage does not provide EPS.' } }),
+    sourceLabel: hasForeignQuarters ? foreignLabel : secLabel });
   const annualView = buildView(annual, true, { ...opts, sourceLabel: secLabel, quarterly });
 
   const notices: Notice[] = [];
@@ -75,6 +80,7 @@ export function assemblePage(input: AssembleInput): CompanyPageData {
   for (const note of override.notes ?? []) info(note);
   if (input.secFacts.length === 0) info(NO_FIGURES);
   if (isForeign && !hasForeignQuarters) info(input.foreignQuarterFacts.length > 0 ? OTHER_CURRENCY : [NO_QUARTERS, input.quarterlyHint].filter(Boolean).join(' '));
+  if (isAlphaVantage) info(NO_EPS);
   const shown = quarterly.periods.length > 0 ? 'quarterly' : 'annual';
   const latest = { quarterly, annual }[shown].periods.at(-1);
   if (latest && (input.now.getTime() - Date.parse(latest.end)) / DAY_MS > MAX_AGE_DAYS[shown]) {
