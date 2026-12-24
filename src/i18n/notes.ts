@@ -33,7 +33,12 @@ const RULES: Rule[] = [
   ['Valuation is shown only for common shares.', 'המכפילים מוצגים רק למניות רגילות.'],
   ['Add a Finnhub API key to see valuation.', 'כדי לראות מכפילים צריך להוסיף מפתח API של Finnhub.'],
   ['The share price is not available right now.', 'מחיר המניה לא זמין כרגע.'],
+  ['Alpha Vantage does not provide EPS.', 'ב-Alpha Vantage אין נתוני רווח למניה (EPS).'],
   // Notices
+  ['Quarterly EPS is empty because Alpha Vantage, the source of these quarters, does not include it in its statements. '
+    + 'The annual view has EPS from the SEC. Quarterly share counts are shares outstanding, not diluted shares.',
+    'הרווח למניה (EPS) הרבעוני ריק, כי הרבעונים האלה מגיעים מ-Alpha Vantage, והדוחות שם לא כוללים אותו. '
+    + 'בתצוגה השנתית הוא מוצג לפי נתוני ה-SEC. מספר המניות הרבעוני הוא מספר המניות הקיימות, ללא דילול.'],
   ['The SEC has no financial statements for this symbol. It may be a fund, or a company that listed recently.',
     'אין ב-SEC דוחות כספיים לסימול הזה. ייתכן שזו קרן, או חברה שהונפקה לאחרונה.'],
   ['Quarterly data is not available for this company because it reports to the SEC only once a year.',
