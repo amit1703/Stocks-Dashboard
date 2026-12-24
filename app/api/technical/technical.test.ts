@@ -1,0 +1,78 @@
+import { markSchema, opinionSchema, technicalPageDataSchema, technicalRowSchema } from '@/src/technical/schema';
+import { UpstreamUnavailableError } from '@/src/server/live';
+import { getTechnicalPage } from '@/src/server/technical';
+import { GET as getPage } from './[ticker]/route';
+import { DELETE as removeMark, GET as getMarks, POST as addMark } from './[ticker]/marks/route';
+import { POST as postOpinion } from './[ticker]/opinion/route';
+import { GET as getRows } from './watchlist/route';
+
+vi.mock('@/src/server/technical', async (original) => {
+  const actual = await original<typeof import('@/src/server/technical')>();
+  return { ...actual, getTechnicalPage: vi.fn(actual.getTechnicalPage) };
+});
+
+const request = (path: string, method = 'GET', body?: string) =>
+  new Request(`http://localhost/api/technical/${path}`, { method, body });
+const context = (ticker: string) => ({ params: Promise.resolve({ ticker }) });
+const page = (ticker: string, query = '') => getPage(request(`${ticker}${query}`), context(ticker));
+
+test('GET /api/technical/NVDA answers a valid daily page', async () => {
+  const response = await page('nvda');
+  expect(response.status).toBe(200);
+  expect(technicalPageDataSchema.parse(await response.json())).toMatchObject({
+    ticker: 'NVDA', timeframe: '1d', settings: { pivotStrength: 5, channelBars: 120 },
+  });
+});
+
+test.each([['4h', '4h'], ['1h', '1h'], ['bogus', '1d'], ['5m', '1d']])('?tf=%s answers the %s page', async (asked, timeframe) => {
+  expect((await (await page('NVDA', `?tf=${asked}`)).json()).timeframe).toBe(timeframe);
+});
+
+test('strength and channel are taken from the address, and anything not offered is the default', async () => {
+  const settings = async (query: string) => (await (await page('NVDA', query)).json()).settings;
+  expect(await settings('?strength=8&channel=60')).toEqual({ pivotStrength: 8, channelBars: 60 });
+  expect(await settings('?strength=4&channel=abc')).toEqual({ pivotStrength: 5, channelBars: 120 });
+});
+
+test('an unknown ticker is a 404, and an unreachable source a 503', async () => {
+  const missing = await page('zzzz');
+  expect(missing.status).toBe(404);
+  expect(await missing.json()).toEqual({ error: 'not_found' });
+  vi.mocked(getTechnicalPage).mockRejectedValueOnce(new UpstreamUnavailableError('upstream_unavailable', null));
+  expect((await page('NVDA')).status).toBe(503);
+});
+
+test('marks are added once, listed for their ticker and removed', async () => {
+  const add = (body: string) => addMark(request('nvda/marks', 'POST', body), context('nvda'));
+  const list = async (ticker: string) => (await getMarks(request(`${ticker}/marks`), context(ticker))).json();
+  const remove = (ticker: string, query: string) => removeMark(request(`${ticker}/marks${query}`, 'DELETE'), context(ticker));
+
+  const mark = markSchema.parse(await (await add('{"kind":"level","value":180.5}')).json());
+  expect(mark).toMatchObject({ ticker: 'NVDA', kind: 'level', value: 180.5 });
+  expect(await (await add('{"kind":"level","value":180.5}')).json()).toEqual(mark);
+  expect(await list('NVDA')).toEqual([mark]);
+  expect(await list('AMD')).toEqual([]);
+
+  await remove('AMD', `?id=${mark.id}`);
+  expect(await list('NVDA')).toEqual([mark]);
+  expect((await remove('NVDA', `?id=${mark.id}`)).status).toBe(204);
+  expect(await list('NVDA')).toEqual([]);
+
+  for (const body of ['not json', '{}', '{"kind":"note","value":1}', '{"kind":"level","value":"1"}']) {
+    expect((await add(body)).status).toBe(400);
+  }
+  for (const query of ['', '?id=', '?id=x']) expect((await remove('NVDA', query)).status).toBe(400);
+});
+
+test('POST opinion answers in the asked language', async () => {
+  const ask = (ticker: string, body: string) => postOpinion(request(`${ticker}/opinion`, 'POST', body), context(ticker));
+  expect(opinionSchema.parse(await (await ask('NVDA', '{"lang":"he"}')).json()).lang).toBe('he');
+  expect((await (await ask('NVDA', 'not json')).json()).lang).toBe('en');
+  expect((await ask('ZZZZ', '{}')).status).toBe(404);
+});
+
+test('GET /api/technical/watchlist answers valid rows', async () => {
+  const rows = await (await getRows()).json();
+  expect(rows.length).toBeGreaterThan(0);
+  for (const row of rows) technicalRowSchema.parse(row);
+});

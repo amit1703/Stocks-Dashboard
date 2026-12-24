@@ -16,7 +16,8 @@ export type LineId = typeof LINE_IDS[number];
 export type AnchorKind = 'ytd' | 'high52w' | 'low52w' | 'earnings' | 'custom';
 export interface AnchoredVwap { id: string; kind: AnchorKind; anchorT: number; points: LinePoint[]; last: number | null; markId?: number; }
 
-export interface Pivot { i: number; t: number; side: 'high' | 'low'; price: number; }   // i: index in the daily candles
+/** i counts from the start of the whole daily history, which is longer than the candles of a page. To find the bar on a page, use t. */
+export interface Pivot { i: number; t: number; side: 'high' | 'low'; price: number; }
 export interface Level { id: string; kind: 'support' | 'resistance' | 'atPrice'; price: number; low: number; high: number;
   touches: Pivot[]; score: number; origin: 'auto' | 'manual'; markId?: number; }
 export interface TrendLine { kind: 'up' | 'down'; from: { t: number; price: number }; to: { t: number; price: number };
