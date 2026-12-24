@@ -1,0 +1,14 @@
+{
+  "what": "The number of shares the company is divided into, including shares it may still have to issue.",
+  "primaryMetric": "sharesDiluted",
+  "learnMore": {
+    "definition": "Each share is an equal part of the company. The diluted count also includes shares that could come from employee stock awards and convertible debt.",
+    "calculation": "It is the average number of diluted shares over the period, taken from the report. Earlier periods are adjusted for stock splits when the split is known.",
+    "whyItMatters": "When the number of shares grows, each existing share represents a smaller part of the profit. When the company repurchases its own shares the opposite happens, and EPS can grow faster than net income.",
+    "watchFor": "Slow and steady growth usually comes from stock-based compensation, while a sudden jump often comes from raising money or paying for an acquisition with shares. In a quarter with a loss, companies leave out the possible extra shares, so the count can rise when they return to profit."
+  },
+  "typeNotes": {
+    "hyperscaler": "A company that builds faster than its cash allows may issue new shares to pay for it. Compare a rise here with the Capex and Cash vs debt cards.",
+    "software": "Growth here is mostly the result of paying employees in shares. Some companies repurchase shares only to cancel out that effect, so a flat count can still have a cost in cash."
+  }
+}

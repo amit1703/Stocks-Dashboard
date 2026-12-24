@@ -1,0 +1,15 @@
+{
+  "what": "Money spent on long-lasting assets such as data centers, servers, factories and equipment.",
+  "primaryMetric": "capex",
+  "learnMore": {
+    "definition": "Capex, short for capital expenditure, is spending on things the company will use for years. The line shows it as a share of revenue.",
+    "calculation": "It is taken from the cash flow statement, as cash paid for property and equipment. Equipment that is leased rather than owned may not appear here.",
+    "whyItMatters": "It shows how much the company is investing in future capacity, and it leaves less free cash flow today. The spending reaches profit later, spread over the years as depreciation.",
+    "watchFor": "Compare capex with revenue growth in the following quarters, because investment is meant to be followed by more business. Capex that keeps growing faster than revenue means the company is relying more on future demand."
+  },
+  "typeNotes": {
+    "hyperscaler": "Capex is one of the key numbers for this kind of company, because its services run on its own servers and data centers. New capacity can take many months to bring in revenue, so spending rises first and revenue follows if demand is there.",
+    "semiconductor": "Capex is large for companies that run their own factories and small for those that only design chips. The capex of big cloud companies also matters here, because much of it is spent on chips.",
+    "software": "Software companies usually need little capex because they rent computing power from cloud providers. That cost appears in cost of revenue and lowers gross margin instead."
+  }
+}

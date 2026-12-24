@@ -1,0 +1,15 @@
+{
+  "what": "The profit left after all costs and taxes, in total (net income) and for each share (EPS).",
+  "primaryMetric": "netIncome",
+  "learnMore": {
+    "definition": "Net income is the final profit of the company, also called the bottom line. EPS is the same profit divided among the shares, so it shows what belongs to one share.",
+    "calculation": "Net income is revenue minus every cost, including interest and tax. Diluted EPS divides it by the number of shares, counting those that employees and lenders could still receive.",
+    "whyItMatters": "It shows whether the company makes money after everything is paid. EPS is the profit figure most often quoted in headlines, and it is the base of the P/E ratio.",
+    "watchFor": "One-time items, such as a tax benefit or a gain on an investment, can move net income without any change in the business. If net income grows but EPS does not, the number of shares is growing too."
+  },
+  "typeNotes": {
+    "hyperscaler": "Depreciation on data centers and interest on borrowed money both reduce net income. A company that is building quickly can report a loss while its revenue grows fast.",
+    "semiconductor": "Many costs of a chip company stay the same when demand moves, so profit usually rises and falls faster than revenue.",
+    "software": "Stock-based compensation is a real cost in these figures. Many software companies also publish an adjusted profit that leaves it out, so their headline number can be higher than the one shown here."
+  }
+}

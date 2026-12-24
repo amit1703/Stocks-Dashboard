@@ -1,0 +1,15 @@
+{
+  "what": "Money the company has available, next to the money it has borrowed.",
+  "primaryMetric": "cashAndInvestments",
+  "learnMore": {
+    "definition": "The first bar is cash together with investments that can be turned into cash quickly. The second is debt, which is borrowed money that has to be repaid with interest.",
+    "calculation": "Both come from the balance sheet on the last day of the period. Debt adds short-term and long-term borrowing, and does not include other obligations such as leases.",
+    "whyItMatters": "Together they show how much room the company has. Plenty of cash helps it get through a weak period or keep investing, while a lot of debt adds interest costs and repayment dates.",
+    "watchFor": "If cash is shrinking, compare the drop with the Free cash flow card to see how quickly it is being used. Cash that jumps in one quarter often came from new debt or newly issued shares, not from the business itself."
+  },
+  "typeNotes": {
+    "hyperscaler": "Younger companies often spend more on data centers than the business generates and fill the gap with debt or new shares. The largest ones have paid for much of it with their own cash, so rising debt there is a change worth noticing.",
+    "semiconductor": "Many chip companies keep a cash reserve because demand moves in cycles. It lets them continue R&D and investment in a weak year.",
+    "software": "Some software companies borrow through convertible debt, which can turn into shares later. It counts as debt here, and it can become dilution if it is converted."
+  }
+}
