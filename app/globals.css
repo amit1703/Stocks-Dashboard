@@ -1,18 +1,22 @@
 @import "tailwindcss";
+@import "./fonts.css";
 
-/* Design tokens. Use them as var(--name) or as Tailwind colours: bg-panel, text-muted, border-panel-border, text-pos… */
+/*
+ * Design tokens. Use them as var(--name) or as Tailwind colours: bg-panel, text-muted, border-panel-border, text-pos…
+ * The surfaces are neutral, so that colour appears only where it says something: which series a mark
+ * belongs to (seriesStyle.ts), or whether a number went up or down.
+ */
 :root {
-  --bg: #0b0f17;
-  --panel: #131a26;
-  --panel-border: #1f2a3a;
-  --text: #e6edf7;
-  --muted: #8b98ad;
-  --accent: #5b9dff;
-  --accent-2: #a78bfa;
-  --accent-3: #34d399;
-  --pos: #34d399;
-  --neg: #f87171;
-  --warn: #fbbf24;
+  --bg: #131415;
+  --panel: #1c1d1f;
+  --panel-border: #303234;
+  --rule: #8d8a82;
+  --text: #edeae3;
+  --muted: #a09e97;
+  --accent: #edeae3;
+  --pos: #57b87b;
+  --neg: #ec6a5e;
+  --warn: #ecd06f;
   color-scheme: dark;
 }
 
@@ -20,19 +24,41 @@
   --color-bg: var(--bg);
   --color-panel: var(--panel);
   --color-panel-border: var(--panel-border);
+  --color-rule: var(--rule);
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
-  --color-accent-2: var(--accent-2);
-  --color-accent-3: var(--accent-3);
   --color-pos: var(--pos);
   --color-neg: var(--neg);
   --color-warn: var(--warn);
+  --font-sans: 'IBM Plex Sans Hebrew', system-ui, sans-serif;
+  --font-serif: 'Frank Ruhl Libre', Georgia, serif;
 }
 
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
+}
+
+/* The page behind an open dialog stays where it is. */
+html:has(dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  dialog[open] {
+    transition: opacity 160ms ease-out, translate 160ms ease-out;
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
 }

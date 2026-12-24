@@ -11,7 +11,7 @@ export function GlossaryList({ entries }: { entries: GlossaryEntry[] }): JSX.Ele
         <section
           key={entry.id}
           id={entry.id}
-          className="scroll-mt-32 rounded-xl border border-panel-border bg-panel p-4 target:border-accent sm:scroll-mt-20"
+          className="scroll-mt-32 rounded-sm border border-panel-border bg-panel p-4 target:border-accent sm:scroll-mt-20"
         >
           <h2 className="font-semibold">{entry.term}</h2>
           <p className="mt-1 text-muted">{entry.long}</p>

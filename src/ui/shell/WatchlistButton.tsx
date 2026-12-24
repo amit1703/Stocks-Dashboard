@@ -40,8 +40,8 @@ export function WatchlistButton({ ticker }: { ticker: string }): JSX.Element {
         type="button"
         disabled={busy}
         onClick={toggle}
-        className={`cursor-pointer rounded-lg border px-4 py-2 text-sm font-medium disabled:cursor-default disabled:opacity-60 ${
-          listed ? 'border-accent bg-accent/15 text-accent' : 'border-panel-border bg-panel hover:border-accent'
+        className={`cursor-pointer rounded-sm border px-4 py-2 text-sm font-medium disabled:cursor-default disabled:opacity-60 ${
+          listed ? 'border-text' : 'border-panel-border hover:border-text'
         }`}
       >
         {listed ? 'In watchlist' : 'Add to watchlist'}

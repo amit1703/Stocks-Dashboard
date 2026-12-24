@@ -1,8 +1,7 @@
 /**
- * Series colours in order, checked on --panel to stay apart for colour-blind readers in every pair.
- * --accent-2 and --accent-3 are not used here: --accent-2 is too close to --accent to tell two lines
- * apart, and --accent-3 is the green that means "up".
+ * Series colours in order, checked on --bg and --panel to stay apart for colour-blind readers in every
+ * pair. None of them is the green or red that means "up" or "down".
  */
-const SERIES_COLORS = ['var(--accent)', '#e76624', '#00a888'];
+const SERIES_COLORS = ['#d28e05', '#338ced', '#e24d8b'];
 
 export const seriesColor = (index: number): string => SERIES_COLORS[index % SERIES_COLORS.length];

@@ -36,7 +36,7 @@ export function WatchlistPanel(): JSX.Element {
   }
 
   return (
-    <section aria-labelledby="watchlist-heading" className="rounded-xl border border-panel-border bg-panel">
+    <section aria-labelledby="watchlist-heading" className="rounded-sm border border-panel-border bg-panel">
       <h2 id="watchlist-heading" className="border-b border-panel-border px-4 py-3 font-semibold">Watchlist</h2>
       {error && <p role="alert" className="px-4 py-3 text-warn">{error}</p>}
       {!items && !error && <p className="px-4 py-6 text-muted">Loading…</p>}
@@ -65,7 +65,7 @@ export function WatchlistPanel(): JSX.Element {
                 type="button"
                 aria-label={`Remove ${item.ticker} from watchlist`}
                 onClick={() => remove(item.ticker)}
-                className="mx-1 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-xl text-muted hover:text-neg"
+                className="mx-1 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-sm text-xl text-muted hover:text-neg"
               >
                 <span aria-hidden="true">×</span>
               </button>
