@@ -1,0 +1,39 @@
+{
+  "_comment": "Hand-written sample in the documented Alpha Vantage response shape. The numbers are invented, not real company data.",
+  "symbol": "SAMPLE",
+  "annualReports": [
+    {
+      "fiscalDateEnding": "2025-12-31",
+      "reportedCurrency": "USD"
+    }
+  ],
+  "quarterlyReports": [
+    {
+      "fiscalDateEnding": "2026-09-30",
+      "reportedCurrency": "USD",
+      "cashAndCashEquivalentsAtCarryingValue": "500000000",
+      "shortTermInvestments": "None",
+      "shortLongTermDebtTotal": "200000000",
+      "inventory": "None",
+      "commonStockSharesOutstanding": "240000000"
+    },
+    {
+      "fiscalDateEnding": "2026-06-30",
+      "reportedCurrency": "USD",
+      "cashAndCashEquivalentsAtCarryingValue": "520000000",
+      "shortTermInvestments": "None",
+      "shortLongTermDebtTotal": "200000000",
+      "inventory": "None",
+      "commonStockSharesOutstanding": "238000000"
+    },
+    {
+      "fiscalDateEnding": "2026-03-31",
+      "reportedCurrency": "USD",
+      "cashAndCashEquivalentsAtCarryingValue": "550000000",
+      "shortTermInvestments": "40000000",
+      "shortLongTermDebtTotal": "180000000",
+      "inventory": "None",
+      "commonStockSharesOutstanding": "236000000"
+    }
+  ]
+}

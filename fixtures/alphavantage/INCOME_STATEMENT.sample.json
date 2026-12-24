@@ -1,0 +1,43 @@
+{
+  "_comment": "Hand-written sample in the documented Alpha Vantage response shape. The numbers are invented, not real company data.",
+  "symbol": "SAMPLE",
+  "annualReports": [
+    {
+      "fiscalDateEnding": "2025-12-31",
+      "reportedCurrency": "USD",
+      "totalRevenue": "400000000"
+    }
+  ],
+  "quarterlyReports": [
+    {
+      "fiscalDateEnding": "2026-09-30",
+      "reportedCurrency": "USD",
+      "totalRevenue": "150000000",
+      "costOfRevenue": "60000000",
+      "grossProfit": "90000000",
+      "operatingIncome": "-10000000",
+      "netIncome": "-12000000",
+      "researchAndDevelopment": "30000000"
+    },
+    {
+      "fiscalDateEnding": "2026-06-30",
+      "reportedCurrency": "USD",
+      "totalRevenue": "120000000",
+      "costOfRevenue": "50000000",
+      "grossProfit": "70000000",
+      "operatingIncome": "-20000000",
+      "netIncome": "-22000000",
+      "researchAndDevelopment": "28000000"
+    },
+    {
+      "fiscalDateEnding": "2026-03-31",
+      "reportedCurrency": "USD",
+      "totalRevenue": "100000000",
+      "costOfRevenue": "45000000",
+      "grossProfit": "55000000",
+      "operatingIncome": "-25000000",
+      "netIncome": "-27000000",
+      "researchAndDevelopment": "None"
+    }
+  ]
+}
