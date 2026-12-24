@@ -1,12 +1,15 @@
 import type { CardId } from '@/src/contract/ids';
 import type { CardData, CompanyPageData, Period, Series } from '@/src/contract/types';
+import { isolateLatin } from '@/src/i18n/bidi';
+import type { Lang } from '@/src/i18n/lang';
 import { loadCardContent } from './content';
+import { PHRASES } from './phrases';
 import { describePace, describeSeries, indexBefore, lastReportedIndex } from './sentences';
 
 export interface Explanation {
   what: string;
   thisPeriod: string | null;
-  periodHeading?: 'This quarter' | 'This year';
+  periodHeading?: string;
   learnMore: { heading: string; body: string }[];
   typeNote: string | null;
 }
@@ -22,37 +25,39 @@ function describedSeries(card: CardData): Series | undefined {
   return card.series.find((s) => lastReportedIndex(s) >= 0);
 }
 
-function paceOf(card: CardData, series: Series, periods: Period[]): string | null {
+function paceOf(card: CardData, series: Series, periods: Period[], lang: Lang): string | null {
   if (card.id !== 'revenue' && card.id !== 'revenueGrowth') return null;
   const last = lastReportedIndex(series);
   const growth = (i: number) => {
     const point = series.points[i];
     return (series.metric === 'revenueGrowthYoY' ? point?.value : point?.yoy) ?? null;
   };
-  return describePace(growth(last), growth(indexBefore(periods, last, 1)));
+  return describePace(growth(last), growth(indexBefore(periods, last, 1)), lang);
 }
 
-function describeCard(card: CardData, periods: Period[], currency: string, view: 'quarterly' | 'annual'): string | null {
+function describeCard(
+  card: CardData, periods: Period[], currency: string, view: 'quarterly' | 'annual', lang: Lang,
+): string | null {
   const series = describedSeries(card);
   if (!series || card.status === 'notReported' || card.status === 'unavailable') return null;
-  const text = describeSeries(series, periods, view, currency);
-  return text && [text, paceOf(card, series, periods)].filter(Boolean).join(' ');
+  const text = describeSeries(series, periods, view, currency, lang);
+  return text && [text, paceOf(card, series, periods, lang)].filter(Boolean).join(' ');
 }
 
 export function getExplanation(
-  card: CardData, periods: Period[], company: CompanyPageData['company'], view: 'quarterly' | 'annual',
+  card: CardData, periods: Period[], company: CompanyPageData['company'], view: 'quarterly' | 'annual', lang: Lang = 'en',
 ): Explanation {
-  const { what, learnMore, typeNotes } = loadCardContent(card.id);
+  const { what, learnMore, typeNotes } = loadCardContent(card.id, lang);
+  const { headings } = PHRASES[lang];
+  const show = lang === 'he' ? isolateLatin : (text: string) => text;
+  const thisPeriod = describeCard(card, periods, company.currency, view, lang);
+  const typeNote = typeNotes?.[company.companyType];
   return {
-    what,
-    thisPeriod: describeCard(card, periods, company.currency, view),
-    periodHeading: view === 'annual' ? 'This year' : 'This quarter',
-    learnMore: [
-      { heading: 'What it is', body: learnMore.definition },
-      { heading: 'How it is calculated', body: learnMore.calculation },
-      { heading: 'Why it matters', body: learnMore.whyItMatters },
-      { heading: 'What to watch for', body: learnMore.watchFor },
-    ],
-    typeNote: typeNotes?.[company.companyType] ?? null,
+    what: show(what),
+    thisPeriod: thisPeriod && show(thisPeriod),
+    periodHeading: headings[view],
+    learnMore: (['definition', 'calculation', 'whyItMatters', 'watchFor'] as const)
+      .map((part) => ({ heading: headings[part], body: show(learnMore[part]) })),
+    typeNote: typeNote ? show(typeNote) : null,
   };
 }

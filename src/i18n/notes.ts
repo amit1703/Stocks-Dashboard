@@ -1,0 +1,73 @@
+import { METRIC_LABELS, type MetricId } from '@/src/contract/ids';
+import { isolateLatin } from './bidi';
+import { formatDate, metricLabel } from './labels';
+import type { Lang } from './lang';
+
+const DATE = String.raw`([A-Z][a-z]{2} \d{1,2}, \d{4})`;
+const PERIOD = String.raw`((?:Q\d )?FY\d{2})`;
+
+const hebrewDate = (date: string) => formatDate(new Date(`${date} UTC`).toISOString(), 'he');
+const metricByLabel = new Map(Object.entries(METRIC_LABELS).map(([id, label]) => [label, id as MetricId]));
+const hebrewMetrics = (labels: string) => labels.split(', ')
+  .map((label) => (metricByLabel.has(label) ? metricLabel(metricByLabel.get(label)!, 'he') : label)).join(', ');
+
+type Rule = [english: string, hebrew: string | ((...groups: string[]) => string)];
+
+// The page data arrives in English. These are the sentences that src/metrics/view.ts, src/server/ and
+// data/overrides.json put in it; notes.test.ts lists them. A string without a function is matched literally.
+const RULES: Rule[] = [
+  // Cards
+  [`Complete data is available for ${PERIOD} only.`, (p) => `נתונים מלאים קיימים רק עבור ${p}.`],
+  [`Complete data is available from ${PERIOD} to ${PERIOD} only.`, (a, b) => `נתונים מלאים קיימים רק מ-${a} עד ${b}.`],
+  [`Data runs from ${PERIOD} to ${PERIOD}, with (\\d+) of (\\d+) periods incomplete.`,
+    (a, b, n, all) => `הנתונים הם מ-${a} עד ${b}, וב-${n} מתוך ${all} התקופות חסר חלק מהם.`],
+  ['Missing: ([^.]+)\\.', (list) => `חסר: ${list}.`],
+  ['Not reported: ([^.]+)\\.', (list) => `לא דווח: ${hebrewMetrics(list)}.`],
+  ['Not enough history yet: ([^.]+)\\.', (list) => `עדיין אין מספיק היסטוריה: ${hebrewMetrics(list)}.`],
+  ['Some figures are missing in every period.', 'בכל תקופה חסרים חלק מהנתונים.'],
+  ['There is not enough history to show this yet.', 'עדיין אין מספיק היסטוריה כדי להציג את זה.'],
+  ['No quarterly figures are available for this company.', 'אין נתונים רבעוניים לחברה הזאת.'],
+  ['No annual figures are available for this company.', 'אין נתונים שנתיים לחברה הזאת.'],
+  ['Valuation is hidden for companies that do not report in US dollars.', 'המכפילים מוסתרים בחברות שלא מדווחות בדולרים.'],
+  ['Valuation needs four quarters of results.', 'כדי לחשב מכפילים צריך תוצאות של ארבעה רבעונים.'],
+  ['Valuation is shown only for common shares.', 'המכפילים מוצגים רק למניות רגילות.'],
+  ['Add a Finnhub API key to see valuation.', 'כדי לראות מכפילים צריך להוסיף מפתח API של Finnhub.'],
+  ['The share price is not available right now.', 'מחיר המניה לא זמין כרגע.'],
+  // Notices
+  ['The SEC has no financial statements for this symbol. It may be a fund, or a company that listed recently.',
+    'אין ב-SEC דוחות כספיים לסימול הזה. ייתכן שזו קרן, או חברה שהונפקה לאחרונה.'],
+  ['Quarterly data is not available for this company because it reports to the SEC only once a year.',
+    'אין נתונים רבעוניים לחברה הזאת, כי היא מדווחת ל-SEC רק פעם בשנה.'],
+  ['Quarterly data is hidden because it is in another currency than the annual reports.',
+    'הנתונים הרבעוניים מוסתרים, כי הם במטבע אחר מהדוחות השנתיים.'],
+  ['Some share figures may not be adjusted for a stock split.', 'ייתכן שחלק מנתוני המניות לא הותאמו לפיצול מניות.'],
+  [`The latest figures available for this company are for the period that ended on ${DATE}\\. It may have published newer reports.`,
+    (d) => `הנתונים האחרונים שיש לחברה הזאת הם לתקופה שהסתיימה ב-${hebrewDate(d)}. ייתכן שהיא פרסמה מאז דוחות חדשים יותר.`],
+  ['Add ALPHAVANTAGE_API_KEY to .env.local to see quarters.', 'כדי לראות רבעונים צריך להוסיף את ALPHAVANTAGE_API_KEY לקובץ .env.local.'],
+  ['Alpha Vantage could not provide quarters right now: its daily limit may be used up. Try again tomorrow.',
+    'לא התקבלו כרגע רבעונים מ-Alpha Vantage. ייתכן שהמכסה היומית נגמרה, ואפשר לנסות שוב מחר.'],
+  ['Alpha Vantage has no quarters for it either.', 'גם ב-Alpha Vantage אין רבעונים שלה.'],
+  [`Quarterly figures were last updated on ${DATE}\\.`, (d) => `הנתונים הרבעוניים עודכנו לאחרונה ב-${hebrewDate(d)}.`],
+  [`The share price could not be updated. It is from ${DATE}\\.`, (d) => `לא ניתן היה לעדכן את מחיר המניה. המחיר המוצג הוא מ-${hebrewDate(d)}.`],
+  [`The SEC could not be reached. These figures were last updated on ${DATE}\\.`,
+    (d) => `לא ניתן היה להתחבר ל-SEC. הנתונים האלה עודכנו לאחרונה ב-${hebrewDate(d)}.`],
+  ['Figures before the mid-2024 separation from Yandex describe a different business and are hidden.',
+    'הנתונים מלפני ההיפרדות מ-Yandex באמצע 2024 מתארים עסק אחר, ולכן הם מוסתרים.'],
+  ['Nebius reports cost of revenue excluding depreciation, so its gross margin looks higher than that of companies that include it.',
+    'ב-Nebius עלות ההכנסות מדווחת בלי פחת, ולכן שולי הרווח הגולמי שלה נראים גבוהים יותר מאשר בחברות שכוללות אותו.'],
+  // Sources
+  ['SEC filings \\(([^)]+)\\)', (forms) => `דוחות ל-SEC (${forms})`],
+  ['Company results releases (6-K)', 'הודעות של החברה על תוצאות (6-K)'],
+];
+
+const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const compiled = RULES.map(([english, hebrew]) => ({
+  pattern: new RegExp(typeof hebrew === 'string' ? literal(english) : english, 'g'),
+  replace: (...args: unknown[]) => (typeof hebrew === 'string' ? hebrew : hebrew(...(args.slice(1) as string[]))),
+}));
+
+/** A note, notice or source name from the page data. One without a translation is shown in English. */
+export function translateNote(text: string, lang: Lang): string {
+  if (lang === 'en') return text;
+  return isolateLatin(compiled.reduce((result, { pattern, replace }) => result.replace(pattern, replace), text));
+}

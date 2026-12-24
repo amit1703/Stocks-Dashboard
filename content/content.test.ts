@@ -62,6 +62,33 @@ describe('content/glossary.json', () => {
   });
 });
 
+const hebrewCardSchema = cardSchema.omit({ primaryMetric: true });
+const hebrewGlossarySchema = z.array(z.strictObject({
+  id: z.string(), term: z.string().min(1), match: z.array(z.string().min(1)).min(1), short: z.string().min(1).max(120), long: prose(2, 4),
+}));
+
+describe('content/he', () => {
+  test.each(CARD_IDS)('cards/%s.json translates every part of the English file', (id) => {
+    const hebrew = hebrewCardSchema.parse(read(`he/cards/${id}.json`));
+    expect(Object.keys(hebrew.typeNotes ?? {}).sort()).toEqual(Object.keys(read(`cards/${id}.json`).typeNotes ?? {}).sort());
+  });
+
+  test('glossary.json has the same entries in the same order, and no form belongs to two of them', () => {
+    const hebrew = hebrewGlossarySchema.parse(read('he/glossary.json'));
+    expect(hebrew.map((g) => g.id)).toEqual(read('glossary.json').map((g: { id: string }) => g.id));
+    const forms = hebrew.flatMap((g) => g.match);
+    expect(new Set(forms).size).toBe(forms.length);
+    expect(new Set(hebrew.map((g) => g.term)).size).toBe(hebrew.length);
+  });
+
+  test('gives no advice', () => {
+    for (const file of [...CARD_IDS.map((id) => `he/cards/${id}.json`), 'he/glossary.json']) {
+      expect(read(file) && readFileSync(`content/${file}`, 'utf8'), file)
+        .not.toMatch(/(?<![א-ת])(לקנות|למכור|קנו|מכרו|קנייה|זול|זולה|יקר|יקרה|כדאי|מומלץ|מומלצת)(?![א-ת])/);
+    }
+  });
+});
+
 test('no content file gives advice', () => {
   const files = [...readdirSync('content/cards').map((f) => `cards/${f}`), 'glossary.json'];
   expect(files).toHaveLength(CARD_IDS.length + 1);
