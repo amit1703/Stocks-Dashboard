@@ -11,8 +11,8 @@ export class QuotaExceededError extends Error {
 }
 
 // The key is part of the URL, so errors name the service and never the URL.
-async function defaultFetchJson(url: string): Promise<unknown> {
-  const response = await fetch(url);
+export async function fetchAlphaVantageJson(url: string): Promise<unknown> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
   if (!response.ok) throw new Error(`Alpha Vantage answered ${response.status}`);
   return response.json();
 }
@@ -23,7 +23,7 @@ const defaultWait = (ms: number) => new Promise<void>((resolve) => setTimeout(re
 
 export function createAlphaVantageSource(
   apiKey: string | undefined,
-  fetchJson: (url: string) => Promise<unknown> = defaultFetchJson,
+  fetchJson: (url: string) => Promise<unknown> = fetchAlphaVantageJson,
   wait: (ms: number) => Promise<void> = defaultWait,
 ): StatementSource {
   async function fetchStatement(name: string, ticker: string): Promise<unknown> {

@@ -2,36 +2,17 @@
 // Run with `npm run fixtures:sec`. Needs network access to data.sec.gov.
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { CONTINUING_CONCEPTS, SEC_CONCEPTS } from '../src/sources/sec/concepts';
 
 const CIKS = { NVDA: 1045810, MSFT: 789019, AMD: 2488, SNOW: 1640147, NBIS: 1513845, TSM: 1046179 };
 const EARLIEST_END = '2019-01-01';
 
-const CONCEPTS: Record<string, string[]> = {
-  'us-gaap': [
-    'RevenueFromContractWithCustomerExcludingAssessedTax', 'Revenues', 'SalesRevenueNet',
-    'RevenueFromContractWithCustomerIncludingAssessedTax',
-    'CostOfRevenue', 'CostOfGoodsAndServicesSold', 'CostOfGoodsSold',
-    'GrossProfit', 'OperatingIncomeLoss', 'NetIncomeLoss', 'ProfitLoss',
-    'EarningsPerShareDiluted', 'WeightedAverageNumberOfDilutedSharesOutstanding',
-    'NetCashProvidedByUsedInOperatingActivities', 'NetCashProvidedByUsedInOperatingActivitiesContinuingOperations',
-    'PaymentsToAcquirePropertyPlantAndEquipment', 'PaymentsToAcquireProductiveAssets',
-    'PaymentsToAcquirePropertyPlantAndEquipmentAndIntangibleAssets',
-    'ResearchAndDevelopmentExpense', 'ShareBasedCompensation', 'AllocatedShareBasedCompensationExpense',
-    'CashAndCashEquivalentsAtCarryingValue',
-    'MarketableSecuritiesCurrent', 'ShortTermInvestments', 'AvailableForSaleSecuritiesDebtSecuritiesCurrent',
-    'LongTermDebt', 'LongTermDebtNoncurrent', 'LongTermDebtCurrent', 'ShortTermBorrowings', 'CommercialPaper',
-    'InventoryNet',
-    // Not in the plan's list, but needed: NVDA moved its short-term investments to the first one after
-    // October 2025, and all of SNOW's debt is under the other two.
-    'DebtSecuritiesCurrent', 'ConvertibleDebtNoncurrent', 'ConvertibleDebtCurrent',
-  ],
-  'ifrs-full': [
-    'Revenue', 'CostOfSales', 'GrossProfit', 'ProfitLossFromOperatingActivities', 'ProfitLoss',
-    'DilutedEarningsLossPerShare', 'AdjustedWeightedAverageShares', 'CashFlowsFromUsedInOperatingActivities',
-    'PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities', 'ResearchAndDevelopmentExpense',
-    'CashAndCashEquivalents', 'Inventories',
-  ],
-};
+// Taxonomy -> concept names, taken from what the parser reads.
+const CONCEPTS = new Map<string, Set<string>>();
+for (const concept of [...Object.values(SEC_CONCEPTS).flat(), ...Object.values(CONTINUING_CONCEPTS)]) {
+  const [taxonomy, name] = concept.includes(':') ? concept.split(':') : ['us-gaap', concept];
+  CONCEPTS.set(taxonomy, (CONCEPTS.get(taxonomy) ?? new Set()).add(name));
+}
 
 interface Fact { end: string }
 interface Concept { label: string | null; units: Record<string, Fact[]> }
@@ -40,10 +21,10 @@ interface CompanyFacts { cik: number; entityName: string; facts: Record<string, 
 function trim(json: CompanyFacts): CompanyFacts {
   const facts: CompanyFacts['facts'] = {};
   for (const [taxonomy, concepts] of Object.entries(json.facts)) {
-    const wanted = CONCEPTS[taxonomy];
+    const wanted = CONCEPTS.get(taxonomy);
     if (!wanted && taxonomy !== 'dei') continue;
     for (const [name, { label, units }] of Object.entries(concepts)) {
-      if (wanted && !wanted.includes(name)) continue;
+      if (wanted && !wanted.has(name)) continue;
       const recent = Object.entries(units)
         .map(([unit, list]) => [unit, list.filter((f) => f.end >= EARLIEST_END)] as const)
         .filter(([, list]) => list.length > 0);

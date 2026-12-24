@@ -5,6 +5,10 @@ export class SecRequestError extends Error {
   }
 }
 
+/** By name, not by class: the development server loads this module more than once, and each copy has its own class. */
+export const isSecNotFound = (error: unknown) =>
+  error instanceof Error && error.name === 'SecRequestError' && (error as SecRequestError).status === 404;
+
 const MIN_INTERVAL_MS = 110; // the SEC allows 10 requests per second
 let nextSlot = 0;
 

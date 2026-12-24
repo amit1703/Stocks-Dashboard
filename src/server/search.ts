@@ -1,9 +1,11 @@
 import { loadSamplePage, SAMPLE_TICKERS } from '@/fixtures';
 import type { SearchResult } from '@/src/contract/types';
+import { isFixtureMode, liveDeps, searchLive, type LiveDeps } from './live';
 
 const MAX_RESULTS = 8;
 
-export async function searchCompanies(q: string): Promise<SearchResult[]> {
+export async function searchCompanies(q: string, deps?: LiveDeps): Promise<SearchResult[]> {
+  if (deps || !isFixtureMode()) return searchLive(q, deps ?? liveDeps());
   const query = q.trim().toLowerCase();
   if (!query) return [];
   return SAMPLE_TICKERS

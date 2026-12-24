@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { CompanyNotFoundError, getCompanyPage } from '@/src/server/company';
+import { UpstreamUnavailableError } from '@/src/server/live';
 import { CompanyHeader } from '@/src/ui/shell/CompanyHeader';
 import { Notices } from '@/src/ui/shell/Notices';
+import { SetupNeeded } from './SetupNeeded';
 import { StockView } from './StockView';
 import { tickerFromParam } from './tickerFromParam';
 
@@ -14,17 +16,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: tickerFromParam((await params).ticker) };
 }
 
+/** Null when the page needs a setting that is missing. */
 async function load(ticker: string) {
   try {
     return await getCompanyPage(ticker);
   } catch (error) {
     if (error instanceof CompanyNotFoundError) notFound();
+    if (error instanceof UpstreamUnavailableError && error.code === 'sec_contact_missing') return null;
     throw error;
   }
 }
 
 export default async function StockPage({ params }: Props) {
   const page = await load(tickerFromParam((await params).ticker));
+  if (!page) return <SetupNeeded />;
   return (
     <main className="mx-auto max-w-[1280px] space-y-4 p-4">
       <CompanyHeader page={page} />

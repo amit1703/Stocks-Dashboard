@@ -30,14 +30,19 @@ export function findTicker(db: Database, ticker: string): TickerRow | null {
   return (row as TickerRow | undefined) ?? null;
 }
 
+// Equal matches keep the order of the SEC file, which lists larger companies first.
 export function searchTickers(db: Database, q: string, limit = 8): SearchResult[] {
   const query = q.trim().toUpperCase();
   if (!query) return [];
   return db.prepare(`
     SELECT ticker, name FROM tickers
     WHERE instr(ticker, @query) = 1 OR instr(upper(name), @query) > 0
-    ORDER BY CASE WHEN ticker = @query THEN 0 WHEN instr(ticker, @query) = 1 THEN 1 ELSE 2 END,
-      length(ticker), ticker
+    ORDER BY CASE
+      WHEN ticker = @query THEN 0
+      WHEN instr(ticker, @query) = 1 THEN 1
+      WHEN instr(upper(name), @query) = 1 THEN 2
+      WHEN instr(upper(name), ' ' || @query) > 0 THEN 3
+      ELSE 4 END, rowid
     LIMIT @limit
   `).all({ query, limit }) as SearchResult[];
 }

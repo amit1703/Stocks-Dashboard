@@ -8,6 +8,7 @@ export interface CompanyOverride {
   companyType?: CompanyType;
   historyStart?: string;       // ISO date from which the company's history is meaningful
   historyNote?: string;
+  notes?: string[];            // anything else a reader of the page has to know
   splits?: Split[];
 }
 

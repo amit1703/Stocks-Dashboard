@@ -5,7 +5,7 @@ import { WatchlistPanel } from './WatchlistPanel';
 
 const EMPTY = 'Your watchlist is empty. Search for a company to add it.';
 const ITEMS: WatchlistItem[] = [
-  { ticker: 'NVDA', name: 'NVIDIA Corp', price: 212.4, revenueGrowthYoY: 1.03 },
+  { ticker: 'NVDA', name: 'NVIDIA Corp', price: 212.4, priceAsOf: '2026-12-23T21:00:00.000Z', revenueGrowthYoY: 1.03 },
   { ticker: 'SNOW', name: 'Snowflake Inc', price: null, revenueGrowthYoY: -0.05 },
 ];
 const fetchMock = vi.fn();
@@ -29,6 +29,7 @@ test('a row shows ticker, name, price and coloured growth, and links to the stoc
   const nvda = (await screen.findByText('NVIDIA Corp')).closest('li')!;
   expect(within(nvda).getByRole('link')).toHaveAttribute('href', '/stock/NVDA');
   expect(within(nvda).getByText('$212.40')).toBeInTheDocument();
+  expect(within(nvda).getByText('Dec 23')).toBeInTheDocument();
   expect(within(nvda).getByText('+103.0%')).toHaveClass('text-pos');
   const snow = screen.getByText('Snowflake Inc').closest('li')!;
   expect(within(snow).getByText('—')).toBeInTheDocument();

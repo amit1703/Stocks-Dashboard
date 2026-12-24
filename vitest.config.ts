@@ -8,6 +8,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
+    env: { DATA_MODE: 'fixtures' },
     setupFiles: ['./vitest.setup.ts'],
     exclude: ['**/node_modules/**', '**/.next/**'],
   },

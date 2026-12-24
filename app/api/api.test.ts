@@ -1,7 +1,19 @@
+import { getCompanyPage } from '@/src/server/company';
+import { UpstreamUnavailableError } from '@/src/server/live';
+import { searchCompanies } from '@/src/server/search';
 import { companyPageDataSchema } from '@/src/contract/schema';
 import { GET as getCompany } from './company/[ticker]/route';
 import { GET as search } from './search/route';
 import { DELETE as remove, GET as list, POST as add } from './watchlist/route';
+
+vi.mock('@/src/server/company', async (original) => {
+  const actual = await original<typeof import('@/src/server/company')>();
+  return { ...actual, getCompanyPage: vi.fn(actual.getCompanyPage) };
+});
+vi.mock('@/src/server/search', async (original) => {
+  const actual = await original<typeof import('@/src/server/search')>();
+  return { ...actual, searchCompanies: vi.fn(actual.searchCompanies) };
+});
 
 const url = (path: string) => `http://localhost${path}`;
 const company = (ticker: string) =>
@@ -34,4 +46,15 @@ test('POST and DELETE /api/watchlist change the list', async () => {
 test('POST /api/watchlist without a ticker is a 400', async () => {
   expect((await post('{}')).status).toBe(400);
   expect((await post('not json')).status).toBe(400);
+});
+
+test('an unreachable SEC is a 503 that says why', async () => {
+  vi.mocked(getCompanyPage).mockRejectedValueOnce(new UpstreamUnavailableError('upstream_unavailable', null));
+  const page = await company('nvda');
+  expect(page.status).toBe(503);
+  expect(await page.json()).toEqual({ error: 'upstream_unavailable' });
+  vi.mocked(searchCompanies).mockRejectedValueOnce(new UpstreamUnavailableError('sec_contact_missing', null));
+  const found = await search(new Request(url('/api/search?q=nv')));
+  expect(found.status).toBe(503);
+  expect(await found.json()).toEqual({ error: 'sec_contact_missing' });
 });
