@@ -55,9 +55,9 @@ export function WatchlistPanel(): JSX.Element {
           <ul className="-mx-4">
             {items.map((item) => (
               <li key={item.ticker} className="flex items-center rounded-3xl px-4 hover:bg-panel">
-                <Link href={stockPath(item.ticker)} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-3 py-6">
+                <Link href={stockPath(item.ticker)} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-3 py-6 xl:gap-x-4 2xl:gap-x-6">
                   <span className="min-w-0 flex-1 basis-full sm:basis-0">
-                    <span dir="ltr" className="block text-2xl leading-tight font-medium text-balance sm:text-[1.75rem] rtl:text-right">{item.name}</span>
+                    <span dir="ltr" className="block text-2xl leading-tight font-medium sm:text-[1.75rem] xl:text-2xl 2xl:text-[1.75rem] rtl:text-right">{item.name}</span>
                     <span className="mt-0.5 block text-sm text-muted">
                       <Ltr>{item.ticker}</Ltr>
                       {item.period && <>{' · '}{t.watchlistResults(item.period, formatValue(item.revenue ?? null, 'currency', item.currency))}</>}
@@ -67,7 +67,7 @@ export function WatchlistPanel(): JSX.Element {
                   <span className="hidden sm:block xl:hidden 2xl:block">
                     <Sparkline values={item.revenueTrend ?? []} label={t.revenueTrend} />
                   </span>
-                  <span className="w-1/2 sm:w-28 sm:text-end">
+                  <span className="w-1/2 sm:w-28 sm:text-end xl:w-20 2xl:w-28">
                     <span className="block text-xl font-medium"><Ltr>{formatValue(item.price, 'perShare', 'USD')}</Ltr></span>
                     <span className="block text-xs text-muted">{item.priceAsOf ? formatDay(item.priceAsOf, lang) : t.price}</span>
                   </span>
