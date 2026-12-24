@@ -1,6 +1,7 @@
 import type { NewsSourceId } from '@/src/news/types';
 import type { PointFlag } from '@/src/contract/types';
-import { isolateLatin } from './bidi';
+import type { Stance } from '@/src/technical/types';
+import { isolate, isolateLatin } from './bidi';
 import type { Lang } from './lang';
 
 /** The text of the interface. Explanations are in content/, and sentences about the figures in src/explain/phrases.ts. */
@@ -137,7 +138,18 @@ const en = {
       },
     },
     // Workstream F: the AI opinion.
-    opinion: {},
+    opinion: {
+      title: 'AI reading',
+      intro: 'An AI reads the figures of this page and says in plain words what they show. It sees no chart and no news.',
+      ask: 'Ask AI for a technical reading',
+      asking: 'Reading the figures…',
+      askAgain: 'Ask again',
+      stances: { bullish: 'Bullish', neutral: 'Neutral', bearish: 'Bearish' } satisfies Record<Stance, string>,
+      fields: { trend: 'Trend', momentum: 'Momentum', volume: 'Volume', levels: 'Support and resistance', watchFor: 'What would change this' },
+      writtenBy: (model: string, time: string) => `Written by ${model} from the figures above, ${time}. Not advice.`,
+      noKey: 'Add GEMINI_API_KEY to .env.local to get a reading.',
+      failed: 'The reading could not be loaded. Try again.',
+    },
   },
 };
 
@@ -276,7 +288,18 @@ const he: Messages = {
       },
     },
     // Workstream F: the AI opinion.
-    opinion: {},
+    opinion: {
+      title: 'ניתוח של AI',
+      intro: isolateLatin('AI קורא את המספרים שבעמוד הזה ואומר במילים פשוטות מה רואים בהם. הוא לא רואה את הגרף ולא חדשות.'),
+      ask: isolateLatin('לקבל ניתוח טכני מ-AI'),
+      asking: 'קורא את המספרים…',
+      askAgain: 'לשאול שוב',
+      stances: { bullish: 'שורי', neutral: 'ניטרלי', bearish: 'דובי' },
+      fields: { trend: 'מגמה', momentum: 'מומנטום', volume: 'מחזור מסחר', levels: 'תמיכה והתנגדות', watchFor: 'מה ישנה את התמונה' },
+      writtenBy: (model, time) => `נכתב על ידי ${isolate(model)} לפי המספרים שלמעלה (${time}). לא המלצה.`,
+      noKey: isolateLatin('כדי לקבל ניתוח צריך להוסיף את GEMINI_API_KEY לקובץ .env.local.'),
+      failed: 'לא ניתן היה לטעון את הניתוח. אפשר לנסות שוב.',
+    },
   },
 };
 
