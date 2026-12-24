@@ -112,6 +112,16 @@ const en = {
   setupNeeded: 'One setting is missing',
   setupNeededBody: 'The SEC gives its data only to programs that say who is asking. Add this line, with your own name and '
     + 'email address, to the file .env.local in the project folder, then stop the dashboard and start it again.',
+
+  // The Technical screen. Each part is edited by one workstream of docs/superpowers/plans/2026-12-24-technical-screen.md.
+  technical: {
+    // Workstream D: the chart page.
+    chart: {},
+    // Workstream E: the menu, the list and the explanations.
+    shell: {},
+    // Workstream F: the AI opinion.
+    opinion: {},
+  },
 };
 
 export type Messages = typeof en;
@@ -224,6 +234,16 @@ const he: Messages = {
   setupNeeded: 'חסרה הגדרה אחת',
   setupNeededBody: isolateLatin('ה-SEC נותן נתונים רק לתוכנות שאומרות מי מבקש אותם. צריך להוסיף את השורה הזאת, עם שם וכתובת מייל אמיתיים, '
     + 'לקובץ .env.local בתיקיית הפרויקט, ואז לעצור את הדשבורד ולהפעיל אותו שוב.'),
+
+  // The Technical screen. Each part is edited by one workstream of docs/superpowers/plans/2026-12-24-technical-screen.md.
+  technical: {
+    // Workstream D: the chart page.
+    chart: {},
+    // Workstream E: the menu, the list and the explanations.
+    shell: {},
+    // Workstream F: the AI opinion.
+    opinion: {},
+  },
 };
 
 export const MESSAGES: Record<Lang, Messages> = { en, he };
