@@ -1,0 +1,33 @@
+{
+  "_comment": "Hand-written sample in the documented Alpha Vantage response shape. The numbers are invented, not real company data.",
+  "symbol": "SAMPLE",
+  "annualReports": [
+    {
+      "fiscalDateEnding": "2025-12-31",
+      "reportedCurrency": "USD"
+    }
+  ],
+  "quarterlyReports": [
+    {
+      "fiscalDateEnding": "2026-09-30",
+      "reportedCurrency": "USD",
+      "operatingCashflow": "40000000",
+      "capitalExpenditures": "300000000",
+      "stockBasedCompensation": "15000000"
+    },
+    {
+      "fiscalDateEnding": "2026-06-30",
+      "reportedCurrency": "USD",
+      "operatingCashflow": "-5000000",
+      "capitalExpenditures": "-250000000",
+      "stockBasedCompensation": "14000000"
+    },
+    {
+      "fiscalDateEnding": "2026-03-31",
+      "reportedCurrency": "USD",
+      "operatingCashflow": "10000000",
+      "capitalExpenditures": "200000000",
+      "stockBasedCompensation": "None"
+    }
+  ]
+}
