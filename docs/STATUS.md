@@ -21,6 +21,8 @@ Checked on December 24, 2026. Version 1 runs on live SEC data. No API keys were 
 
 Opened in a browser at 1280 px and 375 px on a production build: the home page, the glossary, NVDA, MSFT, AMD, SNOW, NBIS, TSM, AAPL, JPM, SPY and an unknown ticker. None had an error or scrolled sideways. Search, adding to the watchlist, the annual view and the chart tooltip were also tried at 375 px on `npm run dev`. Opening the home page does not load the companies in the watchlist, so it costs no Alpha Vantage requests.
 
+- News on the home page: SEC filings, Yahoo Finance per company, the Federal Reserve, Nvidia's newsroom, MarketWatch and Trump's posts. All six answered on December 24, 2026, without a key.
+
 ## Not verified
 
 - Live answers from Finnhub. Its code is tested only on a hand-written sample file.
@@ -45,6 +47,9 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - A foreign company that reports in dollars, and whose US share stands for several ordinary shares, would get wrong P/S and P/FCF, and possibly a wrong P/E.
 - When the newest quarter lacks a figure, the "This quarter" sentence describes the latest quarter that has it. It names that quarter, but does not say that the newest is missing.
 - An unknown ticker shows the "not found" page with HTTP status 200.
+- **News is sorted by rules**, not by understanding: the kind of source, whether the title names a company you follow, and the age. Stock-picking columns are ranked lower but still appear.
+- **News older than the feeds.** A feed holds only its latest items, so after a few days without opening the dashboard some headlines are missing. SEC filings are always complete for 30 days.
+- **CNBC and the BLS** refused automated requests, so they are not used. Inflation and jobs figures appear only when an article covers them.
 
 ## Left for later
 
