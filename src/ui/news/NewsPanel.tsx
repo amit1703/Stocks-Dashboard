@@ -89,7 +89,7 @@ function Section({ title, stories, translations }: { title: string; stories: New
   );
 }
 
-export function NewsPanel(): JSX.Element {
+export function NewsPanel({ heading: Heading = 'h2' }: { heading?: 'h1' | 'h2' }): JSX.Element {
   const lang = useLang();
   const t = useMessages();
   const [feed, setFeed] = useState<NewsFeed | null>(null);
@@ -125,7 +125,7 @@ export function NewsPanel(): JSX.Element {
   return (
     <section aria-labelledby="news-heading">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <h2 id="news-heading" className="text-4xl font-semibold tracking-tight sm:text-5xl">{t.news}</h2>
+        <Heading id="news-heading" className="text-4xl font-semibold tracking-tight sm:text-5xl">{t.news}</Heading>
         <p className="flex items-center gap-4 text-sm text-muted">
           {feed?.updatedAt && <span>{t.newsUpdated(when(feed.updatedAt, lang))}</span>}
           <button

@@ -22,7 +22,7 @@ import { ChartPage } from './stock/ChartPage';
 import { ChartTooltip } from './stock/ChartTooltip';
 import { cardsInOrder } from './stock/groups';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), useParams: () => ({ ticker: 'zzzz' }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), useParams: () => ({ ticker: 'zzzz' }), usePathname: () => '/' }));
 
 const hebrew = (ui: ReactElement) => render(<LanguageProvider lang="he">{ui}</LanguageProvider>);
 const serve = (body: unknown, status = 200) => vi.stubGlobal('fetch', vi.fn(async () => Response.json(body, { status })));

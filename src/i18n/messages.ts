@@ -118,7 +118,24 @@ const en = {
     // Workstream D: the chart page.
     chart: {},
     // Workstream E: the menu, the list and the explanations.
-    shell: {},
+    shell: {
+      nav: { label: 'Screens', news: 'News', fundamentals: 'Fundamentals', technical: 'Technical', glossary: 'Glossary' },
+      list: {
+        intro: 'The stocks you follow, by what their price chart shows. Open one to see its chart.',
+        sampleNotice: 'For now this list shows sample companies and prices, not real ones, and not your own watchlist.',
+        dayChange: 'Day change',
+        fromSma200d: 'From the 200-day average',
+        trendShort: 'Short trend',
+        trendLong: 'Long trend',
+      },
+      trends: { up: 'Up', down: 'Down', sideways: 'Sideways' },
+      whatIs: (title: string) => `What is this: ${title}`,
+      backToList: 'Back to Technical',
+      parts: {
+        definition: 'What it is', calculation: 'How it is calculated', howToRead: 'How to read it',
+        watchFor: 'What to watch for', ourRule: 'The rule used here',
+      },
+    },
     // Workstream F: the AI opinion.
     opinion: {},
   },
@@ -240,7 +257,24 @@ const he: Messages = {
     // Workstream D: the chart page.
     chart: {},
     // Workstream E: the menu, the list and the explanations.
-    shell: {},
+    shell: {
+      nav: { label: 'מסכים', news: 'חדשות', fundamentals: 'פונדמנטלי', technical: 'טכני', glossary: 'מילון' },
+      list: {
+        intro: 'המניות שבמעקב, לפי מה שרואים בגרף המחיר שלהן. לחיצה על מניה פותחת את הגרף שלה.',
+        sampleNotice: 'בינתיים מוצגות כאן חברות ומחירים לדוגמה בלבד. אלה לא מחירים אמיתיים, וזו לא רשימת המעקב שלך.',
+        dayChange: 'שינוי יומי',
+        fromSma200d: 'מרחק מממוצע 200 יום',
+        trendShort: 'מגמה קצרה',
+        trendLong: 'מגמה ארוכה',
+      },
+      trends: { up: 'עולה', down: 'יורדת', sideways: 'דשדוש' },
+      whatIs: (title) => `מה זה: ${title}`,
+      backToList: 'חזרה למסך הטכני',
+      parts: {
+        definition: 'מה זה', calculation: 'איך מחשבים', howToRead: 'איך קוראים את זה',
+        watchFor: 'למה לשים לב', ourRule: 'הכלל שלפיו זה מצויר כאן',
+      },
+    },
     // Workstream F: the AI opinion.
     opinion: {},
   },

@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { SearchBox } from './SearchBox';
 
 const push = vi.hoisted(() => vi.fn());
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+const path = vi.hoisted(() => ({ current: '/' }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), usePathname: () => path.current }));
 
 const RESULTS = [
   { ticker: 'NVDA', name: 'NVIDIA Corp' },
@@ -13,6 +14,7 @@ const fetchMock = vi.fn();
 
 beforeEach(() => {
   push.mockReset();
+  path.current = '/';
   fetchMock.mockReset().mockImplementation(async () => Response.json(RESULTS));
   vi.stubGlobal('fetch', fetchMock);
 });
@@ -29,6 +31,14 @@ test('shows results and Enter opens the first one', async () => {
   await userEvent.keyboard('{Enter}');
   expect(push).toHaveBeenCalledExactlyOnceWith('/stock/NVDA');
   expect(input()).toHaveValue('');
+});
+
+test.each(['/technical', '/technical/NVDA'])('on %s a result opens its chart page', async (pathname) => {
+  path.current = pathname;
+  fetchMock.mockImplementation(async () => Response.json([{ ticker: 'AMD', name: 'Advanced Micro Devices' }]));
+  render(<SearchBox />);
+  await userEvent.type(input(), 'amd{Enter}');
+  await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith('/technical/AMD'));
 });
 
 test('one character makes no request', async () => {
