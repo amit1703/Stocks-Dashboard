@@ -1,0 +1,137 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect, useId, useRef, useState, type JSX, type KeyboardEvent } from 'react';
+import type { SearchResult } from '@/src/contract/types';
+import { stockPath } from './paths';
+
+const MIN_LENGTH = 2;
+const DEBOUNCE_MS = 200;
+const MAX_RESULTS = 8;
+
+/** The answer to one query. `results` is null when the search failed. */
+interface Answer { query: string; results: SearchResult[] | null; }
+
+export function SearchBox(): JSX.Element {
+  const router = useRouter();
+  const listId = useId();
+  const [text, setText] = useState('');
+  const [answer, setAnswer] = useState<Answer | null>(null);
+  const [selected, setSelected] = useState(0);
+  const [open, setOpen] = useState(false);
+  // Enter pressed before the results arrived: open the first one when they do.
+  const openFirst = useRef(false);
+
+  const query = text.trim();
+  const current = answer?.query === query ? answer : null;
+  const results = current?.results ?? [];
+  const showList = open && current !== null;
+
+  function go(ticker: string) {
+    openFirst.current = false;
+    setText('');
+    setAnswer(null);
+    setOpen(false);
+    router.push(stockPath(ticker));
+  }
+  const goRef = useRef(go);
+  useEffect(() => { goRef.current = go; });
+
+  useEffect(() => {
+    if (query.length < MIN_LENGTH) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      let found: SearchResult[] | null = null;
+      try {
+        const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal: controller.signal });
+        if (response.ok) found = ((await response.json()) as SearchResult[]).slice(0, MAX_RESULTS);
+      } catch {
+        // Reported below as a failed search, unless a newer query replaced this one.
+      }
+      if (controller.signal.aborted) return;
+      if (openFirst.current && found?.length) return goRef.current(found[0].ticker);
+      openFirst.current = false;
+      setAnswer({ query, results: found });
+      setSelected(0);
+    }, DEBOUNCE_MS);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
+
+  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === 'Escape') {
+      openFirst.current = false;
+      setOpen(false);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      if (results.length > 0) go(results[selected].ticker);
+      else if (query.length > 0 && query.length < MIN_LENGTH) go(query);
+      else if (!current && query) openFirst.current = true;
+    } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && results.length > 0) {
+      event.preventDefault();
+      if (!open) return setOpen(true);
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      setSelected((selected + step + results.length) % results.length);
+    }
+  }
+
+  return (
+    <div className="relative w-full">
+      <input
+        type="text"
+        role="combobox"
+        aria-label="Search ticker or company"
+        aria-expanded={showList}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={showList && results.length > 0 ? `${listId}-${selected}` : undefined}
+        placeholder="Search ticker or company"
+        autoComplete="off"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        value={text}
+        onChange={(event) => {
+          openFirst.current = false;
+          setText(event.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={onKeyDown}
+        className="w-full rounded-lg border border-panel-border bg-panel px-3 py-2 text-base placeholder:text-muted focus:border-accent focus:outline-none"
+      />
+      {showList && (
+        <div className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-lg border border-panel-border bg-panel shadow-lg shadow-black/40">
+          {results.length > 0 ? (
+            <ul id={listId} role="listbox" aria-label="Companies">
+              {results.map((result, index) => (
+                <li
+                  key={result.ticker}
+                  id={`${listId}-${index}`}
+                  role="option"
+                  aria-selected={index === selected}
+                  // Keeps the focus in the input, whose blur would close the list before the click lands.
+                  onMouseDown={(event) => event.preventDefault()}
+                  onMouseEnter={() => setSelected(index)}
+                  onClick={() => go(result.ticker)}
+                  className="cursor-pointer truncate px-3 py-2.5 aria-selected:bg-accent/20"
+                >
+                  <span className="font-semibold">{result.ticker}</span>
+                  <span className="text-muted"> — {result.name}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p role="status" className="px-3 py-2.5 text-muted">
+              {current?.results ? 'No company found' : 'Search is not available right now'}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

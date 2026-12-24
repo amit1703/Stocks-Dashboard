@@ -1,0 +1,25 @@
+import type { WatchlistItem } from '@/src/contract/types';
+
+const URL = '/api/watchlist';
+
+async function send(url: string, init?: RequestInit): Promise<Response> {
+  const response = await fetch(url, init);
+  if (!response.ok) throw new Error(`Watchlist request failed with status ${response.status}`);
+  return response;
+}
+
+export async function fetchWatchlist(): Promise<WatchlistItem[]> {
+  return (await send(URL)).json();
+}
+
+export async function addTicker(ticker: string): Promise<void> {
+  await send(URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ticker }),
+  });
+}
+
+export async function removeTicker(ticker: string): Promise<void> {
+  await send(`${URL}?ticker=${encodeURIComponent(ticker)}`, { method: 'DELETE' });
+}
