@@ -10,7 +10,7 @@ const DEBOUNCE_MS = 200;
 const MAX_RESULTS = 8;
 
 /** The answer to one query. `results` is null when the search failed. */
-interface Answer { query: string; results: SearchResult[] | null; }
+interface Answer { query: string; results: SearchResult[] | null; isSetupMissing?: boolean; }
 
 export function SearchBox(): JSX.Element {
   const router = useRouter();
@@ -43,16 +43,18 @@ export function SearchBox(): JSX.Element {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       let found: SearchResult[] | null = null;
+      let isSetupMissing = false;
       try {
         const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal: controller.signal });
         if (response.ok) found = ((await response.json()) as SearchResult[]).slice(0, MAX_RESULTS);
+        else isSetupMissing = (await response.json()).error === 'sec_contact_missing';
       } catch {
         // Reported below as a failed search, unless a newer query replaced this one.
       }
       if (controller.signal.aborted) return;
       if (openFirst.current && found?.length) return goRef.current(found[0].ticker);
       openFirst.current = false;
-      setAnswer({ query, results: found });
+      setAnswer({ query, results: found, isSetupMissing });
       setSelected(0);
     }, DEBOUNCE_MS);
     return () => {
@@ -139,7 +141,9 @@ export function SearchBox(): JSX.Element {
             </ul>
           ) : (
             <p role="status" className="px-3 py-2.5 text-muted">
-              {!current ? 'Searching…' : current.results ? 'No company found' : 'Search is not available right now'}
+              {!current ? 'Searching…' : current.results ? 'No company found'
+                : current.isSetupMissing ? 'Set SEC_CONTACT in .env.local, then restart the dashboard'
+                  : 'Search is not available right now'}
             </p>
           )}
         </div>

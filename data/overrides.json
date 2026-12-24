@@ -20,6 +20,9 @@
   "GOOGL": {
     "companyType": "hyperscaler"
   },
+  "GOOG": {
+    "companyType": "hyperscaler"
+  },
   "META": {
     "companyType": "hyperscaler"
   },
@@ -29,6 +32,9 @@
   "NBIS": {
     "companyType": "hyperscaler",
     "historyStart": "2024-01-01",
-    "historyNote": "Figures before the mid-2024 separation from Yandex describe a different business and are hidden."
+    "historyNote": "Figures before the mid-2024 separation from Yandex describe a different business and are hidden.",
+    "notes": [
+      "Nebius reports cost of revenue excluding depreciation, so its gross margin looks higher than that of companies that include it."
+    ]
   }
 }

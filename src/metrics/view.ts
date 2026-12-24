@@ -12,6 +12,8 @@ export interface ViewOptions {
   price: number | null;
   currency: string;
   sourceLabel: string;
+  /** Why there is no price, when it is not a missing key. */
+  priceNote?: string;
   /** For the annual view: the quarterly table, because valuation always uses the last four quarters. */
   quarterly?: PeriodTable;
 }
@@ -68,9 +70,9 @@ function availability(id: CardId, series: Series[], periods: Period[], isAnnual:
   return notes.length > 0 ? { status: 'partial', note: notes.join(' ') } : { status: 'ok' };
 }
 
-function valuationAvailability(series: Series[], { currency, price }: ViewOptions): Availability {
+function valuationAvailability(series: Series[], { currency, price, priceNote }: ViewOptions): Availability {
   if (currency !== 'USD') return { status: 'unavailable', note: 'Valuation is hidden for companies that do not report in US dollars.' };
-  if (price === null) return { status: 'unavailable', note: 'Add a Finnhub API key to see valuation.' };
+  if (price === null) return { status: 'unavailable', note: priceNote ?? 'Add a Finnhub API key to see valuation.' };
   if (series.every(isEmpty)) return { status: 'unavailable', note: 'Valuation needs four quarters of results.' };
   return { status: 'ok' }; // a single point is all there is
 }

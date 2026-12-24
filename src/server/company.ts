@@ -1,5 +1,6 @@
 import { loadSamplePage } from '@/fixtures';
 import type { CompanyPageData } from '@/src/contract/types';
+import { isFixtureMode, liveDeps, loadLivePage, type LiveDeps } from './live';
 
 export class CompanyNotFoundError extends Error {
   constructor(ticker: string) {
@@ -8,9 +9,9 @@ export class CompanyNotFoundError extends Error {
   }
 }
 
-// Serves the sample pages until the integration stage connects live data.
-export async function getCompanyPage(ticker: string): Promise<CompanyPageData> {
-  const page = loadSamplePage(ticker);
+/** Live data, or the sample pages when DATA_MODE is `fixtures`. */
+export async function getCompanyPage(ticker: string, deps?: LiveDeps): Promise<CompanyPageData> {
+  const page = !deps && isFixtureMode() ? loadSamplePage(ticker) : await loadLivePage(ticker, deps ?? liveDeps());
   if (!page) throw new CompanyNotFoundError(ticker);
   return page;
 }

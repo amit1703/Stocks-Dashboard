@@ -1,8 +1,8 @@
 import type { StatementSource } from '../types';
-import { fetchSecJson, SecRequestError } from './client';
+import { fetchSecJson, isSecNotFound } from './client';
 import { parseCompanyFacts } from './parse';
 
-export { fetchSecJson, SecRequestError } from './client';
+export { fetchSecJson, isSecNotFound, SecRequestError } from './client';
 export { parseCompanyFacts } from './parse';
 
 export function createSecSource(fetchJson: (url: string) => Promise<unknown> = fetchSecJson): StatementSource {
@@ -14,7 +14,7 @@ export function createSecSource(fetchJson: (url: string) => Promise<unknown> = f
           `https://data.sec.gov/api/xbrl/companyfacts/CIK${cik.padStart(10, '0')}.json`));
       } catch (error) {
         // The SEC answers 404 for a company that has never filed structured figures.
-        if (error instanceof SecRequestError && error.status === 404) return [];
+        if (isSecNotFound(error)) return [];
         throw error;
       }
     },

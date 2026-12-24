@@ -90,6 +90,13 @@ test('says when the search fails, instead of claiming no match', async () => {
   expect(screen.queryByText('No company found')).not.toBeInTheDocument();
 });
 
+test('says which setting is missing', async () => {
+  fetchMock.mockImplementation(async () => Response.json({ error: 'sec_contact_missing' }, { status: 503 }));
+  render(<SearchBox />);
+  await userEvent.type(input(), 'nv');
+  expect(await screen.findByText('Set SEC_CONTACT in .env.local, then restart the dashboard')).toBeInTheDocument();
+});
+
 test('Enter after a failed search tries again', async () => {
   fetchMock.mockImplementationOnce(async () => new Response(null, { status: 500 }));
   render(<SearchBox />);

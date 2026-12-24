@@ -8,8 +8,9 @@
     "start": "next start -H 0.0.0.0 -p 3000",
     "test": "vitest run",
     "check": "tsc --noEmit && eslint . && vitest run",
-    "fixtures:pages": "tsx scripts/make-sample-pages.ts",
-    "fixtures:sec": "tsx scripts/record-sec.ts"
+    "fixtures:pages": "tsx scripts/make-real-pages.ts",
+    "fixtures:sec": "tsx scripts/record-sec.ts",
+    "live-check": "tsx scripts/live-check.ts"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",

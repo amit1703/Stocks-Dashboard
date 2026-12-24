@@ -7,6 +7,8 @@ import type { WatchlistItem } from '@/src/contract/types';
 import { stockPath } from './paths';
 import { fetchWatchlist, removeTicker } from './watchlistApi';
 
+const DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
 function growthColour(growth: number | null): string {
   if (!growth) return 'text-muted';
   return growth > 0 ? 'text-pos' : 'text-neg';
@@ -55,7 +57,10 @@ export function WatchlistPanel(): JSX.Element {
                   <span className="block font-semibold sm:w-20 sm:shrink-0">{item.ticker}</span>
                   <span className="block text-sm text-muted sm:truncate">{item.name}</span>
                 </span>
-                <span className="w-20 shrink-0 text-right sm:w-28">{formatValue(item.price, 'perShare', 'USD')}</span>
+                <span className="w-20 shrink-0 text-right sm:w-28">
+                  {formatValue(item.price, 'perShare', 'USD')}
+                  {item.priceAsOf && <span className="block text-xs text-muted">{DAY.format(new Date(item.priceAsOf))}</span>}
+                </span>
                 <span className="w-24 shrink-0 text-right sm:w-36">
                   <span className={growthColour(item.revenueGrowthYoY)}>{formatChange(item.revenueGrowthYoY, 'pct')}</span>
                   <span className="block text-xs text-muted">revenue YoY</span>

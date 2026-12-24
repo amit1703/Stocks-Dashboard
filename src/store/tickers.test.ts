@@ -32,6 +32,17 @@ test('searches by exact ticker, then ticker prefix, then name', () => {
   expect(searchTickers(db, 'v', 2)).toHaveLength(2);
 });
 
+test('a name that starts with the search comes first, then a word that does, larger companies before smaller', () => {
+  const db = openDb(':memory:');
+  replaceTickers(db, [
+    { ticker: 'IMA', cik: '1', name: 'ImageneBio, Inc.' },
+    { ticker: 'XNB', cik: '2', name: 'The Nebraska Fund' },
+    { ticker: 'NBIS', cik: '3', name: 'Nebius Group N.V.' },
+    { ticker: 'AB', cik: '4', name: 'Nebula Corp' },
+  ]);
+  expect(searchTickers(db, 'neb').map((r) => r.ticker)).toEqual(['NBIS', 'AB', 'XNB', 'IMA']);
+});
+
 test('a blank search finds nothing, and % and _ are ordinary characters', () => {
   const db = loaded();
   for (const q of ['  ', '%', '_']) expect(searchTickers(db, q)).toEqual([]);

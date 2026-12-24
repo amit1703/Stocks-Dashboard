@@ -5,7 +5,7 @@ const quoteSchema = z.object({ c: z.number(), t: z.number().optional() });
 
 // The key is part of the URL, so errors name the service and never the URL.
 async function defaultFetchJson(url: string): Promise<unknown> {
-  const response = await fetch(url);
+  const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
   if (!response.ok) throw new Error(`Finnhub answered ${response.status}`);
   return response.json();
 }
