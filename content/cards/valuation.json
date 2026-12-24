@@ -1,0 +1,15 @@
+{
+  "what": "What investors pay today for each dollar of the company's yearly profit, revenue and free cash flow.",
+  "primaryMetric": "pe",
+  "learnMore": {
+    "definition": "These ratios compare the price of the whole company with what it produced in the last four quarters. P/E uses profit, P/S uses revenue and P/FCF uses free cash flow.",
+    "calculation": "P/E is the share price divided by diluted EPS over the trailing twelve months. P/S and P/FCF divide the value of all shares by revenue and by free cash flow over the same time.",
+    "whyItMatters": "A share price alone says nothing about the size of the business behind it, and these ratios connect the two. A higher ratio means investors are paying more for today's results, usually because they expect growth.",
+    "watchFor": "Ratios are most useful next to the company's own growth and next to similar companies. A ratio is missing when its base is zero or negative, so a company with a loss has no P/E, and a one-time gain can make P/E look unusually low."
+  },
+  "typeNotes": {
+    "hyperscaler": "Heavy capex can leave little or no free cash flow, which makes P/FCF very high or missing. During a building phase, P/S is often the only one of the three that is available.",
+    "semiconductor": "Profits move in cycles, so P/E can look low when profits are at a peak and high when they are at a low point. Look at the Net income and EPS card to see where current profit stands.",
+    "software": "Many software companies report small profits or losses, so P/S and P/FCF are used more often than P/E. P/FCF leaves out the cost of stock-based compensation, so read it next to that card."
+  }
+}

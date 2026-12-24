@@ -1,0 +1,15 @@
+{
+  "what": "How much of each dollar of revenue is left after costs, at three stages: gross, operating and net.",
+  "primaryMetric": "grossMargin",
+  "learnMore": {
+    "definition": "Gross margin is what remains after the direct cost of the product. Operating margin also takes off running costs such as R&D and salaries, and net margin takes off everything, including interest and tax.",
+    "calculation": "Each margin is a profit figure divided by revenue. Gross margin uses gross profit, operating margin uses operating income, and net margin uses net income.",
+    "whyItMatters": "Margins show how profitable the business is, whatever its size. Gross margin says how much customers pay above the cost of the product, and operating margin says whether the company becomes more efficient as it grows.",
+    "watchFor": "Look at the direction over several quarters more than at one value. If gross margin holds while operating margin falls, the company is spending more on growth, and if gross margin itself falls, prices or product costs may be under pressure."
+  },
+  "typeNotes": {
+    "hyperscaler": "Data centers and servers lose value over time, and that cost, called depreciation, lowers margins for years after they are built. Heavy building today can weigh on operating margin later.",
+    "semiconductor": "Companies that design chips and leave production to others usually have higher gross margins than those that run their own factories. For factory owners, gross margin moves with how full the factories are.",
+    "software": "An extra copy of software costs little to deliver, so mature software companies often report gross margins of 70% or more. The bigger question is usually operating margin, because much of the spending goes to sales staff and R&D."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "what": "How fast revenue is growing, compared with a year ago (YoY) and, in the quarterly view, with the previous quarter (QoQ).",
+  "primaryMetric": "revenueGrowthYoY",
+  "learnMore": {
+    "definition": "These lines show the speed of growth, not the size of the business. YoY compares with the same period last year. QoQ compares with the quarter just before, so it appears only in the quarterly view.",
+    "calculation": "YoY is revenue divided by revenue in the same period a year ago, minus one. QoQ does the same with the previous quarter.",
+    "whyItMatters": "Growth is the main thing people follow in a growth company, and its direction often matters as much as its level. YoY is the steadier line because it cancels out seasonal effects, while QoQ shows a change of direction sooner.",
+    "watchFor": "A falling line that is still above zero means revenue is still rising, only more slowly. Growth rates usually come down as a company gets bigger, and a very weak quarter a year ago can make today's YoY figure look unusually high."
+  },
+  "typeNotes": {
+    "hyperscaler": "Growth at a young cloud company can be very high because it starts from a small base. As revenue gets larger, the same amount of new revenue gives a lower percentage.",
+    "semiconductor": "Look at growth across a whole cycle of rising and falling demand. The strongest growth rates often follow a weak year."
+  }
+}

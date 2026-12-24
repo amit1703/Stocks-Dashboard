@@ -1,0 +1,15 @@
+{
+  "what": "Spending on developing new products and technology (R&D), in money and as a share of revenue.",
+  "primaryMetric": "rndPctRevenue",
+  "learnMore": {
+    "definition": "R&D stands for research and development. It is mostly the pay of engineers and researchers, together with the tools and test equipment they use.",
+    "calculation": "The amount is taken from the income statement. The percentage is R&D divided by revenue for the same period.",
+    "whyItMatters": "R&D pays for the products that may bring revenue in later years. The share of revenue shows how heavily the company invests in them compared with its size.",
+    "watchFor": "A falling percentage is not always a cut, because it also falls when revenue grows faster than R&D. Look at the bars to see whether the spending itself went down."
+  },
+  "typeNotes": {
+    "hyperscaler": "Look at R&D together with capex. For companies that rent out computing power, much of the investment in the future goes into data centers and does not appear on this card.",
+    "semiconductor": "Designing a new generation of chips takes years and large teams, whether or not the chip succeeds. When revenue falls in a weak cycle, R&D often stays the same, so its share of revenue rises.",
+    "software": "R&D is one of the largest costs of a software company, and its share of revenue usually falls as the company matures. Much of it is often paid in shares, so compare it with the Stock-based compensation card."
+  }
+}

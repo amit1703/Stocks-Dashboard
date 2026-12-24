@@ -1,0 +1,15 @@
+{
+  "what": "Cash the business generated after paying for its equipment and data centers.",
+  "primaryMetric": "freeCashFlow",
+  "learnMore": {
+    "definition": "Free cash flow is the cash left over from running the business once investment in buildings and equipment has been paid. The FCF margin line shows it as a share of revenue.",
+    "calculation": "It is operating cash flow minus capex. FCF margin is free cash flow divided by revenue.",
+    "whyItMatters": "Profit includes estimates and accounting rules, while cash is what actually came in and went out. This is the money available to repay debt, repurchase shares or invest further.",
+    "watchFor": "It moves around from quarter to quarter because of when bills are paid, so look at the trend over a year. When it is negative, check the Capex and Cash vs debt cards to see whether the cause is heavy investment and how it is being paid for."
+  },
+  "typeNotes": {
+    "hyperscaler": "Heavy capex can push free cash flow down or below zero even while the business grows. The open question is whether operating cash flow rises in the following years as the new data centers fill up.",
+    "semiconductor": "Chip designers without factories need little equipment, so much of their profit can turn into cash. Factory owners go through years of low free cash flow while they build.",
+    "software": "Customers often pay for a full year in advance, so free cash flow can be positive while net income is negative. Stock-based compensation also lifts it, because it is a cost that uses no cash."
+  }
+}

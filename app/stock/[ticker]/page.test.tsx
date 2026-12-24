@@ -1,0 +1,48 @@
+import { render, screen } from '@testing-library/react';
+import { CompanyNotFoundError, getCompanyPage } from '@/src/server/company';
+import { loadSamplePage } from '@/fixtures';
+import NotFound from './not-found';
+import StockPage from './page';
+
+const params = vi.hoisted(() => ({ ticker: 'zzzz' }));
+vi.mock('next/navigation', () => ({
+  notFound: () => { throw new Error('NEXT_NOT_FOUND'); },
+  useParams: () => params,
+  useRouter: () => ({ push: vi.fn() }),
+}));
+vi.mock('@/src/server/company', async (original) => ({
+  ...(await original<typeof import('@/src/server/company')>()),
+  getCompanyPage: vi.fn(),
+}));
+
+const open = (ticker: string) => StockPage({ params: Promise.resolve({ ticker }) });
+
+afterEach(() => vi.unstubAllGlobals());
+
+test('shows the header, the notices and the controls of the company in the address', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json([])));
+  const page = loadSamplePage('NBIS')!;
+  vi.mocked(getCompanyPage).mockResolvedValue(page);
+  render(await open('nbis'));
+  expect(getCompanyPage).toHaveBeenLastCalledWith('NBIS');
+  expect(screen.getByRole('heading', { level: 1, name: 'NBIS Nebius Group N.V.' })).toBeInTheDocument();
+  expect(screen.getByText(page.notices[0].text)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Annual' })).toBeInTheDocument();
+  await screen.findByRole('button', { name: 'Add to watchlist' });
+});
+
+test('an unknown ticker goes to the not found page', async () => {
+  vi.mocked(getCompanyPage).mockRejectedValue(new CompanyNotFoundError('ZZZZ'));
+  await expect(open('zzzz')).rejects.toThrow('NEXT_NOT_FOUND');
+});
+
+test('any other failure is not reported as an unknown ticker', async () => {
+  vi.mocked(getCompanyPage).mockRejectedValue(new Error('SEC unreachable'));
+  await expect(open('NVDA')).rejects.toThrow('SEC unreachable');
+});
+
+test('the not found page names the ticker and offers a search', () => {
+  render(<NotFound />);
+  expect(screen.getByText('We could not find "ZZZZ". Check the symbol and try again.')).toBeInTheDocument();
+  expect(screen.getByPlaceholderText('Search ticker or company')).toBeInTheDocument();
+});

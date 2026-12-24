@@ -1,1 +1,224 @@
-[]
+[
+  {
+    "id": "yoy",
+    "term": "YoY",
+    "short": "Year over year: compared with the same period one year earlier.",
+    "long": "Year over year compares a number with the same quarter, or the same year, one year earlier. If revenue was $100M a year ago and is $130M now, it is up 30% YoY. Because both quarters fall in the same season, holidays and other yearly patterns do not distort the comparison."
+  },
+  {
+    "id": "qoq",
+    "term": "QoQ",
+    "short": "Quarter over quarter: compared with the quarter just before.",
+    "long": "Quarter over quarter compares a number with the previous quarter. It shows a change of direction sooner than YoY. It is also affected by seasons, so a drop after a strong holiday quarter can be normal."
+  },
+  {
+    "id": "ttm",
+    "term": "TTM",
+    "short": "Trailing twelve months: the last four quarters added together.",
+    "long": "Trailing twelve months adds up the last four reported quarters. It gives a full year of results without waiting for the fiscal year to end. The valuation ratios on this dashboard use it."
+  },
+  {
+    "id": "trailing-twelve-months",
+    "term": "Trailing twelve months",
+    "short": "The last four reported quarters added together, also written TTM.",
+    "long": "This is the full name of TTM. It covers one full year up to the latest report, whenever the fiscal year ends."
+  },
+  {
+    "id": "revenue",
+    "term": "Revenue",
+    "short": "All the money earned from customers before any costs are taken off.",
+    "long": "Revenue is what the company earned from its customers in the period. It is recorded when the product or service is delivered, which is not always when the customer pays. It is also called sales, or the top line."
+  },
+  {
+    "id": "cost-of-revenue",
+    "term": "Cost of revenue",
+    "short": "The direct cost of making and delivering what was sold.",
+    "long": "Cost of revenue includes the cost of producing goods or running the service, such as materials, factories and data centers. It does not include R&D or office costs. Revenue minus this cost is gross profit."
+  },
+  {
+    "id": "gross-profit",
+    "term": "Gross profit",
+    "short": "Revenue minus the direct cost of the product.",
+    "long": "Gross profit is what remains after paying for the products or services that were delivered. The company uses it to pay for R&D, staff and everything else. Divided by revenue, it becomes gross margin."
+  },
+  {
+    "id": "gross-margin",
+    "term": "Gross margin",
+    "short": "The share of revenue left after the direct cost of the product.",
+    "long": "Gross margin is gross profit divided by revenue. A gross margin of 70% means that 70 cents of every dollar remain after making and delivering the product. It says a lot about how much customers are willing to pay above cost."
+  },
+  {
+    "id": "operating-income",
+    "term": "Operating income",
+    "short": "Profit from running the business, before interest and tax.",
+    "long": "Operating income is revenue minus the cost of revenue and all running costs, such as R&D, sales and offices. It leaves out interest, tax and gains on investments. This makes it a good view of the business itself."
+  },
+  {
+    "id": "operating-margin",
+    "term": "Operating margin",
+    "short": "The share of revenue left after all running costs, before interest and tax.",
+    "long": "Operating margin is operating income divided by revenue. It shows how efficiently the company runs its business. A rising operating margin means running costs take a smaller share of revenue."
+  },
+  {
+    "id": "net-margin",
+    "term": "Net margin",
+    "short": "The share of revenue left as final profit after every cost and tax.",
+    "long": "Net margin is net income divided by revenue. A net margin of 20% means the company keeps 20 cents of every dollar of revenue. It can jump in a single quarter because of one-time items."
+  },
+  {
+    "id": "net-income",
+    "term": "Net income",
+    "short": "The final profit after all costs, interest and tax.",
+    "long": "Net income is what is left of revenue after every cost has been taken off. When it is negative, the company made a loss. It is also called the bottom line, because it is the last line of the income statement."
+  },
+  {
+    "id": "eps",
+    "term": "EPS",
+    "short": "Earnings per share: the profit that belongs to one share.",
+    "long": "Earnings per share is net income divided by the number of shares. It lets you compare profit over time even when the number of shares changes. This dashboard uses diluted EPS."
+  },
+  {
+    "id": "diluted",
+    "term": "Diluted",
+    "short": "Counted as if shares that may still be issued already existed.",
+    "long": "Employees and lenders often hold rights that can turn into new shares. A diluted figure counts those shares as if they already existed. It gives a more careful view of what each share is entitled to."
+  },
+  {
+    "id": "dilution",
+    "term": "Dilution",
+    "short": "When new shares are issued and each existing share becomes a smaller part of the company.",
+    "long": "Imagine a company with 100 shares that issues 10 more. Each old share now represents 1/110 of the company instead of 1/100. Dilution comes from paying employees in shares, raising money, or paying for acquisitions with shares."
+  },
+  {
+    "id": "free-cash-flow",
+    "term": "Free cash flow",
+    "short": "Cash left after running the business and paying for equipment and buildings.",
+    "long": "Free cash flow is operating cash flow minus capex. It is the cash the company can use to repay debt, repurchase shares or save. It can be negative when a company invests more than the business brings in."
+  },
+  {
+    "id": "fcf",
+    "term": "FCF",
+    "short": "Short for free cash flow: the cash left after capex.",
+    "long": "FCF is the usual abbreviation of free cash flow. FCF margin is free cash flow divided by revenue."
+  },
+  {
+    "id": "operating-cash-flow",
+    "term": "Operating cash flow",
+    "short": "Cash that came in from the day-to-day business, before investment in equipment.",
+    "long": "Operating cash flow is the cash the business brought in or used in the period. It starts from net income, then adjusts for costs that use no cash and for the timing of payments. Capex is not included in it."
+  },
+  {
+    "id": "capex",
+    "term": "Capex",
+    "short": "Capital expenditure: money spent on long-lasting assets such as data centers and factories.",
+    "long": "Capex is spending on things that will be used for years, such as buildings, servers and machines. The cash leaves at once, but the cost reaches profit gradually as depreciation. It is subtracted from operating cash flow to get free cash flow."
+  },
+  {
+    "id": "depreciation",
+    "term": "Depreciation",
+    "short": "The cost of an asset spread over the years it is used.",
+    "long": "When a company pays $5M for servers it expects to use for five years, it records a cost of about $1M a year. That yearly cost is depreciation. It lowers profit but uses no cash, because the cash was already paid."
+  },
+  {
+    "id": "rnd",
+    "term": "R&D",
+    "short": "Research and development: spending on new products and technology.",
+    "long": "R&D covers the engineers, researchers and tools used to develop new products. It is recorded as a cost in the period, although any benefit may come years later."
+  },
+  {
+    "id": "sbc",
+    "term": "Stock-based compensation",
+    "short": "Pay given to employees in company shares instead of cash.",
+    "long": "Stock-based compensation is part of employees' pay, given in shares. It uses no cash, but it is a real cost because it leads to dilution. It is common in technology companies."
+  },
+  {
+    "id": "sbc-short",
+    "term": "SBC",
+    "short": "Short for stock-based compensation: employee pay given in shares.",
+    "long": "SBC is the usual abbreviation of stock-based compensation. On this dashboard it is shown in money and as a share of revenue."
+  },
+  {
+    "id": "inventory",
+    "term": "Inventory",
+    "short": "Products, parts and materials the company holds and has not yet delivered.",
+    "long": "Inventory includes finished goods, unfinished goods and raw materials. It is recorded at what it cost the company. If it can no longer bring in that amount, its recorded value is cut, which lowers profit."
+  },
+  {
+    "id": "debt",
+    "term": "Debt",
+    "short": "Borrowed money that has to be repaid, usually with interest.",
+    "long": "Debt includes loans and bonds the company has to repay. Part of it is due within a year and the rest later. Debt can pay for growth, but interest is owed even in a bad year."
+  },
+  {
+    "id": "convertible-debt",
+    "term": "Convertible debt",
+    "short": "A loan that can turn into company shares instead of being repaid in cash.",
+    "long": "Convertible debt starts as a normal loan, usually with a low interest rate. If the share price rises enough, the lender can take shares instead of cash. For existing shareholders this means dilution."
+  },
+  {
+    "id": "balance-sheet",
+    "term": "Balance sheet",
+    "short": "A list of what the company owns and owes on one specific day.",
+    "long": "The balance sheet shows cash, inventory, equipment and debt on the last day of the period. Revenue and profit cover a stretch of time, while the balance sheet is a snapshot."
+  },
+  {
+    "id": "income-statement",
+    "term": "Income statement",
+    "short": "The part of the report that goes from revenue down to net income.",
+    "long": "The income statement starts with revenue, takes off one group of costs after another, and ends with net income. It covers a period of time, such as a quarter or a year."
+  },
+  {
+    "id": "cash-flow-statement",
+    "term": "Cash flow statement",
+    "short": "The part of the report that shows cash coming in and going out.",
+    "long": "The cash flow statement explains how cash changed during the period. It has three parts, which are the business itself, investments, and financing such as loans. Operating cash flow and capex come from it."
+  },
+  {
+    "id": "pe",
+    "term": "P/E",
+    "short": "Price to earnings: the share price divided by yearly profit per share.",
+    "long": "A P/E of 30 means investors pay $30 for each $1 of yearly profit. A company with a loss has no P/E. Fast-growing companies often have a higher P/E because investors expect more profit later."
+  },
+  {
+    "id": "ps",
+    "term": "P/S",
+    "short": "Price to sales: the value of the whole company divided by its yearly revenue.",
+    "long": "A P/S of 10 means investors pay $10 for each $1 of yearly revenue. It works even when a company has no profit. It says nothing about how profitable that revenue is, so it is best read next to margins."
+  },
+  {
+    "id": "pfcf",
+    "term": "P/FCF",
+    "short": "Price to free cash flow: the company's value divided by its yearly free cash flow.",
+    "long": "A P/FCF of 40 means investors pay $40 for each $1 of yearly free cash flow. It is based on cash and not on accounting profit. It is missing when free cash flow is zero or negative."
+  },
+  {
+    "id": "fiscal-year",
+    "term": "Fiscal year",
+    "short": "The 12 months a company uses for its reports, which may not match the calendar year.",
+    "long": "Companies choose when their reporting year ends. Nvidia's fiscal year ends in late January and Microsoft's at the end of June. This is why Q3 of one company can cover different months from Q3 of another."
+  },
+  {
+    "id": "percentage-point",
+    "term": "Percentage point",
+    "short": "The plain difference between two percentages.",
+    "long": "If a margin goes from 50% to 55%, it rose by 5 percentage points. In relative terms it rose by 10%, because 5 is a tenth of 50. Points avoid confusion between the two, so this dashboard uses them for margins and growth rates."
+  },
+  {
+    "id": "gaap",
+    "term": "GAAP",
+    "short": "The standard US accounting rules that companies must follow in their reports.",
+    "long": "GAAP stands for generally accepted accounting principles. Companies often also publish adjusted, or non-GAAP, figures that leave out costs such as stock-based compensation. The figures here come from official statements, and foreign companies may use the international rules, called IFRS."
+  },
+  {
+    "id": "stock-split",
+    "term": "Stock split",
+    "short": "Dividing each share into several, without changing the value of the company.",
+    "long": "In a 10-for-1 split, each share becomes ten shares worth a tenth of the price. The company and each investor's part of it stay the same. Older share counts and EPS have to be adjusted, or the charts would show a false jump."
+  },
+  {
+    "id": "hyperscaler",
+    "term": "Hyperscaler",
+    "short": "A company that runs very large data centers and rents out computing power.",
+    "long": "The best-known hyperscalers are Amazon, Microsoft and Google. This dashboard also uses the label for newer companies that rent out computing power for AI. They all spend heavily on capex."
+  }
+]

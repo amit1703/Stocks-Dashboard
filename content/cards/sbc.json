@@ -1,0 +1,15 @@
+{
+  "what": "Pay that employees receive in company shares instead of cash, in money and as a share of revenue.",
+  "primaryMetric": "sbcPctRevenue",
+  "learnMore": {
+    "definition": "Stock-based compensation, or SBC, is the value of shares given to employees as part of their pay. It is a cost to shareholders, although no cash leaves the company.",
+    "calculation": "The amount is taken from the cash flow statement, where it is added back to profit because it uses no cash. The percentage is SBC divided by revenue.",
+    "whyItMatters": "New shares given to employees leave existing shareholders with a smaller part of the company, which is called dilution. SBC also makes free cash flow look stronger than it would be if the same pay were in cash.",
+    "watchFor": "Watch whether the percentage comes down as the company grows. Read this card next to Shares outstanding, which shows how much the number of shares really changed."
+  },
+  "typeNotes": {
+    "hyperscaler": "For a company that is growing quickly, SBC can jump when many people are hired at once or when the share price at the time of the grant is higher.",
+    "semiconductor": "SBC is usually a smaller share of revenue here than in software. A strong rise in the share price can still increase it, because each share granted is worth more.",
+    "software": "SBC is often one of the largest costs of a software company and can be the difference between a profit and a loss. Adjusted profit figures in press releases usually leave it out, so this card shows part of the gap."
+  }
+}

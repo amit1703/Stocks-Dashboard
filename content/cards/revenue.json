@@ -1,0 +1,15 @@
+{
+  "what": "The total amount customers paid or owe for what the company delivered in each period.",
+  "primaryMetric": "revenue",
+  "learnMore": {
+    "definition": "Revenue is all the money earned from customers before any costs are taken off. It is called the top line because it is the first line of the income statement.",
+    "calculation": "It is taken directly from the company's report. It counts what was delivered in the period, even if the customer pays later.",
+    "whyItMatters": "This is the first number to read, because every other number on the page is easier to judge next to it. For a growth company, rising revenue shows that demand for its products is growing.",
+    "watchFor": "Compare each quarter with the same quarter a year earlier, because many businesses have strong and weak seasons. A single large jump can come from an acquisition or one big order, so look at several quarters together."
+  },
+  "typeNotes": {
+    "hyperscaler": "Cloud revenue depends on how much computing capacity is running. It can be held back by a shortage of data centers or power even when customers want more.",
+    "semiconductor": "Chip demand moves in cycles. Customers tend to order heavily when supply is short and then pause while they use up their stock, so revenue can swing more than in software.",
+    "software": "Most software revenue comes from subscriptions and is recorded gradually over the contract. This makes it steadier, but a slowdown in new contracts takes several quarters to show up here."
+  }
+}
