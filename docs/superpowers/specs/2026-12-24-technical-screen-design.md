@@ -4,8 +4,8 @@ A second way to look at a stock, next to its fundamentals: a candle chart with t
 
 ## Decisions
 
-- **The owner's:** the top menu becomes News, Fundamentals, Technical, search, Glossary. The Technical screen covers the watchlist and any searched ticker. Indicators: 200-day SMA, 200-week SMA, 21-day EMA, 9-day EMA, volume, CCI, VWAP, Anchored VWAP. Support and resistance on the candles, trends and channels. An AI opinion on the figures.
-- **The builder's, open to change:** the price source, the chart library, every rule and default below, the three timeframes, and the routes.
+- **The owner's:** prices from Yahoo Finance. Daily candles as the main view, with 4-hour and 1-hour candles, and nothing finer. The same open-page design as the rest of the site. The top bar stays simple, with one more link for Technical. The Technical screen covers the watchlist and any searched ticker. Indicators: 200-day SMA, 200-week SMA, 21-day EMA, 9-day EMA, volume, CCI, VWAP, Anchored VWAP. Support and resistance on the candles, trends and channels. An AI opinion on the figures.
+- **The builder's, open to change:** the chart library, every rule and default below, and the routes.
 
 ## Price history: what the free sources give
 
@@ -26,17 +26,19 @@ One daily request per ticker covers everything except intraday: weekly candles a
 
 ## VWAP and Anchored VWAP
 
-- **VWAP** resets every session and needs intraday bars. It is computed from the 5-minute bars of the regular session, and shown on the intraday timeframe only. A daily candle has one VWAP value, which is not a line.
+- **VWAP** resets every session, and is shown on the 4-hour and 1-hour charts. For the last 60 days it is computed from 5-minute bars, which Yahoo keeps for that long, and read at the end of each candle; those bars are never shown as a chart. Before that it is computed from the hourly bars, which is coarser. A daily candle has one VWAP value, which is not a line, so the daily chart has none.
 - **Anchored VWAP** on the daily chart is computed from daily bars: the running sum of typical price times volume, divided by the running volume, from the anchor day on. Typical price is (high + low + close) / 3. This is the same input a charting platform uses for an Anchored VWAP on a daily chart, so the line should match what the owner sees elsewhere on that timeframe. It differs slightly from one computed on minute bars.
-- **Automatic anchors:** the first session of the year, the 52-week high, the 52-week low, and the session that reacted to the latest results (from the SEC's 8-K filings with item 2.02; missing for foreign companies). **The owner's anchors:** click a candle and choose "Anchor VWAP here". They are stored per ticker.
+- **Automatic anchors:** the first session of the year, the 52-week high, the 52-week low, and the session that reacted to the latest results (from the SEC's 8-K filings with item 2.02; missing for foreign companies). **The owner's anchors:** click a candle and choose "Anchor VWAP here". They are stored per ticker. On the 4-hour and 1-hour charts the anchors that fall inside the hourly history are drawn too, computed from the hourly bars.
 
 ## Timeframes
 
 | Timeframe | Bars | Shows |
 | --- | --- | --- |
-| Daily (default) | 5 years shown, 10 used for the averages | Everything except session VWAP |
-| Weekly | 10 years | 200-week SMA, 9 and 21 EMA of weekly bars, volume, CCI, levels |
-| Intraday, 5 minutes | 60 days, regular session | Session VWAP, 9 and 21 EMA of 5-minute bars, volume, CCI, levels |
+| Daily (default) | 5 years shown, 10 used for the averages | 200-day and 200-week SMA, 9 and 21 EMA, volume, CCI, Anchored VWAP, levels, trend lines, channel |
+| 4 hours | About 2 years, two candles a session (09:30 and 13:30 New York) | VWAP, Anchored VWAP, 9 and 21 EMA of 4-hour bars, volume, CCI, levels |
+| 1 hour | About 2 years (Yahoo keeps 730 days; tested: 5,094 NVDA bars) | The same, on hourly bars |
+
+Hourly bars come in one more request per ticker, and the 4-hour candles are built from them. There is no weekly chart; the 200-week average is drawn on the daily one.
 
 Trend lines and the channel are computed and drawn on the daily chart only.
 
@@ -78,14 +80,15 @@ The same readout is shown on the page as a table, so the owner can check the AI 
 
 ## Menu and routes
 
-| Menu item | Route | Content |
+| Where | Route | Content |
 | --- | --- | --- |
-| News | `/` | As today: news with the watchlist beside it |
-| Fundamentals | `/fundamentals`, `/stock/[ticker]` | The watchlist with results figures; the existing stock page |
-| Technical | `/technical`, `/technical/[ticker]` | The watchlist with price, trend, distance from the 200-day SMA and CCI; the chart page |
+| Home, as today | `/`, `/stock/[ticker]` | News with the watchlist; the fundamentals page of a stock |
+| Technical, the new link in the top bar | `/technical`, `/technical/[ticker]` | The watchlist with price, trend, distance from the 200-day SMA and CCI; the chart page |
 | Search, Glossary, language | unchanged | A search made inside Technical opens the chart page |
 
-A stock's two pages link to each other. The menu is a small change to `app/layout.tsx`, to be rebased on the redesign (direction B) when it merges.
+The bar gets one more plain text link, beside Glossary, marked when it is the current screen. The Technical pages use the open-page design of the rest of the site.
+
+A stock's two pages link to each other, so moving between Fundamentals and Technical keeps the same stock.
 
 ## Chart library
 
@@ -101,4 +104,4 @@ A stock's two pages link to each other. The menu is a small change to `app/layou
 
 ## Not in this version
 
-Alerts, drawing tools beyond levels and anchors, RSI and MACD, pre-market and after-hours bars, comparing two stocks, and backtesting the rules.
+Alerts, drawing tools beyond levels and anchors, RSI and MACD, pre-market and after-hours bars, a weekly chart, a News / Fundamentals / Technical menu with separate list pages (the owner chose one more link instead), comparing two stocks, and backtesting the rules.
