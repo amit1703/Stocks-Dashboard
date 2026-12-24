@@ -18,6 +18,7 @@ import {
 import { ensureTickers, formatDay, isFixtureMode, liveDeps, loadResultsTimes, once, UpstreamUnavailableError, type LiveDeps } from './live';
 
 const LONG_AVERAGE = 200;   // days, and weeks
+const SEC_PATIENCE = 4000;  // milliseconds
 
 export class TechnicalNotFoundError extends Error {
   constructor(ticker: string) {
@@ -92,14 +93,24 @@ async function loadIntraday(symbol: string, deps: LiveDeps): Promise<{ hourly: S
   return { hourly, fiveMinute: fine && !fine.stale ? fine.candles : [] };
 }
 
+/**
+ * The SEC gives only the name and the date of the results, so a chart does not wait long for it. A slow answer is still
+ * stored when it comes, and is there the next time.
+ */
+async function withoutWaiting<T>(answer: Promise<T>, fallback: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const patience = new Promise<T>((resolve) => { timer = setTimeout(() => resolve(fallback), SEC_PATIENCE); });
+  return Promise.race([answer, patience]).finally(() => clearTimeout(timer));
+}
+
 async function buildTechnicalPage(ticker: string, timeframe: Timeframe, settings: TechSettings, deps: LiveDeps): Promise<TechnicalPageData> {
   // Without the SEC's list there is no name, but the chart does not need one.
-  await ensureTickers(deps).catch((error) => console.warn('No ticker list for the technical page:', error));
+  await withoutWaiting(ensureTickers(deps).catch((error) => console.warn('No ticker list for the technical page:', error)), undefined);
   const { symbol, row } = identify(ticker, deps);
   const [daily, intraday, resultsAt] = await Promise.all([
     candlesOf(deps, symbol, '1d'),
     timeframe === '1d' ? null : loadIntraday(symbol, deps),
-    row ? loadResultsTimes(row, deps) : [],
+    row ? withoutWaiting(loadResultsTimes(row, deps), []) : [],
   ]);
   if (!daily) throw new TechnicalNotFoundError(ticker);
   if (intraday && !intraday.hourly) throw new CandlesUnavailableError(`No hourly prices for ${symbol}`);

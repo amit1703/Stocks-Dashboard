@@ -30,7 +30,6 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 
 - **Prices from Yahoo Finance to the app itself.** The service was tried only from a browser. `npm run technical-check` tests it from the app, and prints the 200-day average, EMA 21 and CCI of NVDA to compare with another chart.
 - **The AI reading of a chart** by the real Gemini. Tested only on hand-written answers.
-
 - **Gemini's answers.** Summaries and translations are tested only on hand-written answers. With a wrong key, Google's real answer was received and explained on the page. The quality of the Hebrew, the time an answer takes and the limits of the free tier are unknown until a key is added.
 - Live answers from Finnhub. Its code is tested only on a hand-written sample file.
 - Alpha Vantage beyond TSM. There the page showed 20 quarters up to Q3 2026, with revenue, growth, margins and free cash flow. The figures were not compared with TSM's own reports.
@@ -63,6 +62,8 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - **Technical: no pre-market or after-hours prices**, and prices are not adjusted for dividends.
 - **Technical: foreign companies** have no VWAP from their last results, because they do not file them on Form 8-K.
 - **Technical: a candle** can be chosen with a mouse or touch, not with the keyboard.
+- **Technical: the list** does not say when its prices are old. The chart page does. When old prices were stored during a session, that page also says that the session is still open.
+- **Technical: the AI reading** is written once a day and once more after the close, so asking again in between gives the same text.
 - **Technical: the first opening of a long watchlist** is slow, because the stocks are loaded one after another.
 
 ## Left for later

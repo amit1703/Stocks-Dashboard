@@ -230,3 +230,17 @@ test('an opinion is written once for a day and a language', async () => {
   expect(generate).toHaveBeenCalledTimes(2);
   await expect(getOpinion('NVDA', 'en', { ...deps, generate: null })).rejects.toBeInstanceOf(NoGeminiKeyError);
 });
+
+test('a chart does not wait for an SEC that hangs', async () => {
+  vi.useFakeTimers();
+  try {
+    const { deps } = setup();
+    deps.fetchSecJson = () => new Promise(() => {});
+    const opened = getTechnicalPage('NVDA', '1d', DEFAULT_SETTINGS, deps);
+    await vi.advanceTimersByTimeAsync(10_000);
+    const page = await Promise.race([opened, Promise.resolve().then(() => new Promise((r) => { setTimeout(r, 1); vi.advanceTimersByTime(1); }))]);
+    expect(page).toMatchObject({ name: 'NVDA', candles: { length: 1260 } });
+  } finally {
+    vi.useRealTimers();
+  }
+});
