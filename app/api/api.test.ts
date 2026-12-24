@@ -1,0 +1,37 @@
+import { companyPageDataSchema } from '@/src/contract/schema';
+import { GET as getCompany } from './company/[ticker]/route';
+import { GET as search } from './search/route';
+import { DELETE as remove, GET as list, POST as add } from './watchlist/route';
+
+const url = (path: string) => `http://localhost${path}`;
+const company = (ticker: string) =>
+  getCompany(new Request(url(`/api/company/${ticker}`)), { params: Promise.resolve({ ticker }) });
+const post = (body: string) => add(new Request(url('/api/watchlist'), { method: 'POST', body }));
+const tickers = async () => (await (await list()).json()).map((i: { ticker: string }) => i.ticker);
+
+test('GET /api/company returns the page, or 404 for an unknown ticker', async () => {
+  const found = await company('nbis');
+  expect(found.status).toBe(200);
+  expect(companyPageDataSchema.parse(await found.json()).company.ticker).toBe('NBIS');
+  const missing = await company('zzzz');
+  expect(missing.status).toBe(404);
+  expect(await missing.json()).toEqual({ error: 'not_found' });
+});
+
+test('GET /api/search returns matches', async () => {
+  const response = await search(new Request(url('/api/search?q=nv')));
+  expect(await response.json()).toEqual([{ ticker: 'NVDA', name: 'NVIDIA Corp' }]);
+});
+
+test('POST and DELETE /api/watchlist change the list', async () => {
+  expect((await post('{"ticker":"amd"}')).status).toBe(204);
+  expect(await tickers()).toContain('AMD');
+  const removed = await remove(new Request(url('/api/watchlist?ticker=amd'), { method: 'DELETE' }));
+  expect(removed.status).toBe(204);
+  expect(await tickers()).not.toContain('AMD');
+});
+
+test('POST /api/watchlist without a ticker is a 400', async () => {
+  expect((await post('{}')).status).toBe(400);
+  expect((await post('not json')).status).toBe(400);
+});
