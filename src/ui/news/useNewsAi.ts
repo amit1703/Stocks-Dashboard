@@ -6,26 +6,39 @@ import { fetchNewsAi } from './newsApi';
 const MAX_REQUESTS = 10;
 
 /** Summaries and translations. They follow the news, which never waits for them. */
-export function useNewsAi(lang: Lang, newsLoading: boolean): { ai: NewsAi | null; writing: boolean } {
+export function useNewsAi(lang: Lang, newsLoading: boolean): { ai: NewsAi | null; summarizing: boolean; translating: boolean } {
   const [state, setState] = useState<{ lang: Lang; ai: NewsAi } | null>(null);
-  const [writing, setWriting] = useState(true);
+  const [summarizing, setSummarizing] = useState(true);
+  const [translating, setTranslating] = useState(false);
 
   useEffect(() => {
     let current = true;
-    const show = (ai: NewsAi) => { if (current) setState({ lang, ai }); };
-    async function run() {
-      if (newsLoading) return show(await fetchNewsAi(lang, false));
-      setWriting(true);
-      for (let i = 0; i < MAX_REQUESTS && current; i++) {
-        const ai = await fetchNewsAi(lang, true);
-        show(ai);
-        if (!ai.more) break;
-      }
-      if (current) setWriting(false);
+    // The two parts answer in any order, so an answer never takes back a headline that is already translated.
+    const show = (ai: NewsAi) => {
+      if (current) setState((last) => ({ lang, ai: last?.lang === lang ? { ...ai, translations: { ...last.ai.translations, ...ai.translations } } : ai }));
+    };
+    async function summarize() {
+      setSummarizing(true);
+      try { show(await fetchNewsAi(lang, 'summary')); } finally { if (current) setSummarizing(false); }
     }
-    run().catch(() => { if (current) setWriting(false); }); // the news itself stays as it is
+    async function translate(more: boolean) {
+      setTranslating(more);
+      try {
+        for (let i = 0; i < MAX_REQUESTS && more && current; i++) {
+          const ai = await fetchNewsAi(lang, 'headlines');
+          show(ai); // each batch shows as soon as it is ready
+          more = ai.more;
+        }
+      } finally { if (current) setTranslating(false); }
+    }
+    async function run() {
+      const stored = await fetchNewsAi(lang);
+      show(stored);
+      if (!newsLoading && stored.enabled && current) await Promise.allSettled([summarize(), translate(stored.more)]);
+    }
+    run().catch(() => {}); // the news itself stays as it is
     return () => { current = false; };
   }, [lang, newsLoading]);
 
-  return { ai: state?.lang === lang ? state.ai : null, writing };
+  return { ai: state?.lang === lang ? state.ai : null, summarizing, translating };
 }

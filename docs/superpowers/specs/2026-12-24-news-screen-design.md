@@ -40,7 +40,7 @@ Rejected: Alpha Vantage news (marked premium in its documentation), Google News 
 
 Added on December 24, 2026, after the owner saw the first version and asked for Hebrew headlines, a summary of each category, and Gemini, for which they have a key.
 
-- **One request writes the summaries of all four filters**, so that a story in several of them is sent once. Headlines are translated in batches of 25.
+- **One request writes the summaries of all four filters**, so that a story in several of them is sent once. Headlines are translated apart from it: first the 10 at the top, then batches of 30.
 - **The news never waits for the model.** The page shows the news, then asks for what is missing until nothing is.
 - **Traceable.** A point names its stories by number, and the server turns the numbers into links. It drops points with no valid story or with a figure that is not in them.
 - **Paid for once.** A summary is stored with a hash of its stories, a translation with the id of its article.

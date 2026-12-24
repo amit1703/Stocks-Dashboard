@@ -67,11 +67,19 @@ test('in Hebrew the headlines are translated, and the original is one press away
   expect(headline(/Nvidia supplier expands/)).toBe(true);
 });
 
-test('asks again while the server has more to translate', async () => {
+test('asks again while the server has more to translate, and says that it is translating', async () => {
   let left = 2;
-  fetchMock.mockImplementation(async (url, init) => respond(!url.startsWith('/api/news/ai') ? sample
-    : { ...ai.he, more: init?.method === 'POST' && left-- > 0 }));
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  fetchMock.mockImplementation(async (url, init) => {
+    if (!url.startsWith('/api/news/ai')) return respond(sample);
+    if (init?.method !== 'POST') return respond({ ...ai.he, translations: {}, more: true });
+    if (url.includes('part=headlines')) { await gate; return respond({ ...ai.he, more: left-- > 0 }); }
+    return respond({ ...ai.he, translations: {}, more: true });
+  });
   render(<LanguageProvider lang="he"><NewsPanel /></LanguageProvider>);
-  const writes = () => fetchMock.mock.calls.filter(([url, init]) => url === '/api/news/ai?lang=he' && init?.method === 'POST').length;
-  await waitFor(() => expect(writes()).toBe(3));
+  expect(await screen.findByText('מתרגם כותרות…')).toBeInTheDocument();
+  release();
+  await waitFor(() => expect(screen.queryByText('מתרגם כותרות…')).toBeNull());
+  expect(fetchMock.mock.calls.filter(([url]) => url === '/api/news/ai?lang=he&part=headlines')).toHaveLength(3);
 });

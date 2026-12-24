@@ -98,7 +98,7 @@ export function NewsPanel(): JSX.Element {
   const [failed, setFailed] = useState(false);
   const [original, setOriginal] = useState(false);
   const started = useRef(false);
-  const { ai, writing } = useNewsAi(lang, loading);
+  const { ai, summarizing, translating } = useNewsAi(lang, loading);
 
   function update(force: boolean) {
     setLoading(true);
@@ -154,10 +154,11 @@ export function NewsPanel(): JSX.Element {
         {empty && <p className="py-6 text-lg">{t.newsEmpty}</p>}
         {ai?.enabled && stories.length > 0 && (
           <NewsSummary
-            points={ai.summary?.categories[filter]} writing={writing && !ai.summary}
+            points={ai.summary?.categories[filter]} writing={summarizing && !ai.summary}
             madeAt={ai.summary ? when(ai.summary.madeAt, lang) : undefined}
           />
         )}
+        {translating && <p role="status" className="mt-4 text-sm text-muted">{t.newsTranslating}</p>}
         {hasTranslations && (
           <p className="mt-4 text-sm text-muted">
             {t.newsTranslated}{' '}

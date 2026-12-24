@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   return Response.json(readNewsAi(langOf(request)));
 }
 
-/** Writes a part of what is missing. "more" in the answer says whether to ask again. */
+/** Writes the summary, or with part=headlines translates some. "more" says whether headlines are left. */
 export async function POST(request: Request) {
-  return Response.json(await updateNewsAi(langOf(request)));
+  return Response.json(await updateNewsAi(langOf(request), new URL(request.url).searchParams.get('part') === 'headlines' ? 'headlines' : 'summary'));
 }

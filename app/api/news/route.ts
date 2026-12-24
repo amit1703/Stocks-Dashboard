@@ -1,4 +1,5 @@
 import { readNews, updateNews } from '@/src/server/news';
+import { prepareHebrew } from '@/src/server/newsAi';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,5 +11,7 @@ export async function GET() {
 /** Fetches news when what is stored is older than 30 minutes, or always with {"force": true}. */
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
-  return Response.json(await updateNews({ force: body?.force === true }));
+  const feed = await updateNews({ force: body?.force === true });
+  void prepareHebrew().catch((error) => console.warn('Headlines could not be translated ahead:', error)); // the news does not wait for it
+  return Response.json(feed);
 }
