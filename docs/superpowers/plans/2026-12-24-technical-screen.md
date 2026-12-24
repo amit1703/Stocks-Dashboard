@@ -27,6 +27,18 @@ A to F run in parallel, each on its own branch and pull request, merged to `main
 
 Cloud workers cannot reach Yahoo or Twelve Data. Nothing in T0 or A–F may call the network in a test; recorded answers are in `fixtures/yahoo/` and `fixtures/twelvedata/`. The live check in Task 16 runs on the owner's Mac.
 
+## What T0 settled
+
+T0 is built. Where it differs from the text of Tasks 1 and 2, or adds to it:
+
+- `Pivot.i` counts from the start of the whole daily history, not of the candles on the page. To place a pivot on the chart, use `t`.
+- `technicalPageDataSchema` also rejects a line that does not have one point per candle at the same `t`. Anchored VWAP points are not checked; before the anchor they are `null`.
+- Until Task 15 the routes answer sample data in every `DATA_MODE`, for the six `SAMPLE_TICKERS`. Any other ticker is a 404, also for the opinion. The sample page carries a notice that its prices are not real.
+- In the sample, `volumeAvg50` is an average of the volumes and `cci20` moves around zero, so that both fit their panes. The resistance is the highest close of the last 250 bars, because the 80th percentile lies under the last close. The 4-hour candles are joined from the hourly ones.
+- The sample has 60 4-hour candles and 210 hourly ones, fewer than the first view of 120 4-hour bars in Task 10, and an `earnings` anchor on every timeframe, plus `ytd` on daily.
+- `sampleRows`: NBIS has `null` for the 200-day distance, long trend and CCI. TSM has `null` everywhere.
+- Marks: a wrong `POST` body is 400 `invalid_mark`, a missing or wrong `id` is 400 `missing_id`, `DELETE` answers 204, and adding the same mark twice returns the first one.
+
 ## Global Constraints
 
 - Free data only. New hosts allowed: `query1.finance.yahoo.com`, `api.twelvedata.com`. No Alpha Vantage or Finnhub request is added.

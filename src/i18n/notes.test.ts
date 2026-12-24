@@ -27,6 +27,7 @@ const SERVER_TEXTS = [
     return [...page.notices.map((n) => n.text), ...[...page.quarterly.cards, ...page.annual.cards].flatMap((c) => [c.note ?? '', c.sourceLabel])];
   }),
   ...Object.values(overrides).flatMap((o) => ('historyNote' in o ? [o.historyNote, ...o.notes] : [])),
+  'These are sample prices, not real ones.',
   'Some figures are missing in every period.',
   'Data runs from Q4 FY24 to Q3 FY27, with 10 of 20 periods incomplete.',
   'There is not enough history to show this yet.',

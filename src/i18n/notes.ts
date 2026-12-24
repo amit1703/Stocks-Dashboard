@@ -62,6 +62,7 @@ const RULES: Rule[] = [
     'הנתונים מלפני ההיפרדות מ-Yandex באמצע 2024 מתארים עסק אחר, ולכן הם מוסתרים.'],
   ['Nebius reports cost of revenue excluding depreciation, so its gross margin looks higher than that of companies that include it.',
     'ב-Nebius עלות ההכנסות מדווחת בלי פחת, ולכן שולי הרווח הגולמי שלה נראים גבוהים יותר מאשר בחברות שכוללות אותו.'],
+  ['These are sample prices, not real ones.', 'אלה מחירים לדוגמה, לא מחירים אמיתיים.'],
   // News sources
   ['Could not be reached.', 'לא ניתן היה להתחבר.'],
   ['Some of it could not be loaded.', 'חלק מהחדשות לא נטענו.'],

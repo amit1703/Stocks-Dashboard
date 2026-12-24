@@ -1,4 +1,5 @@
 import type { CardId } from '@/src/contract/ids';
+import type { Timeframe } from '@/src/technical/types';
 
 export type View = 'quarterly' | 'annual';
 export type Range = 20 | 12 | 4;
@@ -28,4 +29,12 @@ export function viewFromQuery(params: { view?: string | string[]; range?: string
     view: params.view === 'annual' ? 'annual' : params.view === 'quarterly' ? 'quarterly' : undefined,
     range: RANGES.find((r) => String(r) === params.range),
   };
+}
+
+/** The technical page of a stock. The default, daily candles, is left out of the address. */
+export const technicalPath = (ticker: string, timeframe: Timeframe = '1d') =>
+  `/technical/${encodeURIComponent(ticker.toUpperCase())}${timeframe === '1d' ? '' : `?tf=${timeframe}`}`;
+
+export function timeframeFromQuery(params: { tf?: string | string[] }): Timeframe {
+  return params.tf === '4h' || params.tf === '1h' ? params.tf : '1d';
 }
