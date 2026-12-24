@@ -31,8 +31,9 @@ After a change to `.env.local`, stop it and start it again.
 | `SEC_CONTACT` | A name and email address, sent to the SEC with every request as it requires. The only setting that is needed |
 | `ALPHAVANTAGE_API_KEY` | Quarterly figures of foreign companies. Nebius works without it |
 | `FINNHUB_API_KEY` | Current share price, used by the valuation card, and more news about the companies in the watchlist |
-| `GEMINI_API_KEY` | An AI summary for each news category, and headlines in Hebrew |
+| `GEMINI_API_KEY` | An AI summary for each news category, headlines in Hebrew, and the AI reading on the Technical screen |
 | `GEMINI_MODEL` | Another Gemini model than the default, `gemini-3.5-flash-lite` |
+| `TWELVEDATA_API_KEY` | Price history for the Technical screen, asked for only when Yahoo Finance does not answer |
 
 ## News
 
@@ -53,6 +54,26 @@ With `GEMINI_API_KEY`, each filter of the news gets a short summary, and on Hebr
 - After an error, for example when the limit is used up, the next attempt is 10 minutes later.
 
 The prompts are in `src/news/summarize.ts` and `src/news/translate.ts`.
+
+## Technical
+
+`/technical` lists the watchlist by its chart, and `/technical/NVDA` is the chart page of a stock: daily, 4-hour and 1-hour candles with averages, VWAP, Anchored VWAP, support and resistance, trend lines, a channel, volume and CCI. Click a candle to start an Anchored VWAP there. Levels can be hidden or added. These choices are stored in `data/app.db`.
+
+- Prices come from Yahoo Finance, without a key. Yahoo documents no such service, so it can stop answering. The page then shows the stored prices with their date, or uses Twelve Data when `TWELVEDATA_API_KEY` is set.
+- Prices are fetched when a page is opened: at most every 15 minutes while the US market is open, and every 12 hours otherwise.
+- The AI reading is written only when you press its button. It sends the figures shown on the page to Google, never the candles, and is stored for the day.
+
+Every drawing follows a fixed rule. The rules are in `src/technical/`, and the defaults are constants at the top of each file:
+
+| To change | Edit |
+| --- | --- |
+| How levels are grouped, and how old touches count | `levels.ts` |
+| When a trend line counts as broken or touched | `trendlines.ts` |
+| Where the automatic Anchored VWAPs start | `anchors.ts` |
+| Lengths of the averages and of CCI | `assemble.ts` |
+| The prompt of the AI reading | `opinion.ts`; raise `OPINION_VERSION` with it |
+
+After changing a rule, update its description in `content/technical/` and `content/he/technical/`.
 
 ## Hebrew and English
 
@@ -75,6 +96,7 @@ The server writes its notes in English, and `src/i18n/notes.ts` holds the Hebrew
 | `npm run fixtures:pages` | Rebuild the sample pages in `fixtures/pages` from the recorded SEC data (offline) |
 | `npm run fixtures:sec` | Record SEC data again into `fixtures/sec` (needs network) |
 | `npm run live-check` | Load the sample companies from the live sources and print one line for each. Add tickers to check others: `npm run live-check -- AAPL` |
+| `npm run technical-check` | Check the price sources, the Technical pages and the AI reading, one line each. `npm run technical-check -- AAPL` checks another stock |
 | `DATA_MODE=fixtures npm run dev` | Run on the sample pages, without network |
 
 What works and what is still open is in [docs/STATUS.md](docs/STATUS.md). The design and the implementation plan are in `docs/superpowers/`.

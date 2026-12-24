@@ -1,5 +1,5 @@
 import { samplePage } from '@/fixtures/technical/samplePage';
-import { buildChartModel } from './chartModel';
+import { buildChartModel, roomForLine } from './chartModel';
 import { DEFAULT_ON, OVERLAY_IDS, overlaysFor, type OverlaySwitch } from './overlays';
 
 const daily = samplePage('NVDA', '1d');
@@ -82,4 +82,11 @@ test('the switches of each timeframe', () => {
   }
   expect(overlaysFor('1d')).not.toContain('vwapSession');
   expect(DEFAULT_ON).toEqual(OVERLAY_IDS.filter((id) => id !== 'pivots'));
+});
+
+test('a line far from the candles does not press them flat', () => {
+  const candles = { min: 100, max: 120 };
+  expect(roomForLine({ min: 95, max: 125 }, candles)).toEqual({ min: 95, max: 125 });
+  expect(roomForLine({ min: 40, max: 115 }, candles)).toEqual({ min: 90, max: 115 });
+  expect(roomForLine({ min: 40, max: 45 }, candles)).toBeNull();
 });

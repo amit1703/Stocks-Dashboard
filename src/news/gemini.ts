@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
-const DEFAULT_MODEL = 'gemini-3.5-flash-lite'; // the cheapest one that Google does not call previous generation
+export const DEFAULT_MODEL = 'gemini-3.5-flash-lite'; // the cheapest one that Google does not call previous generation
 const TIMEOUT = 90 * 1000;
 const MAX_OUTPUT = 16_384; // stops a model that repeats itself
 

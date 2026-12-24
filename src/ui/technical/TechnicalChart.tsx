@@ -2,14 +2,14 @@
 
 import {
   CandlestickSeries, createChart, createSeriesMarkers, HistogramSeries, LineSeries, LineStyle, TickMarkType,
-  type IChartApi, type IPriceLine, type ISeriesApi, type ISeriesMarkersPluginApi, type MouseEventParams, type SeriesType,
+  type AutoscaleInfo, type IChartApi, type IPriceLine, type ISeriesApi, type ISeriesMarkersPluginApi, type MouseEventParams, type SeriesType,
   type Time, type UTCTimestamp,
 } from 'lightweight-charts';
 import { useEffect, useMemo, useRef, type JSX } from 'react';
 import type { Lang } from '@/src/i18n/lang';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import type { Candle, TechnicalPageData, Timeframe } from '@/src/technical/types';
-import { buildChartModel, type ModelPoint, type Pane } from './chartModel';
+import { buildChartModel, roomForLine, type ModelPoint, type Pane } from './chartModel';
 import type { OverlaySwitch } from './overlays';
 import { formatBarTime, formatTick } from './time';
 import { ZonesPrimitive } from './ZonesPrimitive';
@@ -127,6 +127,18 @@ export function TechnicalChart({ page, on, onCandleClick, onHover }: {
     if (model.lines.some((line) => line.pane === 'cci')) paneIds.push('cci');
     // On a phone the candles are thin, and thick lines would cover them.
     const lineWidth = container.current!.clientWidth < 640 ? 1 : 2;
+    const withCandles = (original: () => AutoscaleInfo | null): AutoscaleInfo | null => {
+      const info = original();
+      const view = chart.timeScale().getVisibleLogicalRange();
+      if (!info?.priceRange || !view) return info;
+      const visible = page.candles.slice(Math.max(0, Math.floor(view.from)), Math.max(0, Math.ceil(view.to) + 1));
+      if (visible.length === 0) return info;
+      const room = roomForLine(
+        { min: info.priceRange.minValue, max: info.priceRange.maxValue },
+        { min: Math.min(...visible.map((c) => c.l)), max: Math.max(...visible.map((c) => c.h)) },
+      );
+      return room && { ...info, priceRange: { minValue: room.min, maxValue: room.max } };
+    };
     const quiet = { lastValueVisible: false, priceLineVisible: false };
 
     if (model.volume.length > 0) {
@@ -138,6 +150,7 @@ export function TechnicalChart({ page, on, onCandleClick, onHover }: {
     for (const line of model.lines) {
       const added = chart.addSeries(LineSeries, {
         ...quiet, color: color(line.color), lineWidth, crosshairMarkerVisible: false,
+        ...(line.pane === 'price' && { autoscaleInfoProvider: withCandles }),
         ...(line.pane === 'volume' && { priceFormat: { type: 'volume' } }),
         ...(line.pane === 'cci' && { priceFormat: { type: 'price', precision: 0, minMove: 1 } }),
       }, paneIds.indexOf(line.pane));
@@ -160,7 +173,7 @@ export function TechnicalChart({ page, on, onCandleClick, onHover }: {
     for (const segment of model.segments) {
       const added = chart.addSeries(LineSeries, {
         ...quiet, color: color(segment.color), lineWidth: 1, crosshairMarkerVisible: false,
-        lineStyle: segment.dashed ? LineStyle.Dashed : LineStyle.Solid,
+        lineStyle: segment.dashed ? LineStyle.Dashed : LineStyle.Solid, autoscaleInfoProvider: withCandles,
       }, 0);
       added.setData(pointsOf(segment.data));
       series.push(added);

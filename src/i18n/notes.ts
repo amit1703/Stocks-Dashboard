@@ -63,6 +63,11 @@ const RULES: Rule[] = [
   ['Nebius reports cost of revenue excluding depreciation, so its gross margin looks higher than that of companies that include it.',
     'ב-Nebius עלות ההכנסות מדווחת בלי פחת, ולכן שולי הרווח הגולמי שלה נראים גבוהים יותר מאשר בחברות שכוללות אותו.'],
   ['These are sample prices, not real ones.', 'אלה מחירים לדוגמה, לא מחירים אמיתיים.'],
+  // The Technical screen
+  [`Prices could not be updated\\. Showing those of ${DATE}\\.`, (d) => `לא ניתן היה לעדכן את המחירים. מוצגים המחירים מ-${hebrewDate(d)}.`],
+  ['Yahoo Finance did not answer, so these prices are from Twelve Data.', 'לא התקבלה תשובה מ-Yahoo Finance, ולכן המחירים כאן מגיעים מ-Twelve Data.'],
+  ['The 200-day average needs 200 days of trading; this stock has (\\d+)\\.', (n) => `לממוצע 200 יום צריך 200 ימי מסחר, ולמניה הזאת יש ${n}.`],
+  ['The 200-week average needs 200 weeks of trading; this stock has (\\d+)\\.', (n) => `לממוצע 200 שבועות צריך 200 שבועות מסחר, ולמניה הזאת יש ${n}.`],
   // News sources
   ['Could not be reached.', 'לא ניתן היה להתחבר.'],
   ['Some of it could not be loaded.', 'חלק מהחדשות לא נטענו.'],
