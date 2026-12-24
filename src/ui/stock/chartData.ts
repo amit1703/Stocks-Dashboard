@@ -46,32 +46,40 @@ function stepFor({ min, max }: Extent, below: number, above: number): number | n
   return needed === 0 ? 1 : roundStep(needed);
 }
 
-function ticks(step: number, below: number, above: number): number[] {
-  return Array.from({ length: below + above + 1 }, (_, i) => Number(((i - below) * step).toPrecision(12)));
-}
-
 /**
- * Round tick values for the left and right axis. Both always include zero, and get the same number
- * of ticks above and below it, so one zero line and one set of gridlines is true for both axes.
+ * Round tick values that include zero and cover every value, using between `min` and `max` steps.
+ * The split above and below zero is the one that wastes the least height.
  */
-export function alignedAxes(
-  leftValues: (number | null)[], rightValues: (number | null)[],
-): { left: number[]; right: number[] } {
-  const axes = [extent(leftValues), extent(rightValues)];
-  let best = { score: -1, steps: [1, 1], below: 0, above: 4 };
-  for (let total = 3; total <= 6; total++) {
+export function axisTicks(values: (number | null)[], min = 3, max = 6): number[] {
+  const range = extent(values);
+  let best = { score: -1, step: 1, below: 0, total: min };
+  for (let total = min; total <= max; total++) {
     for (let below = 0; below <= total; below++) {
-      const above = total - below;
-      const steps = axes.map((axis) => stepFor(axis, below, above));
-      if (steps.some((s) => s === null)) continue;
-      // Prefer the split that wastes the least height, counting both axes.
-      const score = axes.reduce((product, { min, max }, i) =>
-        (max === min ? product : (product * (max - min)) / (steps[i]! * total)), 1);
-      if (score > best.score + 1e-9) best = { score, steps: steps as number[], below, above };
+      const step = stepFor(range, below, total - below);
+      if (step === null) continue;
+      const score = (range.max - range.min) / (step * total);
+      if (score > best.score + 1e-9) best = { score, step, below, total };
     }
   }
-  const [left, right] = best.steps.map((step) => ticks(step, best.below, best.above));
-  return { left, right };
+  return Array.from({ length: best.total + 1 }, (_, i) => Number(((i - best.below) * best.step).toPrecision(12)));
+}
+
+const LOWER_SHARE = 0.27;
+const GAP_SHARE = 0.09;
+
+/**
+ * Puts a second scale in its own strip under the first one, in one plot and with one tooltip.
+ * The plot keeps the scale of the upper ticks; `toPlot` moves a value of the lower scale into the strip.
+ */
+export function stackScales(upper: number[], lower: number[]): { domain: [number, number]; toPlot: (value: number) => number } {
+  const [top, bottom] = [upper.at(-1)!, upper[0]];
+  const height = (top - bottom) / (1 - LOWER_SHARE - GAP_SHARE);
+  const floor = top - height;
+  const [low, high] = [lower[0], lower.at(-1)!];
+  return {
+    domain: [floor, top],
+    toPlot: (value) => floor + ((value - low) / (high - low)) * height * LOWER_SHARE,
+  };
 }
 
 /** formatValue without an empty decimal part: '$50B' instead of '$50.0B'. */

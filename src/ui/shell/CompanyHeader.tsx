@@ -11,13 +11,17 @@ export function CompanyHeader({ page }: { page: CompanyPageData }): JSX.Element 
   return (
     <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        <h1 className="flex flex-wrap items-baseline gap-x-3 text-2xl font-semibold">
+        <h1 className="flex flex-wrap items-baseline gap-x-3 font-serif text-4xl font-medium sm:text-5xl">
           {company.ticker}{' '}
-          <span className="text-lg font-normal text-muted">{company.name}</span>
+          <span className="text-2xl font-normal text-muted sm:text-3xl">{company.name}</span>
         </h1>
-        <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
-          <span className="text-xl font-semibold">{formatValue(price?.value ?? null, 'perShare', price?.currency)}</span>
-          {price && <span className="text-sm text-muted">Price as of {DATE.format(new Date(price.asOf))}</span>}
+        <div className="mt-3 flex flex-wrap items-baseline gap-x-3">
+          {price ? (
+            <>
+              <span className="text-xl font-semibold">{formatValue(price.value, 'perShare', price.currency)}</span>
+              <span className="text-sm text-muted">Price as of {DATE.format(new Date(price.asOf))}</span>
+            </>
+          ) : <span className="text-sm text-muted">Price not available</span>}
         </div>
         {latest && <p className="mt-1 text-sm text-muted">{`${latest.label} (${latest.calendarLabel})`}</p>}
       </div>

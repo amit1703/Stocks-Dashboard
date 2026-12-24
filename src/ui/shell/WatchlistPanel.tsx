@@ -38,46 +38,60 @@ export function WatchlistPanel(): JSX.Element {
   }
 
   return (
-    <section aria-labelledby="watchlist-heading" className="rounded-xl border border-panel-border bg-panel">
-      <h2 id="watchlist-heading" className="border-b border-panel-border px-4 py-3 font-semibold">Watchlist</h2>
-      {error && <p role="alert" className="px-4 py-3 text-warn">{error}</p>}
-      {!items && !error && <p className="px-4 py-6 text-muted">Loading…</p>}
-      {items?.length === 0 && (
-        <p className="px-4 py-6 text-muted">Your watchlist is empty. Search for a company to add it.</p>
-      )}
-      {items && items.length > 0 && (
-        <ul className="divide-y divide-panel-border">
-          {items.map((item) => (
-            <li key={item.ticker} className="flex items-center">
-              <Link
-                href={stockPath(item.ticker)}
-                className="flex min-w-0 flex-1 items-center gap-2 py-3 sm:gap-4 pl-4 hover:bg-accent/5"
-              >
-                <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
-                  <span className="block font-semibold sm:w-20 sm:shrink-0">{item.ticker}</span>
-                  <span className="block text-sm text-muted sm:truncate">{item.name}</span>
-                </span>
-                <span className="w-20 shrink-0 text-right sm:w-28">
-                  {formatValue(item.price, 'perShare', 'USD')}
-                  {item.priceAsOf && <span className="block text-xs text-muted">{DAY.format(new Date(item.priceAsOf))}</span>}
-                </span>
-                <span className="w-24 shrink-0 text-right sm:w-36">
-                  <span className={growthColour(item.revenueGrowthYoY)}>{formatChange(item.revenueGrowthYoY, 'pct')}</span>
-                  <span className="block text-xs text-muted">revenue YoY</span>
-                </span>
-              </Link>
-              <button
-                type="button"
-                aria-label={`Remove ${item.ticker} from watchlist`}
-                onClick={() => remove(item.ticker)}
-                className="mx-1 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-xl text-muted hover:text-neg"
-              >
-                <span aria-hidden="true">×</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+    <section aria-labelledby="watchlist-heading">
+      <h1 id="watchlist-heading" className="font-serif text-4xl font-medium sm:text-5xl">Watchlist</h1>
+      <p className="mt-2 max-w-[60ch] text-muted">
+        The companies you follow, with the growth of their latest reported results. Open one to see its numbers
+        quarter by quarter.
+      </p>
+      <div className="mt-8 border-t-2 border-rule">
+        {error && <p role="alert" className="py-4 text-warn">{error}</p>}
+        {!items && !error && <p className="py-6 text-muted">Loading…</p>}
+        {items?.length === 0 && (
+          <p className="py-6 text-lg">Your watchlist is empty. Search for a company to add it.</p>
+        )}
+        {items && items.length > 0 && (
+          <>
+            {/* Wide enough for columns, the names of the numbers move from the rows to one line above them. */}
+            <div aria-hidden="true" className="hidden border-b border-panel-border py-2 pe-12 text-sm text-muted sm:flex">
+              <span className="flex-1">Company</span>
+              <span className="w-32 text-end">Price</span>
+              <span className="w-48 text-end">Revenue growth YoY</span>
+            </div>
+            <ul className="divide-y divide-panel-border border-b border-panel-border">
+              {items.map((item) => (
+                <li key={item.ticker} className="flex items-center hover:bg-panel">
+                  <Link href={stockPath(item.ticker)} className="flex min-w-0 flex-1 flex-wrap items-start gap-y-3 sm:items-center py-5">
+                    <span className="min-w-0 flex-1 basis-full sm:basis-0">
+                      <span className="block font-serif text-2xl font-medium sm:truncate">{item.name}</span>
+                      <span className="block text-sm text-muted">{item.ticker}</span>
+                    </span>
+                    <span className="w-1/2 sm:w-32 sm:text-end">
+                      <span className="block text-sm text-muted sm:sr-only">Price</span>
+                      <span className="block text-xl font-medium">{formatValue(item.price, 'perShare', 'USD')}</span>
+                      {item.priceAsOf && <span className="block text-xs text-muted">{DAY.format(new Date(item.priceAsOf))}</span>}
+                    </span>
+                    <span className="w-1/2 sm:w-48 sm:text-end">
+                      <span className="block text-sm text-muted sm:sr-only">Revenue growth YoY</span>
+                      <span className={`block text-xl font-medium sm:text-2xl ${growthColour(item.revenueGrowthYoY)}`}>
+                        {formatChange(item.revenueGrowthYoY, 'pct')}
+                      </span>
+                    </span>
+                  </Link>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${item.ticker} from watchlist`}
+                    onClick={() => remove(item.ticker)}
+                    className="ms-2 flex size-10 shrink-0 cursor-pointer items-center justify-center text-xl text-muted hover:text-text"
+                  >
+                    <span aria-hidden="true">×</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
     </section>
   );
 }

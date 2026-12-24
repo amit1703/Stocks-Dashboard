@@ -16,37 +16,25 @@ const explanation: Explanation = {
 };
 
 describe('ExplanationBlock', () => {
-  test('hides the longer text until Learn more is pressed', async () => {
-    render(<ExplanationBlock explanation={explanation} />);
-    const button = screen.getByRole('button', { name: 'Learn more' });
-    expect(button).toHaveAttribute('aria-expanded', 'false');
+  test('keeps the longer text for the Learn more screen', async () => {
+    const onLearnMore = vi.fn();
+    render(<ExplanationBlock explanation={explanation} title="Revenue" onLearnMore={onLearnMore} />);
     expect(screen.queryByText('The definition.')).not.toBeInTheDocument();
-
-    await userEvent.click(button);
-    expect(button).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText('The definition.')).toBeVisible();
-    expect(screen.getByText('The reason.')).toBeVisible();
-    expect(screen.getByText('For this kind of company')).toBeVisible();
-    expect(screen.getByText('A note on chip makers.')).toBeVisible();
-  });
-
-  test('leaves out the company-type heading when there is no note', async () => {
-    render(<ExplanationBlock explanation={{ ...explanation, typeNote: null }} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Learn more' }));
-    expect(screen.queryByText('For this kind of company')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Learn more about Revenue' }));
+    expect(onLearnMore).toHaveBeenCalledOnce();
   });
 
   test('shows the period sentence under the heading of the view', () => {
-    const { rerender } = render(<ExplanationBlock explanation={explanation} />);
+    const { rerender } = render(<ExplanationBlock explanation={explanation} title="Revenue" onLearnMore={() => {}} />);
     expect(screen.getByText('This quarter')).toBeVisible();
-    rerender(<ExplanationBlock explanation={{ ...explanation, periodHeading: 'This year' }} />);
+    rerender(<ExplanationBlock explanation={{ ...explanation, periodHeading: 'This year' }} title="Revenue" onLearnMore={() => {}} />);
     expect(screen.getByText('This year')).toBeVisible();
-    rerender(<ExplanationBlock explanation={{ ...explanation, thisPeriod: null }} />);
+    rerender(<ExplanationBlock explanation={{ ...explanation, thisPeriod: null }} title="Revenue" onLearnMore={() => {}} />);
     expect(screen.queryByText('This quarter')).not.toBeInTheDocument();
   });
 
   test('explains a term in its text', async () => {
-    render(<ExplanationBlock explanation={explanation} />);
+    render(<ExplanationBlock explanation={explanation} title="Revenue" onLearnMore={() => {}} />);
     await userEvent.click(screen.getByRole('button', { name: 'YoY' }));
     expect(screen.getByText(yoy())).toBeVisible();
     expect(screen.getByRole('link', { name: 'Glossary' })).toHaveAttribute('href', '/glossary#yoy');

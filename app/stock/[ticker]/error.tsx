@@ -11,13 +11,13 @@ export default function StockError({ reset }: { error: Error; reset: () => void 
     reset();
   });
   return (
-    <main className="mx-auto max-w-[1280px] space-y-4 p-4">
-      <h1 className="text-2xl font-semibold">This page could not be loaded</h1>
+    <main className="mx-auto max-w-[1360px] space-y-4 px-4 py-8 sm:px-8">
+      <h1 className="font-serif text-4xl font-medium">This page could not be loaded</h1>
       <p className="text-muted">The company data is not available right now. Try again in a moment.</p>
       <button
         type="button"
         onClick={retry}
-        className="cursor-pointer rounded-lg border border-panel-border bg-panel px-4 py-2 text-sm font-medium hover:border-accent"
+        className="cursor-pointer rounded-sm border border-panel-border px-4 py-2 text-sm font-medium hover:border-accent"
       >
         Try again
       </button>

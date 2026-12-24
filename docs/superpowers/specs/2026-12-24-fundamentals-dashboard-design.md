@@ -45,7 +45,9 @@ Success is: search a ticker, see the handful of numbers that matter first, see e
 
 ## The stock page
 
-The page reads top-down: the few numbers that matter, then one card per metric. The look is dark and clean (design direction C): headline tiles on top, chart cards below in two columns on desktop and one column on a phone.
+The page reads top-down: the few numbers that matter, then one card per metric. The look is dark and clean (design direction C): headline tiles on top, chart cards below.
+
+**Changed after the first review:** the cards are grouped (growth, profitability, cash and investment, balance sheet and shares, price against results). Most charts take the full width with their latest numbers and explanation beside them, secondary ones share a row of two, and a phone shows one column. A measure on a second scale, such as capex as a percentage of revenue, has its own strip under the bars. “Learn more” opens a screen of its own with the chart, the full explanation and a table of every figure. Rules and spacing separate the parts instead of boxes, and colour is kept for telling series apart and for up or down. The sketch below shows the first version.
 
 ```text
 +--------------------------------------------------------------+

@@ -23,11 +23,14 @@ export function Term(props: { id: string; children: ReactNode }): JSX.Element {
     return () => document.removeEventListener('pointerdown', close);
   }, [open]);
 
-  // Move the popover left when the term sits near the right side of the screen.
+  // Move the popover sideways when it would leave the screen, or the dialog it is in.
   useLayoutEffect(() => {
     if (!open || !popover.current) return;
-    const overflow = popover.current.getBoundingClientRect().right - (document.documentElement.clientWidth - EDGE);
-    if (overflow > 0) popover.current.style.left = `${-overflow}px`;
+    const box = popover.current.getBoundingClientRect();
+    const bounds = popover.current.closest('dialog')?.getBoundingClientRect()
+      ?? { left: 0, right: document.documentElement.clientWidth };
+    const shift = Math.max(bounds.left + EDGE - box.left, 0) - Math.max(box.right - (bounds.right - EDGE), 0);
+    if (shift !== 0) popover.current.style.translate = `${shift}px`;
   }, [open]);
 
   const entry = glossary.find((g) => g.id === props.id);
@@ -41,7 +44,12 @@ export function Term(props: { id: string; children: ReactNode }): JSX.Element {
       onMouseLeave={() => setOpen(false)}
       onFocus={() => setOpen(true)}
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
-      onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
+      onKeyDown={(e) => { 
+        if (e.key !== 'Escape' || !open) return;
+        // Escape closes only the popover, not the dialog around it.
+        e.preventDefault();
+        setOpen(false);
+      }}
     >
       <button
         type="button"
@@ -54,10 +62,10 @@ export function Term(props: { id: string; children: ReactNode }): JSX.Element {
       </button>
       {open && (
         // The top padding keeps the pointer inside the wrapper on its way from the term to the link.
-        <span ref={popover} id={popoverId} className="absolute left-0 top-full z-20 w-64 max-w-[calc(100vw-1rem)] pt-1">
-          <span className="block rounded-lg border border-panel-border bg-bg p-3 text-left text-sm font-normal text-text shadow-lg">
+        <span ref={popover} id={popoverId} className="absolute start-0 top-full z-20 w-64 max-w-[calc(100vw-1rem)] pt-1">
+          <span className="block rounded-sm border border-panel-border bg-panel p-3 text-start text-sm font-normal text-text shadow-lg">
             <span className="block">{entry.short}</span>
-            <Link href={`/glossary#${entry.id}`} className="mt-2 inline-block text-accent">Glossary</Link>
+            <Link href={`/glossary#${entry.id}`} className="mt-2 inline-block underline">Glossary</Link>
           </span>
         </span>
       )}

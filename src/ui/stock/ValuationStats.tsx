@@ -6,12 +6,12 @@ import type { CardData, CompanyPageData } from '@/src/contract/types';
 /** Valuation exists only at the current price, so it is three numbers and not a chart. */
 export function ValuationStats({ card, price }: { card: CardData; price: CompanyPageData['price'] }): JSX.Element {
   return (
-    <div className="flex h-[240px] flex-col justify-center gap-4">
-      <dl className="grid grid-cols-3 gap-3">
+    <div className="space-y-5 py-4">
+      <dl className="grid grid-cols-3 divide-x divide-panel-border">
         {card.series.map((s) => (
-          <div key={s.metric} data-testid={`stat-${s.metric}`} className="rounded-md border border-panel-border bg-bg p-3">
+          <div key={s.metric} data-testid={`stat-${s.metric}`} className="px-4 first:ps-0 sm:px-8">
             <dt className="text-sm text-muted">{METRIC_LABELS[s.metric]}</dt>
-            <dd className="text-2xl font-semibold [font-variant-numeric:proportional-nums]">
+            <dd className="text-3xl font-semibold [font-variant-numeric:proportional-nums] sm:text-5xl">
               {formatValue(s.points.at(-1)?.value ?? null, 'ratio')}
             </dd>
           </div>

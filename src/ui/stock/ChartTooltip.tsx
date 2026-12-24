@@ -21,7 +21,7 @@ export function ChartTooltip({ active, label, card, periods, currency }: {
   const flags = new Set(card.series.flatMap((s) => s.points[index].flags ?? []));
 
   return (
-    <div className="rounded-md border border-panel-border bg-bg px-3 py-2 text-xs shadow-lg">
+    <div className="rounded-sm border border-panel-border bg-panel px-3 py-2 text-xs shadow-lg">
       <div className="mb-1.5 flex gap-2">
         <span className="font-semibold">{period.label}</span>
         <span className="text-muted">{period.calendarLabel}</span>
@@ -34,9 +34,9 @@ export function ChartTooltip({ active, label, card, periods, currency }: {
               <div className="flex items-center gap-1.5">
                 <span aria-hidden="true" className="h-0.5 w-3" style={{ background: seriesColor(i) }} />
                 <span className="text-muted">{METRIC_LABELS[s.metric]}</span>
-                <span className="ml-auto pl-3 font-semibold">{formatValue(point.value, s.unit, currency)}</span>
+                <span className="ms-auto ps-3 font-semibold">{formatValue(point.value, s.unit, currency)}</span>
               </div>
-              <div className="flex gap-3 pl-[18px]">
+              <div className="flex gap-3 ps-[18px]">
                 {period.fiscalQuarter !== null && <ChangeBadge label="QoQ" change={point.qoq} changeUnit={s.changeUnit} />}
                 <ChangeBadge label="YoY" change={point.yoy} changeUnit={s.changeUnit} />
               </div>
