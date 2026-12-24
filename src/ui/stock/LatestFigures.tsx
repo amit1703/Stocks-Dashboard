@@ -26,7 +26,7 @@ export function LatestFigures({ card, periods, currency }: {
               {METRIC_LABELS[s.metric]}, {period.label}
             </dt>
             <dd className="flex flex-wrap items-baseline gap-x-4">
-              <span className={`font-semibold [font-variant-numeric:proportional-nums] ${i === 0 ? 'text-4xl' : 'text-xl'}`}>
+              <span className={`font-semibold [font-variant-numeric:proportional-nums] ${i === 0 ? 'basis-full text-4xl' : 'text-xl'}`}>
                 {formatValue(value, s.unit, currency)}
               </span>
               <span className="flex gap-3">

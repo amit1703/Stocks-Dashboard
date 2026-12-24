@@ -20,7 +20,7 @@ export function CardGrid(
   return (
     <div className="space-y-16 lg:space-y-24">
       {groups.map((group) => (
-        <section key={group.id} id={group.id} aria-labelledby={`${group.id}-title`} className="scroll-mt-6 lg:scroll-mt-36">
+        <section key={group.id} id={group.id} aria-labelledby={`${group.id}-title`} className="scroll-mt-32 sm:scroll-mt-24 lg:scroll-mt-36">
           <h2 id={`${group.id}-title`} className="border-t-2 border-rule pt-3 font-serif text-3xl font-medium">
             {group.title}
           </h2>

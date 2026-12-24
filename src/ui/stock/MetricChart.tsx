@@ -10,7 +10,7 @@ import { seriesColor } from './seriesStyle';
 
 const TICK = { fill: 'var(--muted)', fontSize: 12 };
 const MAX_LABELS = 12;
-const DIGIT_WIDTH = 7.2;
+const DIGIT_WIDTH = 7.6;
 
 export type ChartSize = 'lead' | 'standard';
 const HEIGHTS: Record<ChartSize, string> = { lead: 'h-[320px] lg:h-[440px]', standard: 'h-[300px] lg:h-[360px]' };
@@ -44,12 +44,14 @@ export function MetricChart({ card, periods, count, currency, size = 'standard' 
       return [metric, value === null ? null : scales.toPlot(value)];
     })),
   }));
+  // A plain space would let Recharts break 'TWD 500B' into two lines.
+  const tickLabel = (value: number, axis: 'left' | 'right') =>
+    formatTick(value, METRIC_UNITS[series.find((s) => s.axis === axis)!.metric], currency).replace(' ', '\u00a0');
   const tickText = new Map([
     ...upperTicks.map((v) => [v, 'left', v] as const),
     ...lowerTicks.map((v) => [plotted('right', v), 'right', v] as const),
-  ].map(([position, axis, v]) =>
-    [position, formatTick(v, METRIC_UNITS[series.find((s) => s.axis === axis)!.metric], currency)]));
-  const axisWidth = Math.ceil(Math.max(...[...tickText.values()].map((t) => t.length)) * DIGIT_WIDTH) + 10;
+  ].map(([position, axis, v]) => [position, tickLabel(v, axis)]));
+  const axisWidth = Math.ceil(Math.max(...[...tickText.values()].map((t) => t.length)) * DIGIT_WIDTH) + 16;
   const labels = new Map(rows.map((row) => [row.period, row.label]));
   // Every second label on a long range, counted from the end so the latest period keeps its label.
   const labelled = rows.map((row) => row.period)

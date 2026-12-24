@@ -55,6 +55,7 @@ export function LearnMoreDialog({ card, page, view, range, previous, next, onSho
           <p className="mt-2 max-w-[65ch] text-lg text-muted">{what}</p>
           <div className="mt-8">
             <CardChart card={card} page={page} view={view} range={range} size="standard" />
+            {card.status === 'partial' && card.note && <p className="mt-3 text-sm text-warn">{card.note}</p>}
           </div>
           {thisPeriod !== null && (
             <div className="mt-8 border-y border-panel-border py-5 text-lg">

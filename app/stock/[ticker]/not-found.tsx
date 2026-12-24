@@ -7,8 +7,8 @@ import { tickerFromParam } from './tickerFromParam';
 export default function StockNotFound() {
   const { ticker } = useParams<{ ticker: string }>();
   return (
-    <main className="mx-auto max-w-[1280px] space-y-4 p-4">
-      <h1 className="text-2xl font-semibold">Company not found</h1>
+    <main className="mx-auto max-w-[1360px] space-y-4 px-4 py-8 sm:px-8">
+      <h1 className="font-serif text-4xl font-medium">Company not found</h1>
       <p className="break-words text-muted">
         {`We could not find "${tickerFromParam(ticker)}". Check the symbol and try again.`}
       </p>

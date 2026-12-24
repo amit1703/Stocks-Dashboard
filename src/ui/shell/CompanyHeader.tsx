@@ -16,8 +16,12 @@ export function CompanyHeader({ page }: { page: CompanyPageData }): JSX.Element 
           <span className="text-2xl font-normal text-muted sm:text-3xl">{company.name}</span>
         </h1>
         <div className="mt-3 flex flex-wrap items-baseline gap-x-3">
-          <span className="text-xl font-semibold">{formatValue(price?.value ?? null, 'perShare', price?.currency)}</span>
-          {price && <span className="text-sm text-muted">Price as of {DATE.format(new Date(price.asOf))}</span>}
+          {price ? (
+            <>
+              <span className="text-xl font-semibold">{formatValue(price.value, 'perShare', price.currency)}</span>
+              <span className="text-sm text-muted">Price as of {DATE.format(new Date(price.asOf))}</span>
+            </>
+          ) : <span className="text-sm text-muted">Price not available</span>}
         </div>
         {latest && <p className="mt-1 text-sm text-muted">{`${latest.label} (${latest.calendarLabel})`}</p>}
       </div>

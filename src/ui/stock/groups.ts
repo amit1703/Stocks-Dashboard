@@ -23,7 +23,7 @@ const CARD_GROUPS: CardGroup[] = [
     { size: 'wide', ids: ['cashDebt'] },
     { size: 'half', ids: ['shares', 'inventory'] },
   ] },
-  { id: 'valuation', title: 'Valuation', rows: [
+  { id: 'price', title: 'Price against results', rows: [
     { size: 'wide', ids: ['valuation'] },
   ] },
 ];
