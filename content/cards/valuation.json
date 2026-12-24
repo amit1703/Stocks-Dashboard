@@ -8,7 +8,7 @@
     "watchFor": "Ratios are most useful next to the company's own growth and next to similar companies. A ratio is missing when its base is zero or negative, so a company with a loss has no P/E, and a one-time gain can make P/E look unusually low."
   },
   "typeNotes": {
-    "hyperscaler": "Heavy capex can leave little or no free cash flow, which makes P/FCF very high or missing. During a building phase, P/S is often the only one of the three that can be compared over time.",
+    "hyperscaler": "Heavy capex can leave little or no free cash flow, which makes P/FCF very high or missing. During a building phase, P/S is often the only one of the three that is available.",
     "semiconductor": "Profits move in cycles, so P/E can look low when profits are at a peak and high when they are at a low point. Look at the Net income and EPS card to see where current profit stands.",
     "software": "Many software companies report small profits or losses, so P/S and P/FCF are used more often than P/E. P/FCF leaves out the cost of stock-based compensation, so read it next to that card."
   }

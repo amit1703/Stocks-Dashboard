@@ -1,6 +1,6 @@
 import { METRIC_UNITS, type MetricId } from '@/src/contract/ids';
 import type { Period, Series } from '@/src/contract/types';
-import { describeSeries } from './sentences';
+import { describePace, describeSeries } from './sentences';
 
 type Row = [value: number | null, yoy?: number | null, qoq?: number | null];
 
@@ -86,7 +86,7 @@ describe('describeSeries', () => {
   test('gives the year-ago value when a percentage from a loss would be meaningless', () => {
     const net = series('netIncome', q8, [[-3e9], [-2e9], [-2e9], [-2e9], [-1e9]]);
     expect(describeSeries(net, q8, 'quarterly', 'USD')).toBe(
-      'Net income was negative at -$1.0B in Q3 FY27. A year earlier it was -$3.0B.');
+      'Net income was negative at -$1.0B in Q3 FY27. A year earlier it was -$3.0B. Last quarter it was -$2.0B.');
   });
 
   test('compares with the previous year in the annual view', () => {
@@ -109,4 +109,45 @@ describe('describeSeries', () => {
     const y2 = years(2, 2026);
     expect(describeSeries(series('pe', y2, [[41.26]]), y2, 'annual', 'USD')).toBe('P/E is 41.3x at the current share price.');
   });
+
+  test('finds the year-ago value by its quarter when a quarter is absent', () => {
+    const gap = quarters(6, 2027, 3).filter((p) => p.key !== 'FY2027-Q1');
+    const net = series('netIncome', gap, [[-5e9], [-3e9], [-2e9], [-2e9], [-1e9]]);
+    expect(describeSeries(net, gap, 'quarterly', 'USD')).toMatch(/A year earlier it was -\$3\.0B\. Last/);
+    const noYearAgo = quarters(6, 2027, 3).filter((p) => p.key !== 'FY2026-Q3');
+    const net2 = series('netIncome', noYearAgo, [[-5e9], [-3e9], [-2e9], [-2e9], [-1e9]]);
+    expect(describeSeries(net2, noYearAgo, 'quarterly', 'USD')).toBe('Net income was negative at -$1.0B in Q3 FY27. Last quarter it was -$2.0B.');
+  });
+
+  test('claims no streak over quarters that are absent', () => {
+    const gap = quarters(9, 2027, 3).filter((p) => p.key !== 'FY2027-Q1');
+    const rev = series('revenue', gap, grown([1, 1, 1, 1, 1, 1, 1], [1e9, 1, 0.1]));
+    expect(describeSeries(rev, gap, 'quarterly', 'USD')).not.toMatch(/grown/);
+  });
+
+  test('does not count a flat quarter as growth', () => {
+    const rev = series('revenue', q8, grown([0.004, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1], [1e9, 0.004, 0.1]));
+    expect(describeSeries(rev, q8, 'quarterly', 'USD')).toMatch(/in 6 of the last 8 quarters\.$/);
+  });
+
+  test('leaves out changes that a possible stock split distorts', () => {
+    const shares = series('sharesDiluted', q8, grown([0.1, 0.1, 0.1, 0.1, 0.1, 9, 9], [1e9, 9, 0.01]));
+    shares.points[6].flags = ['possibleSplit'];
+    expect(describeSeries(shares, q8, 'quarterly', 'USD')).toBe(
+      'Diluted shares were 1.00B in Q3 FY27. A recent jump of more than 40% may be a stock split that is not adjusted for here, so the changes are left out.');
+  });
+
+  test('gives the last quarter value when only that quarter was a loss', () => {
+    const net = series('netIncome', q8, [[1e9], [1e9], [1e9], [-5e8], [2e9, 1, null]]);
+    expect(describeSeries(net, q8, 'quarterly', 'USD')).toBe(
+      'Net income was $2.0B in Q3 FY27, up 100.0% from a year ago. Last quarter it was -$500.0M.');
+  });
+});
+
+test.each([
+  [0.3, 0.2, 'Growth is speeding up.'], [0.2, 0.3, 'Growth is slowing down.'], [0.2, 0.205, 'Growth is steady.'],
+  [-0.1, -0.2, 'The decline is easing.'], [-0.2, -0.1, 'The decline is getting steeper.'], [-0.2, -0.205, 'The decline is steady.'],
+  [0.1, -0.1, 'Revenue is growing again.'], [-0.1, 0.1, 'Revenue has started to shrink.'], [0.1, null, null],
+])('pace of growth %s after %s: %s', (latest, previous, text) => {
+  expect(describePace(latest, previous)).toBe(text);
 });

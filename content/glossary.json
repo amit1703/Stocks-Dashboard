@@ -57,7 +57,7 @@
     "id": "operating-margin",
     "term": "Operating margin",
     "short": "The share of revenue left after all running costs, before interest and tax.",
-    "long": "Operating margin is operating income divided by revenue. It shows how efficiently the company runs its business. A rising operating margin means revenue is growing faster than costs."
+    "long": "Operating margin is operating income divided by revenue. It shows how efficiently the company runs its business. A rising operating margin means running costs take a smaller share of revenue."
   },
   {
     "id": "net-margin",

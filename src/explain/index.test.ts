@@ -41,6 +41,21 @@ describe('getExplanation', () => {
     expect(explain(p, 'valuation').thisPeriod).toMatch(/^P\/S is /);
   });
 
+  test('describes operating margin when gross margin is not reported', () => {
+    const p = page('NVDA');
+    const margins = p.quarterly.cards.find((c) => c.id === 'margins')!;
+    for (const point of margins.series[0].points) point.value = null;
+    expect(explain(p, 'margins').thisPeriod).toMatch(/^Operating margin was /);
+  });
+
+  test('compares the pace only with the quarter just before', () => {
+    const p = withGrowth(0.71, 1.03);
+    const revenue = p.quarterly.cards.find((c) => c.id === 'revenue')!;
+    p.quarterly.periods.splice(-2, 1);
+    revenue.series[0].points.splice(-2, 1);
+    expect(explain(p, 'revenue').thisPeriod).not.toMatch(/Growth is/);
+  });
+
   test('adds the note of the company type only where one exists', () => {
     expect(explain(page('MSFT'), 'capex').typeNote).toBeTruthy();
     const other = page('MSFT');

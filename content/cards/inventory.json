@@ -3,12 +3,12 @@
   "primaryMetric": "inventory",
   "learnMore": {
     "definition": "Inventory is the stock of finished products, parts and materials the company holds. The lines compare how fast it grows with how fast revenue grows.",
-    "calculation": "The amount comes from the balance sheet on the last day of the period. Both growth lines compare with the same quarter a year earlier.",
+    "calculation": "The amount comes from the balance sheet on the last day of the period. Both growth lines compare with the same period a year earlier.",
     "whyItMatters": "Inventory ties up cash and can lose value if products become outdated. Comparing it with revenue helps show whether the company is preparing for demand or struggling to move its products.",
     "watchFor": "Inventory that grows much faster than revenue for several quarters can mean demand is weaker than planned. It can also be a deliberate build-up before a new product, so read what the company says about it."
   },
   "typeNotes": {
     "semiconductor": "Making a chip takes months, so companies must order before they know the demand. In a downturn, old chips may be written down, which means their value is cut and gross margin falls in that quarter.",
-    "hyperscaler": "Inventory is usually a minor number for companies that rent out computing power. Servers they use themselves count as equipment and appear under capex."
+    "hyperscaler": "Servers a company uses itself count as equipment and appear under capex, not here. Inventory is usually small for a pure cloud company and larger for one that also has a retail or device business."
   }
 }
