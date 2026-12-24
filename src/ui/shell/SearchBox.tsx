@@ -116,10 +116,10 @@ export function SearchBox(): JSX.Element {
           setOpen(false);
         }}
         onKeyDown={onKeyDown}
-        className="w-full rounded-lg border border-panel-border bg-panel px-3 py-2 text-base placeholder:text-muted focus:border-accent focus:outline-none"
+        className="w-full rounded-sm border border-panel-border bg-panel px-3 py-2 text-base placeholder:text-muted focus:border-accent focus:outline-none"
       />
       {showList && (
-        <div className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-lg border border-panel-border bg-panel shadow-lg shadow-black/40">
+        <div className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-sm border border-panel-border bg-panel shadow-lg shadow-black/40">
           {results.length > 0 ? (
             <ul id={listId} role="listbox" aria-label="Companies">
               {results.map((result, index) => (

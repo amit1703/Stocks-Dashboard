@@ -31,7 +31,7 @@ export default async function StockPage({ params }: Props) {
   const page = await load(tickerFromParam((await params).ticker));
   if (!page) return <SetupNeeded />;
   return (
-    <main className="mx-auto max-w-[1280px] space-y-4 p-4">
+    <main className="mx-auto max-w-[1360px] space-y-6 px-4 py-8 sm:px-8">
       <CompanyHeader page={page} />
       <Notices notices={page.notices} />
       {/* The key resets the view and range when moving from one company to another. */}

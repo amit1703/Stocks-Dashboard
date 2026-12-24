@@ -6,8 +6,8 @@ export const metadata: Metadata = { title: 'Glossary' };
 
 export default function GlossaryPage() {
   return (
-    <main className="mx-auto max-w-[1280px] space-y-4 p-4">
-      <h1 className="text-2xl font-semibold">Glossary</h1>
+    <main className="mx-auto max-w-[1360px] space-y-6 px-4 py-8 sm:px-8">
+      <h1 className="font-serif text-4xl font-medium">Glossary</h1>
       <GlossaryList entries={glossary as GlossaryEntry[]} />
     </main>
   );

@@ -1,6 +1,6 @@
 import { loadSamplePage } from '@/fixtures';
 import type { CardId } from '@/src/contract/ids';
-import { alignedAxes, formatTick, toChartRows, visibleCount } from './chartData';
+import { axisTicks, formatTick, stackScales, toChartRows, visibleCount } from './chartData';
 
 const nvda = loadSamplePage('NVDA')!.quarterly;
 const card = (id: CardId) => nvda.cards.find((c) => c.id === id)!;
@@ -28,30 +28,38 @@ test('a missing value stays null in the row', () => {
   expect(toChartRows(revenue, nvda.periods, 4).at(-1)!.revenue).toBeNull();
 });
 
-describe('alignedAxes', () => {
-  const zeroIndex = (ticks: number[]) => ticks.indexOf(0);
-
+describe('axisTicks', () => {
   test('starts at zero when nothing is negative and covers the largest value', () => {
-    const { left } = alignedAxes([10, 73, null], []);
-    expect(left[0]).toBe(0);
-    expect(left.at(-1)).toBeGreaterThanOrEqual(73);
+    const ticks = axisTicks([10, 73, null]);
+    expect(ticks[0]).toBe(0);
+    expect(ticks.at(-1)).toBeGreaterThanOrEqual(73);
   });
 
-  test('puts zero at the same height on both axes when only one goes negative', () => {
-    const { left, right } = alignedAxes([-300, 900], [0.1, 0.5]);
-    expect(zeroIndex(left)).toBeGreaterThan(0);
-    expect(zeroIndex(right)).toBe(zeroIndex(left));
-    expect(right).toHaveLength(left.length);
-    expect(left[0]).toBeLessThanOrEqual(-300);
-    expect(left.at(-1)).toBeGreaterThanOrEqual(900);
+  test('includes zero and both ends when the values change sign', () => {
+    const ticks = axisTicks([-300, 900]);
+    expect(ticks).toContain(0);
+    expect(ticks[0]).toBeLessThanOrEqual(-300);
+    expect(ticks.at(-1)).toBeGreaterThanOrEqual(900);
   });
 
   test('handles all-negative and all-missing data', () => {
-    const { left } = alignedAxes([-5, -2], []);
-    expect(left[0]).toBeLessThanOrEqual(-5);
-    expect(left).toContain(0);
-    expect(alignedAxes([null], [null]).left).toContain(0);
+    const ticks = axisTicks([-5, -2]);
+    expect(ticks[0]).toBeLessThanOrEqual(-5);
+    expect(ticks).toContain(0);
+    expect(axisTicks([null])).toContain(0);
   });
+
+  test('keeps to the number of steps asked for', () => {
+    expect(axisTicks([0.1, 0.47], 2, 3).length).toBeLessThanOrEqual(4);
+  });
+});
+
+test('stackScales keeps the lower scale in a strip under the upper one', () => {
+  const { domain, toPlot } = stackScales([-50, 0, 50, 100], [-0.2, 0, 0.2, 0.4]);
+  expect(domain[1]).toBe(100);
+  expect(toPlot(-0.2)).toBeCloseTo(domain[0]);
+  expect(toPlot(0.4)).toBeLessThan(-50);
+  expect(toPlot(0.4)).toBeGreaterThan(toPlot(0));
 });
 
 test('formatTick drops an empty decimal part', () => {

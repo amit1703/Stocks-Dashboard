@@ -1,42 +1,34 @@
-'use client';
-
-import { useId, useState, type JSX } from 'react';
+import type { JSX } from 'react';
 import type { Explanation } from '@/src/explain';
 import { withTerms } from './withTerms';
 
-function Part(props: { heading: string; body: string }): JSX.Element {
+export function ExplanationPart(props: { heading: string; body: string }): JSX.Element {
   return (
     <div>
-      <h4 className="text-xs font-medium text-muted">{props.heading}</h4>
-      <p className="mt-0.5 leading-relaxed">{withTerms(props.body)}</p>
+      <h4 className="text-sm font-medium text-muted">{props.heading}</h4>
+      <p className="mt-1 max-w-[65ch] leading-relaxed">{withTerms(props.body)}</p>
     </div>
   );
 }
 
-export function ExplanationBlock({ explanation }: { explanation: Explanation }): JSX.Element {
-  const [open, setOpen] = useState(false);
-  const detailsId = useId();
-  const { what, thisPeriod, periodHeading = 'This quarter', learnMore, typeNote } = explanation;
-
+/** The short explanation beside a chart. The full one opens on its own screen. */
+export function ExplanationBlock({ explanation, title, onLearnMore }: {
+  explanation: Explanation; title: string; onLearnMore: () => void;
+}): JSX.Element {
+  const { what, thisPeriod, periodHeading = 'This quarter' } = explanation;
   return (
-    <div className="space-y-3 text-sm">
-      <Part heading="What it shows" body={what} />
-      {thisPeriod !== null && <Part heading={periodHeading} body={thisPeriod} />}
+    <div className="space-y-4">
+      <ExplanationPart heading="What it shows" body={what} />
+      {thisPeriod !== null && <ExplanationPart heading={periodHeading} body={thisPeriod} />}
       <button
         type="button"
-        aria-expanded={open}
-        aria-controls={open ? detailsId : undefined}
-        onClick={() => setOpen(!open)}
-        className="py-1 text-accent hover:underline"
+        aria-haspopup="dialog"
+        aria-label={`Learn more about ${title}`}
+        onClick={onLearnMore}
+        className="cursor-pointer rounded-sm border border-panel-border px-4 py-2 text-sm font-medium hover:border-text"
       >
         Learn more
       </button>
-      {open && (
-        <div id={detailsId} className="space-y-3 border-t border-panel-border pt-3">
-          {learnMore.map((l) => <Part key={l.heading} heading={l.heading} body={l.body} />)}
-          {typeNote !== null && <Part heading="For this kind of company" body={typeNote} />}
-        </div>
-      )}
     </div>
   );
 }

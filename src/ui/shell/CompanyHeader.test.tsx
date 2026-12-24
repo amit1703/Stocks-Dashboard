@@ -18,7 +18,7 @@ test('shows the company, its price with the date, and the latest quarter', async
 
 test('a missing price shows as missing', async () => {
   render(<CompanyHeader page={{ ...loadSamplePage('NVDA')!, price: null }} />);
-  expect(screen.getByText('—')).toBeInTheDocument();
+  expect(screen.getByText('Price not available')).toBeInTheDocument();
   expect(screen.queryByText(/Price as of/)).not.toBeInTheDocument();
   await screen.findByRole('button', { name: 'Add to watchlist' });
 });

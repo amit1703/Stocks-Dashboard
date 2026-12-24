@@ -11,7 +11,7 @@ export function Notices({ notices }: { notices: Notice[] }): JSX.Element | null 
   return (
     <ul className="space-y-2">
       {notices.map((notice) => (
-        <li key={notice.text} className={`rounded-lg border px-4 py-3 text-sm ${STYLES[notice.level]}`}>
+        <li key={notice.text} className={`rounded-sm border px-4 py-3 text-sm ${STYLES[notice.level]}`}>
           {notice.text}
         </li>
       ))}
