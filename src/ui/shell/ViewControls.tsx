@@ -1,12 +1,13 @@
 'use client';
 
 import type { JSX } from 'react';
+import { useMessages } from '@/src/i18n/LanguageProvider';
 
 export type View = 'quarterly' | 'annual';
 export type Range = 20 | 12 | 4;
 
-const VIEWS: Option<View>[] = [{ value: 'quarterly', label: 'Quarterly' }, { value: 'annual', label: 'Annual' }];
-const RANGES: Option<Range>[] = [{ value: 20, label: '5Y' }, { value: 12, label: '3Y' }, { value: 4, label: '1Y' }];
+const VIEWS: View[] = ['quarterly', 'annual'];
+const RANGES: Range[] = [20, 12, 4];
 
 interface Option<T> { value: T; label: string; disabled?: boolean; }
 
@@ -38,11 +39,13 @@ export function ViewControls({ view, range, quarterlyAvailable, onViewChange, on
   onViewChange: (view: View) => void;
   onRangeChange: (range: Range) => void;
 }): JSX.Element {
-  const views = VIEWS.map((option) => ({ ...option, disabled: option.value === 'quarterly' && !quarterlyAvailable }));
+  const t = useMessages();
+  const views = VIEWS.map((value) => ({ value, label: t.views[value], disabled: value === 'quarterly' && !quarterlyAvailable }));
+  const ranges = RANGES.map((value) => ({ value, label: t.ranges[value] }));
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Segmented label="Period" options={views} value={view} onChange={onViewChange} />
-      <Segmented label="Range" options={RANGES} value={range} onChange={onRangeChange} />
+      <Segmented label={t.period} options={views} value={view} onChange={onViewChange} />
+      <Segmented label={t.range} options={ranges} value={range} onChange={onRangeChange} />
     </div>
   );
 }

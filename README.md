@@ -38,6 +38,19 @@ The home page shows news beside the watchlist: filings and articles about the co
 
 The sources are in `src/news/sources.ts`, the words that decide what counts as macro, policy or AI are in `src/news/topics.ts`, and the order of the stories is decided in `src/news/rank.ts`.
 
+## Hebrew and English
+
+The button at the top of every page switches between them, and the choice is remembered in the browser. English is the default. Hebrew pages read right to left; only time in the charts still runs left to right. News headlines stay in the language they were published in.
+
+| To change | Edit |
+| --- | --- |
+| Explanations and the glossary | `content/` for English, `content/he/` for Hebrew |
+| Text of the interface | `src/i18n/messages.ts` |
+| Names of metrics and cards | `src/i18n/labels.ts` for Hebrew, `src/contract/ids.ts` for English |
+| Sentences about the latest figures | `src/explain/phrases.ts` |
+
+The server writes its notes in English, and `src/i18n/notes.ts` holds the Hebrew for each. A new note without one is shown in English.
+
 ## Development
 
 | Command | What it does |

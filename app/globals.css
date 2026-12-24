@@ -41,6 +41,8 @@ body {
   color: var(--text);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
+  /* On a Hebrew page some fonts switch to small old-style digits. Keep the digits of the charts. */
+  font-feature-settings: 'locl' 0;
 }
 
 /* The page behind an open dialog stays where it is. */

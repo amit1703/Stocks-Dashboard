@@ -2,12 +2,15 @@
 
 import Link from 'next/link';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type JSX, type ReactNode } from 'react';
-import glossary from '@/content/glossary.json';
+import { getGlossary } from '@/src/explain/terms';
+import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 
 const EDGE = 8; // smallest gap in pixels between the popover and the side of the screen
 
 /** A glossary term: dotted underline, with its short definition on hover, focus or tap. */
 export function Term(props: { id: string; children: ReactNode }): JSX.Element {
+  const lang = useLang();
+  const t = useMessages();
   const [open, setOpen] = useState(false);
   const wrapper = useRef<HTMLSpanElement>(null);
   const popover = useRef<HTMLSpanElement>(null);
@@ -33,7 +36,7 @@ export function Term(props: { id: string; children: ReactNode }): JSX.Element {
     if (shift !== 0) popover.current.style.translate = `${shift}px`;
   }, [open]);
 
-  const entry = glossary.find((g) => g.id === props.id);
+  const entry = getGlossary(lang).find((g) => g.id === props.id);
   if (!entry) return <span>{props.children}</span>;
 
   return (
@@ -44,7 +47,7 @@ export function Term(props: { id: string; children: ReactNode }): JSX.Element {
       onMouseLeave={() => setOpen(false)}
       onFocus={() => setOpen(true)}
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
-      onKeyDown={(e) => { 
+      onKeyDown={(e) => {
         if (e.key !== 'Escape' || !open) return;
         // Escape closes only the popover, not the dialog around it.
         e.preventDefault();
@@ -65,7 +68,7 @@ export function Term(props: { id: string; children: ReactNode }): JSX.Element {
         <span ref={popover} id={popoverId} className="absolute start-0 top-full z-20 w-64 max-w-[calc(100vw-1rem)] pt-1">
           <span className="block rounded-sm border border-panel-border bg-panel p-3 text-start text-sm font-normal text-text shadow-lg">
             <span className="block">{entry.short}</span>
-            <Link href={`/glossary#${entry.id}`} className="mt-2 inline-block underline">Glossary</Link>
+            <Link href={`/glossary#${entry.id}`} className="mt-2 inline-block underline">{t.glossary}</Link>
           </span>
         </span>
       )}

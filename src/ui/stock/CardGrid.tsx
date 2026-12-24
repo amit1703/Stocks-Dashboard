@@ -2,6 +2,7 @@
 
 import type { JSX } from 'react';
 import type { CompanyPageData } from '@/src/contract/types';
+import { useMessages } from '@/src/i18n/LanguageProvider';
 import { ChartCard } from './ChartCard';
 import { layOutCards } from './groups';
 import { LearnMoreDialog } from './LearnMoreDialog';
@@ -11,6 +12,7 @@ import { useLearnMore } from './useLearnMore';
 export function CardGrid(
   { page, view, range }: { page: CompanyPageData; view: 'quarterly' | 'annual'; range: 20 | 12 | 4 },
 ): JSX.Element {
+  const t = useMessages();
   const { cards } = page[view];
   const groups = layOutCards(cards);
   const inOrder = groups.flatMap((g) => g.rows.flat()).map(({ card }) => card);
@@ -22,7 +24,7 @@ export function CardGrid(
       {groups.map((group) => (
         <section key={group.id} id={group.id} aria-labelledby={`${group.id}-title`} className="scroll-mt-32 sm:scroll-mt-24 lg:scroll-mt-36">
           <h2 id={`${group.id}-title`} className="border-t-2 border-rule pt-3 font-serif text-3xl font-medium">
-            {group.title}
+            {t.groups[group.id]}
           </h2>
           <div className="mt-6 space-y-10 lg:space-y-14">
             {group.rows.map((row) => (

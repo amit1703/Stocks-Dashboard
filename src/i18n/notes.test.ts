@@ -1,0 +1,65 @@
+import { loadSamplePage, SAMPLE_TICKERS } from '@/fixtures';
+import overrides from '@/data/overrides.json';
+import { stripIsolates } from './bidi';
+import { translateNote } from './notes';
+
+const he = (text: string) => stripIsolates(translateNote(text, 'he'));
+
+test('English notes stay as they are', () => {
+  expect(translateNote('Missing: Q1 FY25.', 'en')).toBe('Missing: Q1 FY25.');
+});
+
+test.each([
+  ['Complete data is available from Q3 FY25 to Q3 FY26 only.', 'נתונים מלאים קיימים רק מ-Q3 FY25 עד Q3 FY26.'],
+  ['Complete data is available for FY25 only.', 'נתונים מלאים קיימים רק עבור FY25.'],
+  ['Not reported: Total debt. Missing: Q4 FY24, Q4 FY25.', 'לא דווח: סך החוב. חסר: Q4 FY24, Q4 FY25.'],
+  ['The latest figures available for this company are for the period that ended on Dec 31, 2024. It may have published newer reports.',
+    'הנתונים האחרונים שיש לחברה הזאת הם לתקופה שהסתיימה ב-31 בדצמבר 2024. ייתכן שהיא פרסמה מאז דוחות חדשים יותר.'],
+])('%s', (text, expected) => {
+  expect(he(text)).toBe(expected);
+});
+
+// Every sentence the server can put on a page. Add a new one here and to notes.ts.
+const SERVER_TEXTS = [
+  ...SAMPLE_TICKERS.flatMap((ticker) => {
+    const page = loadSamplePage(ticker)!;
+    return [...page.notices.map((n) => n.text), ...[...page.quarterly.cards, ...page.annual.cards].flatMap((c) => [c.note ?? '', c.sourceLabel])];
+  }),
+  ...Object.values(overrides).flatMap((o) => ('historyNote' in o ? [o.historyNote, ...o.notes] : [])),
+  'Some figures are missing in every period.',
+  'Data runs from Q4 FY24 to Q3 FY27, with 10 of 20 periods incomplete.',
+  'There is not enough history to show this yet.',
+  'Not enough history yet: Revenue growth YoY, Inventory growth YoY.',
+  'Valuation needs four quarters of results.',
+  'Valuation is shown only for common shares.',
+  'Valuation is hidden for companies that do not report in US dollars.',
+  'Add a Finnhub API key to see valuation.',
+  'The share price is not available right now.',
+  'No quarterly figures are available for this company.',
+  'No annual figures are available for this company.',
+  'The SEC has no financial statements for this symbol. It may be a fund, or a company that listed recently.',
+  'Quarterly data is hidden because it is in another currency than the annual reports.',
+  'Quarterly data is not available for this company because it reports to the SEC only once a year. Add ALPHAVANTAGE_API_KEY to .env.local to see quarters.',
+  'Alpha Vantage could not provide quarters right now: its daily limit may be used up. Try again tomorrow.',
+  'Alpha Vantage has no quarters for it either.',
+  'Alpha Vantage does not provide EPS.',
+  'Could not be reached.',
+  'Some of it could not be loaded.',
+  'Add SEC_CONTACT to .env.local to see filings.',
+  'Some companies in the watchlist are not in the SEC list.',
+  'Quarterly EPS is empty because Alpha Vantage, the source of these quarters, does not include it in its statements. The annual view has EPS from the SEC. Quarterly share counts are shares outstanding, not diluted shares.',
+  'Quarterly figures were last updated on Dec 1, 2026.',
+  'The share price could not be updated. It is from Dec 23, 2026.',
+  'The SEC could not be reached. These figures were last updated on Dec 23, 2026.',
+];
+
+test.each([...new Set(SERVER_TEXTS.filter(Boolean))])('is fully Hebrew: %s', (text) => {
+  // What may stay in Latin letters: period labels, names, forms and settings.
+  const rest = he(text).replace(/Q\d|FY\d\d|SEC_CONTACT|SEC|\d\d-[A-Z]|6-K|Alpha Vantage|Finnhub|API|ALPHAVANTAGE_API_KEY|\.env\.local|Nebius|Yandex|EPS|YoY|QoQ/g, '');
+  expect(rest).not.toMatch(/[A-Za-z]/);
+  expect(rest === '' || /[א-ת]/.test(rest) || text === 'Alpha Vantage').toBe(true);
+});
+
+test('a note that has no translation stays readable in English', () => {
+  expect(he('Something new happened.')).toBe('Something new happened.');
+});

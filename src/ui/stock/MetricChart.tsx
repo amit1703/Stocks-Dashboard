@@ -1,11 +1,15 @@
+'use client';
+
 import type { JSX } from 'react';
 import {
   Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
-import { CARD_DEFS, METRIC_LABELS, METRIC_UNITS } from '@/src/contract/ids';
+import { CARD_DEFS, METRIC_UNITS } from '@/src/contract/ids';
 import type { CardData, Period } from '@/src/contract/types';
+import { metricLabel } from '@/src/i18n/labels';
+import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { axisTicks, formatTick, stackScales, toChartRows } from './chartData';
-import { ChartTooltip, FLAG_TEXT } from './ChartTooltip';
+import { ChartTooltip } from './ChartTooltip';
 import { seriesColor } from './seriesStyle';
 
 const TICK = { fill: 'var(--muted)', fontSize: 12 };
@@ -19,6 +23,8 @@ const HEIGHTS: Record<ChartSize, string> = { lead: 'h-[320px] lg:h-[440px]', sta
 export function MetricChart({ card, periods, count, currency, size = 'standard' }: {
   card: CardData; periods: Period[]; count: number; currency: string; size?: ChartSize;
 }): JSX.Element {
+  const lang = useLang();
+  const t = useMessages();
   const values = toChartRows(card, periods, count);
   const series = CARD_DEFS[card.id].series
     .map((s, i) => ({ ...s, color: seriesColor(i) }))
@@ -28,7 +34,7 @@ export function MetricChart({ card, periods, count, currency, size = 'standard' 
     .flatMap((s) => values.map((row) => row[s.metric] as number | null));
 
   if ([...valuesOn('left'), ...valuesOn('right')].every((v) => v === null)) {
-    return <div className={`flex items-center justify-center text-sm text-muted ${HEIGHTS[size]}`}>No data in this range.</div>;
+    return <div className={`flex items-center justify-center text-sm text-muted ${HEIGHTS[size]}`}>{t.noDataInRange}</div>;
   }
 
   const hasBars = series.some((s) => s.kind === 'bar');
@@ -131,7 +137,7 @@ export function MetricChart({ card, periods, count, currency, size = 'standard' 
                 className={s.kind === 'bar' ? 'size-2.5 rounded-[2px]' : 'h-0.5 w-3.5'}
                 style={{ background: s.color }}
               />
-              {METRIC_LABELS[s.metric]}
+              {metricLabel(s.metric, lang)}
             </li>
           ))}
         </ul>
@@ -139,7 +145,7 @@ export function MetricChart({ card, periods, count, currency, size = 'standard' 
       {possibleSplits.length > 0 && (
         <p className="mt-1 flex items-center gap-1.5 text-xs text-warn">
           <span aria-hidden="true" className="size-2 rounded-full bg-warn" />
-          {FLAG_TEXT.possibleSplit}
+          {t.flags.possibleSplit}
         </p>
       )}
     </div>
