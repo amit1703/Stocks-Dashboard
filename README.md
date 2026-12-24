@@ -30,7 +30,13 @@ After a change to `.env.local`, stop it and start it again.
 | --- | --- |
 | `SEC_CONTACT` | A name and email address, sent to the SEC with every request as it requires. The only setting that is needed |
 | `ALPHAVANTAGE_API_KEY` | Quarterly figures of foreign companies. Nebius works without it |
-| `FINNHUB_API_KEY` | Current share price, used by the valuation card |
+| `FINNHUB_API_KEY` | Current share price, used by the valuation card, and more news about the companies in the watchlist |
+
+## News
+
+The home page shows news beside the watchlist: filings and articles about the companies in it, and news about the economy, politics and AI. It updates when you open the page, at most once every 30 minutes, and when you press Refresh. It needs no key.
+
+The sources are in `src/news/sources.ts`, the words that decide what counts as macro, policy or AI are in `src/news/topics.ts`, and the order of the stories is decided in `src/news/rank.ts`.
 
 ## Development
 

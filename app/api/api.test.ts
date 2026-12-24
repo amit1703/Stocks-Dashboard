@@ -3,6 +3,7 @@ import { UpstreamUnavailableError } from '@/src/server/live';
 import { searchCompanies } from '@/src/server/search';
 import { companyPageDataSchema } from '@/src/contract/schema';
 import { GET as getCompany } from './company/[ticker]/route';
+import { GET as getNews, POST as postNews } from './news/route';
 import { GET as search } from './search/route';
 import { DELETE as remove, GET as list, POST as add } from './watchlist/route';
 
@@ -57,4 +58,11 @@ test('an unreachable SEC is a 503 that says why', async () => {
   const found = await search(new Request(url('/api/search?q=nv')));
   expect(found.status).toBe(503);
   expect(await found.json()).toEqual({ error: 'sec_contact_missing' });
+});
+
+test('GET and POST /api/news return the feed', async () => {
+  const stored = await (await getNews()).json();
+  expect(stored.stories.length).toBeGreaterThan(0);
+  const updated = await postNews(new Request(url('/api/news'), { method: 'POST' }));
+  expect((await updated.json()).stories).toEqual(stored.stories);
 });

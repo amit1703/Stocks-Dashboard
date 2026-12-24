@@ -1,0 +1,90 @@
+// @vitest-environment node
+import { parseFilings } from './filings';
+import { rankStories } from './rank';
+import { parseRss } from './rss';
+import { idOf } from './sources';
+import { namesCompany, topicsOf } from './topics';
+import type { StoredNewsItem } from './types';
+
+const rss = (items: string) => `\uFEFF<?xml version="1.0"?><rss version="2.0"><channel><title>t</title>${items}</channel></rss>`;
+
+test('reads feeds with CDATA, entities and markup, and leaves out unusable items', () => {
+  const entries = parseRss(rss(`
+    <item><title><![CDATA[Rates &amp; chips]]></title><link><![CDATA[https://a.com/1]]></link>
+      <description>&lt;p&gt;I&#x2019;m &lt;b&gt;here&lt;/b&gt;&lt;/p&gt;</description><pubDate>Thu, 24 Dec 2026 18:37:27 +0000</pubDate></item>
+    <item><title>No date</title><link>https://a.com/2</link></item>
+    <item><title>Bad link</title><link>javascript:alert(1)</link><pubDate>Thu, 24 Dec 2026 18:37:27 +0000</pubDate></item>`));
+  expect(entries).toEqual([{ title: 'Rates & chips', link: 'https://a.com/1', description: 'I’m here', publishedAt: '2026-12-24T18:37:27.000Z' }]);
+});
+
+test('a feed with one item or none is read, and a web page is an error', () => {
+  expect(parseRss(rss('<item><title>One</title><link>https://a.com/1</link><pubDate>Thu, 24 Dec 2026 10:00:00 GMT</pubDate></item>'))).toHaveLength(1);
+  expect(parseRss(rss(''))).toEqual([]);
+  expect(() => parseRss('<html><body>Access Denied</body></html>')).toThrow('not an RSS feed');
+});
+
+test('finds topics without mistaking ordinary words for them', () => {
+  expect(topicsOf('Trump weighs new tariffs on China')).toEqual(['macro', 'policy']);
+  expect(topicsOf('The Fed holds interest rates')).toEqual(['macro']);
+  expect(topicsOf('OpenAI signs a data center deal')).toEqual(['ai']);
+  expect(topicsOf('He was fed up and said again: award the prize')).toEqual([]);
+});
+
+test('recognises a company by its ticker or its name', () => {
+  expect(namesCompany('Nvidia rises', 'NVDA', 'NVIDIA CORP')).toBe(true);
+  expect(namesCompany('Buy NBIS now', 'NBIS', 'Nebius Group N.V.')).toBe(true);
+  expect(namesCompany('Amazon opens a site', 'AMZN', 'AMAZON COM INC')).toBe(true);
+  expect(namesCompany("Apple's new plan", 'NVDA', 'NVIDIA CORP')).toBe(false);
+  expect(namesCompany('A plan for AI', 'AI', 'C3.ai, Inc.')).toBe(false);
+  expect(namesCompany('Advanced ideas', 'AMD', 'ADVANCED MICRO DEVICES INC')).toBe(false);
+});
+
+test('filings get a readable title and link, and insider trades are left out', () => {
+  const recent = {
+    accessionNumber: ['0001-26-1', '0001-26-2', '0001-26-3', '0001-26-4'],
+    acceptanceDateTime: ['2026-12-20T21:39:34.000Z', '2026-12-19T21:00:00.000Z', '2026-12-18T10:00:00.000Z', '2026-10-01T10:00:00.000Z'],
+    form: ['8-K', '4', '10-Q/A', '10-K'], items: ['5.02,9.01', '', '', ''], primaryDocument: ['a.htm', 'b.xml', 'c.htm', 'd.htm'],
+  };
+  const items = parseFilings({ filings: { recent } }, { ticker: 'NVDA', cik: '0001045810', name: 'NVIDIA CORP' }, new Date('2026-12-10'));
+  expect(items.map((item) => item.title)).toEqual([
+    'NVIDIA CORP: Executive or board change (8-K)', 'NVIDIA CORP: Quarterly report (10-Q, amended)']);
+  expect(items[0].url).toBe('https://www.sec.gov/Archives/edgar/data/1045810/0001261/a.htm');
+});
+
+test('one article in two feeds has one id', () => {
+  expect(idOf('https://www.fool.com/a/b/?source=x')).toBe(idOf('https://fool.com/a/b'));
+});
+
+const item = (over: Partial<StoredNewsItem>): StoredNewsItem => ({
+  id: over.title ?? 'x', source: 'yahoo', kind: 'article', publisher: 'a.com', title: 'x', summary: '', url: 'https://a.com', topics: [],
+  general: false, tickers: [{ ticker: 'NVDA', named: true }], publishedAt: '2026-12-24T12:00:00.000Z', firstSeenAt: '2026-12-24T13:00:00.000Z', ...over });
+const now = new Date('2026-12-24T14:00:00Z');
+
+test('joins articles about one story and keeps different stories apart', () => {
+  const stories = rankStories([
+    item({ title: 'Nvidia board removes chief executive Jensen Huang' }),
+    item({ title: "Nvidia's board removes chief executive Huang", publisher: 'b.com' }),
+    item({ title: 'Nvidia opens a chip plant in Texas' }),
+  ], ['NVDA'], null, now);
+  expect(stories.map((s) => s.others.length)).toEqual([1, 0]);
+});
+
+test('filings come before articles, and stock-picking columns come last', () => {
+  const stories = rankStories([
+    item({ title: 'Better AI stock: Nvidia vs. AMD' }), item({ title: 'Nvidia signs a supply deal' }),
+    item({ title: 'NVIDIA CORP: Quarterly results (8-K)', kind: 'filing' }),
+    item({ title: 'Apple changes how to pay for a phone', tickers: [{ ticker: 'NVDA', named: false }] }),
+  ], ['NVDA'], null, now);
+  expect(stories[0].kind).toBe('filing');
+  expect(stories[1].title).toBe('Nvidia signs a supply deal');
+});
+
+test('new means seen since the previous visit, except older news of a company starred since', () => {
+  const since = '2026-12-24T12:30:00.000Z';
+  const [a, b, c] = ['arrived late', 'already seen', 'old, just starred'].map((title) => title);
+  const stories = rankStories([
+    item({ title: a }), item({ title: b, firstSeenAt: '2026-12-24T12:10:00.000Z' }), item({ title: c, publishedAt: '2026-12-20T12:00:00.000Z' }),
+  ], ['NVDA'], since, now);
+  expect(stories.filter((s) => s.isNew).map((s) => s.title)).toEqual([a]);
+  expect(rankStories([item({})], ['NVDA'], null, now)[0].isNew).toBe(false);
+});

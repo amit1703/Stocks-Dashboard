@@ -13,6 +13,16 @@ const SCHEMA = `
   CREATE INDEX IF NOT EXISTS calls_source_at ON calls (source, at);
   CREATE TABLE IF NOT EXISTS tickers (ticker TEXT PRIMARY KEY, cik TEXT NOT NULL, name TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS watchlist (id INTEGER PRIMARY KEY AUTOINCREMENT, ticker TEXT NOT NULL UNIQUE);
+  CREATE TABLE IF NOT EXISTS news (
+    id TEXT PRIMARY KEY, source TEXT NOT NULL, kind TEXT NOT NULL, publisher TEXT NOT NULL,
+    title TEXT NOT NULL, summary TEXT NOT NULL, url TEXT NOT NULL, topics TEXT NOT NULL, form TEXT,
+    general INTEGER NOT NULL, published_at TEXT NOT NULL, first_seen_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS news_published ON news (published_at);
+  CREATE TABLE IF NOT EXISTS news_tickers (
+    news_id TEXT NOT NULL, ticker TEXT NOT NULL, named INTEGER NOT NULL, PRIMARY KEY (news_id, ticker)
+  );
+  CREATE TABLE IF NOT EXISTS news_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
 
 export function openDb(path = 'data/app.db'): Database {
