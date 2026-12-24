@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { countCallsToday, getCached, getCachedAnyAge, putCached } from './cache';
+import { countCallsToday, getCached, getCachedAnyAge, putCached, recordCall } from './cache';
 import { openDb } from './db';
 
 const HOUR = 3_600_000;
@@ -35,4 +35,12 @@ test('the call count starts again at 00:00 UTC', () => {
   putCached(db, 'alphavantage', 'a', 1, new Date('2026-12-23T23:59:59Z'));
   putCached(db, 'alphavantage', 'b', 1, new Date('2026-12-24T00:00:00Z'));
   expect(countCallsToday(db, 'alphavantage', new Date('2026-12-24T12:00:00Z'))).toBe(1);
+});
+
+test('a call that stores nothing can be counted too', () => {
+  const db = openDb(':memory:');
+  const now = new Date('2026-12-24T10:00:00Z');
+  recordCall(db, 'alphavantage', now);
+  recordCall(db, 'alphavantage', now);
+  expect(countCallsToday(db, 'alphavantage', now)).toBe(2);
 });

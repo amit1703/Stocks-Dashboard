@@ -17,16 +17,25 @@ async function defaultFetchJson(url: string): Promise<unknown> {
   return response.json();
 }
 
+// The free plan allows about one request per second.
+const PAUSE_MS = 1200;
+const defaultWait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 export function createAlphaVantageSource(
   apiKey: string | undefined,
   fetchJson: (url: string) => Promise<unknown> = defaultFetchJson,
+  wait: (ms: number) => Promise<void> = defaultWait,
 ): StatementSource {
   async function fetchStatement(name: string, ticker: string): Promise<unknown> {
     const json = await fetchJson(
       `https://www.alphavantage.co/query?function=${name}&symbol=${encodeURIComponent(ticker)}&apikey=${apiKey}`);
     if (json && typeof json === 'object') {
-      const message = (json as Record<string, unknown>).Information ?? (json as Record<string, unknown>).Note;
-      if (message) throw new QuotaExceededError(String(message));
+      const reply = json as Record<string, unknown>;
+      // These messages can quote the key.
+      const text = (message: unknown) => String(message).replaceAll(apiKey!, '<key>');
+      const quota = reply.Information ?? reply.Note;
+      if (quota) throw new QuotaExceededError(text(quota));
+      if (reply['Error Message']) throw new Error(`Alpha Vantage: ${text(reply['Error Message'])}`);
     }
     return json;
   }
@@ -37,7 +46,9 @@ export function createAlphaVantageSource(
       if (!apiKey) return [];
       // One at a time, so that a used-up quota stops the remaining calls.
       const income = await fetchStatement('INCOME_STATEMENT', ticker);
+      await wait(PAUSE_MS);
       const balance = await fetchStatement('BALANCE_SHEET', ticker);
+      await wait(PAUSE_MS);
       const cashFlow = await fetchStatement('CASH_FLOW', ticker);
       return parseAlphaVantage(income, balance, cashFlow);
     },

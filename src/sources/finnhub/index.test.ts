@@ -9,7 +9,7 @@ test('returns the current price with its time', async () => {
 });
 
 test('a zero price means the symbol is unknown', async () => {
-  expect(await createFinnhubPriceSource('KEY', async () => ({ c: 0, t: 0 })).fetchQuote('ZZZZ')).toBeNull();
+  expect(await createFinnhubPriceSource('KEY', async () => ({ c: 0 })).fetchQuote('ZZZZ')).toBeNull();
 });
 
 test('without a key nothing is requested', async () => {

@@ -18,11 +18,17 @@ export function putCached(db: Database, source: string, key: string, body: unkno
   db.transaction(() => {
     db.prepare('INSERT OR REPLACE INTO cache (source, key, body, fetched_at) VALUES (?, ?, ?, ?)')
       .run(source, key, JSON.stringify(body), at);
-    db.prepare('INSERT INTO calls (source, at) VALUES (?, ?)').run(source, at);
+    recordCall(db, source, now);
   })();
 }
 
-// Counts puts since 00:00 UTC, which is how the daily quota of a source is tracked.
+// putCached counts as one call. Use this for a call that failed, or for the extra calls behind one entry
+// (Alpha Vantage needs three requests per company).
+export function recordCall(db: Database, source: string, now = new Date()): void {
+  db.prepare('INSERT INTO calls (source, at) VALUES (?, ?)').run(source, now.toISOString());
+}
+
+// Counts calls since 00:00 UTC, which is how the daily quota of a source is tracked.
 export function countCallsToday(db: Database, source: string, now = new Date()): number {
   const midnight = `${now.toISOString().slice(0, 10)}T00:00:00.000Z`;
   const row = db.prepare('SELECT COUNT(*) AS n FROM calls WHERE source = ? AND at >= ?').get(source, midnight);
