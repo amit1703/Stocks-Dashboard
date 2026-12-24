@@ -23,10 +23,18 @@ const HEIGHTS: Record<ChartSize, string> = {
   page: 'h-[340px] lg:h-[500px]', standard: 'h-[300px] lg:h-[400px]', small: 'h-[200px] lg:h-[240px]',
 };
 
-/** Where a line needs a dot: its last point, and any point with no neighbour to draw a line to. */
+const FEW = 12;
+
+/**
+ * Where a line needs a dot: its last point, and any point with no neighbour to draw a line to.
+ * A line with a gap in it, or with few points, gets a dot on every figure, so that it is clear which were reported.
+ */
 function dotted(values: (number | null)[]): Set<number> {
   const known = (i: number) => values[i] !== null && values[i] !== undefined;
   const last = values.findLastIndex((v) => v !== null);
+  const first = values.findIndex((v) => v !== null);
+  const hasGap = values.some((_, i) => i > first && i < last && !known(i));
+  if (hasGap || values.length <= FEW) return new Set(values.flatMap((_, i) => (known(i) ? [i] : [])));
   return new Set(values.flatMap((_, i) => (known(i) && (i === last || (!known(i - 1) && !known(i + 1))) ? [i] : [])));
 }
 
@@ -148,7 +156,7 @@ export function MetricChart({ card, periods, count, currency, size = 'standard' 
                 <Line
                   key={s.metric} dataKey={s.metric} type="monotone" stroke={s.color} strokeWidth={2.5} strokeLinecap="round"
                   dot={({ cx, cy, index }: { cx?: number; cy?: number; index?: number }) => (dots.has(index!)
-                    ? <circle key={index} cx={cx} cy={cy} r={4.5} fill={s.color} stroke="var(--bg)" strokeWidth={2} />
+                    ? <circle key={index} cx={cx} cy={cy} r={index === Math.max(...dots) ? 4.5 : 3.5} fill={s.color} stroke="var(--bg)" strokeWidth={2} />
                     : <g key={index} />)}
                   activeDot={{ r: 5, stroke: 'var(--bg)', strokeWidth: 2 }}
                   connectNulls={false} isAnimationActive={false}

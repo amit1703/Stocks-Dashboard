@@ -79,6 +79,13 @@ test('a missing value draws no bar, and a range without values says so', () => {
   expect(screen.getByTestId('card-revenue')).toHaveTextContent('No data in this range.');
 });
 
+test('a line with a gap has a point on every figure, and its note names the measure', () => {
+  show(sample('NBIS'));
+  const card = screen.getByTestId('card-earnings');
+  expect(card.querySelectorAll('.recharts-line-dots circle')).toHaveLength(7);
+  expect(card).toHaveTextContent('No figure was published for Diluted EPS in Q4 FY24, Q4 FY25.');
+});
+
 test('a possible unadjusted split is marked on the chart and named under it', () => {
   const page = sample('NVDA');
   const shares = page.quarterly.cards.find((c) => c.id === 'shares')!;

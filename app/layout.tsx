@@ -21,7 +21,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <body>
         <LanguageProvider lang={lang}>
           <div className="sticky top-0 z-40 bg-bg/90 backdrop-blur">
-            <nav className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4 sm:px-8">
+            <nav className="mx-auto flex max-w-[1760px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4 sm:px-8 xl:px-12">
               <Link href="/" className="text-lg font-semibold">{t.appName}</Link>
               {/* On a phone the search box takes its own row under the links. */}
               <div className="order-last w-full sm:order-none sm:w-auto sm:max-w-md sm:flex-1">

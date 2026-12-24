@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function GlossaryPage() {
   const lang = await getLang();
   return (
-    <main className="mx-auto max-w-[1240px] space-y-6 px-5 py-8 sm:px-8">
+    <main className="mx-auto max-w-[1760px] space-y-6 px-5 py-8 sm:px-8 xl:px-12">
       <h1 className="text-4xl font-semibold tracking-tight">{MESSAGES[lang].glossary}</h1>
       <GlossaryList entries={getGlossary(lang)} />
     </main>

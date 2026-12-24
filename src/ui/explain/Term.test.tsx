@@ -71,6 +71,12 @@ test('a part of the explanation explains a term in its text', async () => {
   expect(screen.getByRole('link', { name: 'Glossary' })).toHaveAttribute('href', '/glossary#yoy');
 });
 
+test('a bracket or a full stop stays on the line of its term', () => {
+  const { container } = render(<p>{withTerms('For each share (EPS).')}</p>);
+  expect(container).toHaveTextContent('For each share (EPS).');
+  expect(screen.getByRole('button', { name: 'EPS' }).closest('.whitespace-nowrap')).toHaveTextContent('(EPS).');
+});
+
 describe('Headline', () => {
   test('colours a rise and a fall, and leaves the rest as it is', () => {
     const { container } = render(<p><Headline text="Revenue was $5B in Q3 FY27, up 12.5% from a year ago and down 0.2 points from last quarter." lang="en" /></p>);

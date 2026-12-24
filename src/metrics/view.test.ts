@@ -40,7 +40,7 @@ describe('recorded filings', () => {
     expect(quarterly.periods).toHaveLength(20);
     expect(annual.periods.map((p) => p.key)).toEqual(['FY2022', 'FY2023', 'FY2024', 'FY2025', 'FY2026']);
     expect(quarterly.cards.filter((c) => c.status !== 'ok').map((c) => c.id)).toEqual(['freeCashFlow', 'capex']);
-    expect(card(quarterly, 'capex').note).toBe('Missing: Q1 FY23, Q2 FY23, Q3 FY23.');
+    expect(card(quarterly, 'capex').note).toBe('No figure was published for Capex in Q1 FY23, Q2 FY23, Q3 FY23.');
     expect(annual.cards.filter((c) => c.status !== 'ok')).toEqual([]);
     expect(quarterly.tiles[0]).toEqual({ id: 'revenue', metric: 'revenue', unit: 'currency', changeUnit: 'pct', value: 115_844_000_000,
       qoq: expect.closeTo(115_844 / 96_221 - 1), yoy: expect.closeTo(115_844 / 57_006 - 1), period: 'FY2027-Q3' });
@@ -113,7 +113,7 @@ describe('partial cards', () => {
   });
 
   test('gaps inside the range are named, or counted when there are many', () => {
-    expect(statusOf('sbc', { sbc: range(8, (i) => (i === 3 ? null : 5)) })).toEqual(['partial', 'Missing: Q4 FY24.']);
+    expect(statusOf('sbc', { sbc: range(8, (i) => (i === 3 ? null : 5)) })).toEqual(['partial', 'No figure was published for Stock-based compensation in Q4 FY24.']);
     expect(statusOf('sbc', { sbc: range(16, (i) => (i % 2 ? null : 5)) }, 16))
       .toEqual(['partial', 'Data runs from Q1 FY24 to Q3 FY27, with 8 of 16 periods incomplete.']);
   });

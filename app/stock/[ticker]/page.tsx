@@ -33,7 +33,7 @@ export default async function StockPage({ params, searchParams }: Props) {
   if (!page) return <SetupNeeded />;
   const { view, range } = viewFromQuery((await searchParams) ?? {});
   return (
-    <main className="mx-auto max-w-[1240px] space-y-10 px-5 pb-24 sm:px-8">
+    <main className="mx-auto max-w-[1760px] space-y-10 px-5 pb-24 sm:px-8 xl:px-12">
       <CompanyHeader page={page} />
       <Notices notices={page.notices} />
       {/* The key resets the view and range when moving from one company to another. */}
