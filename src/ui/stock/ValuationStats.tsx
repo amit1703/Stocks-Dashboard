@@ -11,10 +11,10 @@ export function ValuationStats({ card, price }: { card: CardData; price: Company
   const lang = useLang();
   const t = useMessages();
   return (
-    <div className="space-y-5 py-4">
-      <dl className="grid grid-cols-3 divide-x divide-panel-border">
+    <div className="space-y-5">
+      <dl className="flex flex-wrap gap-x-16 gap-y-6">
         {card.series.map((s) => (
-          <div key={s.metric} data-testid={`stat-${s.metric}`} className="px-4 first:ps-0 sm:px-8">
+          <div key={s.metric} data-testid={`stat-${s.metric}`} >
             <dt className="text-sm text-muted">{metricLabel(s.metric, lang)}</dt>
             <dd className="text-3xl font-semibold [font-variant-numeric:proportional-nums] sm:text-5xl">
               {formatValue(s.points.at(-1)?.value ?? null, 'ratio')}

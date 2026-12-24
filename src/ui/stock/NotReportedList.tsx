@@ -10,7 +10,7 @@ export function NotReportedList({ cards }: { cards: CardData[] }): JSX.Element |
   const t = useMessages();
   if (cards.length === 0) return null;
   return (
-    <section aria-labelledby="not-reported" className="border-t border-panel-border pt-4 text-sm">
+    <section aria-labelledby="not-reported" className="text-sm">
       <h2 id="not-reported" className="font-semibold">{t.notReported}</h2>
       <p className="mt-1 text-muted">{cards.map((c) => cardTitle(c.id, lang)).join(', ')}</p>
     </section>

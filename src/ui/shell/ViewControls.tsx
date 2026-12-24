@@ -3,8 +3,9 @@
 import type { JSX } from 'react';
 import { useMessages } from '@/src/i18n/LanguageProvider';
 
-export type View = 'quarterly' | 'annual';
-export type Range = 20 | 12 | 4;
+import type { Range, View } from './paths';
+
+export type { Range, View };
 
 const VIEWS: View[] = ['quarterly', 'annual'];
 const RANGES: Range[] = [20, 12, 4];
@@ -15,7 +16,7 @@ function Segmented<T extends string | number>({ label, options, value, onChange 
   label: string; options: Option<T>[]; value: T; onChange: (value: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-sm border border-panel-border p-0.5">
+    <div role="group" aria-label={label} className="inline-flex rounded-full bg-panel p-1">
       {options.map((option) => (
         <button
           key={option.value}
@@ -23,7 +24,7 @@ function Segmented<T extends string | number>({ label, options, value, onChange 
           aria-pressed={option.value === value}
           disabled={option.disabled}
           onClick={() => onChange(option.value)}
-          className="cursor-pointer rounded-sm px-3 py-1 text-sm text-muted hover:text-text disabled:cursor-default disabled:opacity-50 aria-pressed:bg-accent/20 aria-pressed:text-text"
+          className="cursor-pointer rounded-full px-3.5 py-1 text-sm text-muted hover:text-text disabled:cursor-default disabled:opacity-50 aria-pressed:bg-panel-border aria-pressed:text-text"
         >
           {option.label}
         </button>

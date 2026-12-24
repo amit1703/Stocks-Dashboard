@@ -14,13 +14,23 @@ const growthOf = (page: CompanyPageData): number | null => {
   return tiles.find((t) => t.id === 'revenueGrowthYoY')?.value ?? null;
 };
 
+const TREND_PERIODS = 12;
+
 function toItem(ticker: string, page: CompanyPageData | null | undefined, name?: string): WatchlistItem {
+  // A company that reports only once a year is shown by its years.
+  const view = page && (page.quarterly.periods.length > 0 ? page.quarterly : page.annual);
+  const revenue = view?.cards.find((c) => c.id === 'revenue')?.series[0]?.points ?? [];
+  const latest = revenue.findLastIndex((p) => p.value !== null);
   return {
     ticker,
     name: page?.company.name ?? name ?? ticker,
     price: page?.price?.value ?? null,
     priceAsOf: page?.price?.asOf ?? null,
     revenueGrowthYoY: page ? growthOf(page) : null,
+    period: view?.periods[latest]?.label ?? null,
+    revenue: revenue[latest]?.value ?? null,
+    currency: page?.company.currency,
+    revenueTrend: revenue.slice(Math.max(0, latest + 1 - TREND_PERIODS), latest + 1).map((p) => p.value),
   };
 }
 

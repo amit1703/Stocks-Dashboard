@@ -4,13 +4,14 @@ import { CompanyNotFoundError, getCompanyPage } from '@/src/server/company';
 import { UpstreamUnavailableError } from '@/src/server/live';
 import { CompanyHeader } from '@/src/ui/shell/CompanyHeader';
 import { Notices } from '@/src/ui/shell/Notices';
+import { viewFromQuery } from '@/src/ui/shell/paths';
 import { SetupNeeded } from './SetupNeeded';
 import { StockView } from './StockView';
 import { tickerFromParam } from './tickerFromParam';
 
 export const dynamic = 'force-dynamic';
 
-interface Props { params: Promise<{ ticker: string }>; }
+interface Props { params: Promise<{ ticker: string }>; searchParams?: Promise<{ view?: string; range?: string }>; }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: tickerFromParam((await params).ticker) };
@@ -27,15 +28,16 @@ async function load(ticker: string) {
   }
 }
 
-export default async function StockPage({ params }: Props) {
+export default async function StockPage({ params, searchParams }: Props) {
   const page = await load(tickerFromParam((await params).ticker));
   if (!page) return <SetupNeeded />;
+  const { view, range } = viewFromQuery((await searchParams) ?? {});
   return (
-    <main className="mx-auto max-w-[1360px] space-y-6 px-4 py-8 sm:px-8">
+    <main className="mx-auto max-w-[1240px] space-y-10 px-5 pb-24 sm:px-8">
       <CompanyHeader page={page} />
       <Notices notices={page.notices} />
       {/* The key resets the view and range when moving from one company to another. */}
-      <StockView key={page.company.ticker} page={page} />
+      <StockView key={page.company.ticker} page={page} initialView={view} initialRange={range} />
     </main>
   );
 }

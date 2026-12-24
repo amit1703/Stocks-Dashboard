@@ -42,11 +42,11 @@ export function WatchlistButton({ ticker }: { ticker: string }): JSX.Element {
         type="button"
         disabled={busy}
         onClick={toggle}
-        className={`cursor-pointer rounded-sm border px-4 py-2 text-sm font-medium disabled:cursor-default disabled:opacity-60 ${
-          listed ? 'border-text' : 'border-panel-border hover:border-text'
+        className={`cursor-pointer rounded-full px-5 py-2 text-sm font-medium disabled:cursor-default disabled:opacity-60 ${
+          listed ? 'bg-panel hover:bg-panel-border' : 'bg-text text-bg hover:opacity-90'
         }`}
       >
-        {listed ? t.inWatchlist : t.addToWatchlist}
+        {listed && <span aria-hidden="true">✓ </span>}{listed ? t.inWatchlist : t.addToWatchlist}
       </button>
       {failed && <p role="alert" className="mt-1 text-sm text-warn">{t.watchlistUpdateFailed}</p>}
     </div>

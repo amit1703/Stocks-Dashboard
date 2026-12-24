@@ -4,11 +4,15 @@ import { isolateLatin } from '@/src/i18n/bidi';
 import type { Lang } from '@/src/i18n/lang';
 import { loadCardContent } from './content';
 import { PHRASES } from './phrases';
-import { describePace, describeSeries, indexBefore, lastReportedIndex } from './sentences';
+import { describePace, describeSeriesParts, indexBefore, lastReportedIndex } from './sentences';
 
 export interface Explanation {
   what: string;
   thisPeriod: string | null;
+  /** The first sentence of thisPeriod: the figure and how it changed. */
+  headline: string | null;
+  /** What thisPeriod says after its first sentence. */
+  detail: string | null;
   periodHeading: string;
   learnMore: { heading: string; body: string }[];
   typeNote: string | null;
@@ -37,11 +41,12 @@ function paceOf(card: CardData, series: Series, periods: Period[], lang: Lang): 
 
 function describeCard(
   card: CardData, periods: Period[], currency: string, view: 'quarterly' | 'annual', lang: Lang,
-): string | null {
+): string[] | null {
   const series = describedSeries(card);
   if (!series || card.status === 'notReported' || card.status === 'unavailable') return null;
-  const text = describeSeries(series, periods, view, currency, lang);
-  return text && [text, paceOf(card, series, periods, lang)].filter(Boolean).join(' ');
+  const sentences = describeSeriesParts(series, periods, view, currency, lang);
+  const pace = sentences && paceOf(card, series, periods, lang);
+  return sentences && (pace ? [...sentences, pace] : sentences);
 }
 
 export function getExplanation(
@@ -50,11 +55,14 @@ export function getExplanation(
   const { what, learnMore, typeNotes } = loadCardContent(card.id, lang);
   const { headings } = PHRASES[lang];
   const show = lang === 'he' ? isolateLatin : (text: string) => text;
-  const thisPeriod = describeCard(card, periods, company.currency, view, lang);
+  const sentences = describeCard(card, periods, company.currency, view, lang);
+  const detail = sentences?.slice(1).join(' ');
   const typeNote = typeNotes?.[company.companyType];
   return {
     what: show(what),
-    thisPeriod: thisPeriod && show(thisPeriod),
+    thisPeriod: sentences && show(sentences.join(' ')),
+    headline: sentences && show(sentences[0]),
+    detail: detail ? show(detail) : null,
     periodHeading: headings[view],
     learnMore: (['definition', 'calculation', 'whyItMatters', 'watchFor'] as const)
       .map((part) => ({ heading: headings[part], body: show(learnMore[part]) })),

@@ -175,7 +175,10 @@ test('the watchlist is stored and never fetches', async () => {
   const [nvda, tsm] = await listWatchlist(deps);
   expect(nvda).toMatchObject({ ticker: 'NVDA', name: 'NVIDIA CORP', price: 200, priceAsOf: '2026-12-24T12:00:00.000Z' });
   expect(nvda.revenueGrowthYoY).toBeGreaterThan(0);
-  expect(tsm).toEqual({ ticker: 'TSM', name: 'TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD', price: null, priceAsOf: null, revenueGrowthYoY: null });
+  expect(nvda).toMatchObject({ period: expect.stringMatching(/^Q\d FY\d\d$/), revenue: expect.any(Number), currency: 'USD' });
+  expect(nvda.revenueTrend!.at(-1)).toBe(nvda.revenue);
+  expect(tsm).toEqual({ ticker: 'TSM', name: 'TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD', price: null, priceAsOf: null, revenueGrowthYoY: null,
+    period: null, revenue: null, currency: undefined, revenueTrend: [] });
   await removeFromWatchlist('nvda', deps);
   expect((await listWatchlist(deps)).map((i) => i.ticker)).toEqual(['TSM']);
   for (const fetcher of [secFetch, price.fetchQuote, alphaVantage.fetchFacts]) expect(fetcher).not.toHaveBeenCalled();

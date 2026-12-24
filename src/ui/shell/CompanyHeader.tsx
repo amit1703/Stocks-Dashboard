@@ -14,11 +14,11 @@ export function CompanyHeader({ page }: { page: CompanyPageData }): JSX.Element 
   const { company, price } = page;
   const latest = page.quarterly.periods.at(-1) ?? page.annual.periods.at(-1);
   return (
-    <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pt-6 sm:pt-10">
       <div className="min-w-0">
-        <h1 className="flex flex-wrap items-baseline gap-x-3 font-serif text-4xl font-medium sm:text-5xl">
+        <h1 className="flex flex-wrap items-baseline gap-x-4 text-5xl font-semibold tracking-tight sm:text-6xl">
           {company.ticker}{' '}
-          <span className="text-2xl font-normal text-muted sm:text-3xl"><Ltr>{company.name}</Ltr></span>
+          <span className="text-xl font-normal tracking-normal text-muted sm:text-2xl"><Ltr>{company.name}</Ltr></span>
         </h1>
         <div className="mt-3 flex flex-wrap items-baseline gap-x-3">
           {price ? (

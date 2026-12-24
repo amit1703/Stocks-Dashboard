@@ -9,7 +9,7 @@ export function NewsSummary({ points, madeAt, writing }: { points?: NewsPoint[];
   const t = useMessages();
   if (!points && !writing) return null;
   return (
-    <section aria-label={t.newsSummary} className="mt-6 border border-panel-border p-4">
+    <section aria-label={t.newsSummary} className="mt-6 rounded-3xl bg-panel p-5 sm:p-6">
       <h3 className="font-medium">{t.newsSummary}</h3>
       {points ? (
         <>
