@@ -1,10 +1,10 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type JSX, type KeyboardEvent } from 'react';
 import type { SearchResult } from '@/src/contract/types';
 import { useMessages } from '@/src/i18n/LanguageProvider';
-import { stockPath } from './paths';
+import { stockPath, technicalPath } from './paths';
 
 const MIN_LENGTH = 2;
 const DEBOUNCE_MS = 200;
@@ -16,6 +16,7 @@ interface Answer { query: string; results: SearchResult[] | null; isSetupMissing
 export function SearchBox(): JSX.Element {
   const t = useMessages();
   const router = useRouter();
+  const pathname = usePathname();
   const listId = useId();
   const [text, setText] = useState('');
   const [answer, setAnswer] = useState<Answer | null>(null);
@@ -35,7 +36,8 @@ export function SearchBox(): JSX.Element {
     setText('');
     setAnswer(null);
     setOpen(false);
-    router.push(stockPath(ticker));
+    // A search made on the Technical screen stays on it.
+    router.push(pathname.startsWith('/technical') ? technicalPath(ticker) : stockPath(ticker));
   }
   const goRef = useRef(go);
   useEffect(() => { goRef.current = go; });

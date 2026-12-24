@@ -1,0 +1,11 @@
+{
+  "title": "21 EMA",
+  "what": "An average of about the last 21 candles that gives more weight to the newest prices.",
+  "learnMore": {
+    "definition": "EMA stands for exponential moving average. It follows the price more closely than a simple average of the same length.",
+    "calculation": "Each new close is mixed into the previous value of the line. For a length of 21, the newest close gets a weight of about 9%, and the weight of older ones fades step by step.",
+    "howToRead": "On the daily chart it covers about a month of trading. In a steady uptrend the price often stays above it, and a close on the other side is an early sign that the pace is changing.",
+    "watchFor": "The line changes direction often when the price has no trend. One close on the other side is a weak sign without support from the other figures.",
+    "ourRule": "The app uses a length of 21 candles and starts the line from the simple average of the first 21 closes. On the daily chart these are 21 days. On the 4-hour and 1-hour charts these are 21 candles of that size."
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "title": "Trend lines",
+  "what": "A straight line along the rising lows or the falling highs of the price, which shows the direction and the pace.",
+  "learnMore": {
+    "definition": "An uptrend line runs under the price and joins lows that keep rising. A downtrend line runs above the price and joins highs that keep falling.",
+    "calculation": "The line passes through two pivots and is continued to the last day. Other pivots that fall very close to it are counted as touches.",
+    "howToRead": "The slope shows how fast the price has been moving. The more often the price came back to the line and turned, the more notable the line is.",
+    "watchFor": "Two points are always enough for a line, so a line with only two touches says little. When the price closes clearly on the other side, the line no longer describes the trend.",
+    "ourRule": "The app looks at the last 250 trading days and joins two pivots at least 10 days apart. A line is dropped when any close since its first pivot is on the wrong side by more than half the ATR, or when it is now more than 15% away from the price. Of the lines that are left, the one with the most touches is drawn. There is at most one uptrend line and one downtrend line."
+  }
+}

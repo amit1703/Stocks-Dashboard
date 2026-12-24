@@ -1,0 +1,11 @@
+{
+  "title": "Anchored VWAP",
+  "what": "The average price paid since a chosen day, where days with more shares traded count for more.",
+  "learnMore": {
+    "definition": "It is a VWAP that does not start again each morning. It starts on one day that matters, such as the day after quarterly results, and runs until today.",
+    "calculation": "The typical price of each candle is multiplied by its volume. The sum since the starting day is divided by all the shares traded since then.",
+    "howToRead": "When the price is above the line, the average share traded since that day is in profit, and when it is below, it is at a loss. That is why some traders watch how the price behaves when it returns to the line.",
+    "watchFor": "The line depends entirely on the day chosen, and another day gives another line. The longer it runs, the less a new day can move it.",
+    "ourRule": "The app starts lines by itself on the first trading day of the year, the 52-week high, the 52-week low and the day that reacted to the latest results. You can add your own by choosing a candle. On the daily chart it is computed from daily candles, so it can differ slightly from a line computed from minutes. On the shorter charts it is computed from hourly candles, for starting days they cover."
+  }
+}

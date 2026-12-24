@@ -1,0 +1,11 @@
+{
+  "title": "Channel",
+  "what": "Two parallel lines around the general direction of the price, which hold most of its recent moves.",
+  "learnMore": {
+    "definition": "A channel has a middle line for the direction, and a line above and below it for the usual range. It exists only when the price moves in a fairly steady direction.",
+    "calculation": "The middle line is the straight line that fits the closing prices best. The outer lines are placed at two standard deviations of the distance between the prices and the middle line.",
+    "howToRead": "The slope shows the direction and the pace. Near the upper line the price is high for the current trend, and near the lower line it is low for it.",
+    "watchFor": "The channel is fitted again every day, so its lines move a little. A channel ends when the price leaves it and keeps going, and that cannot be known in advance.",
+    "ourRule": "The app fits the line to the last 120 daily closes, about six months, and 60 or 250 can be chosen instead. It draws the channel only when the line explains at least half of the movement (R² of 0.5 or more). Otherwise the page says that there is no clear channel."
+  }
+}

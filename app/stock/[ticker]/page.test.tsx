@@ -9,7 +9,7 @@ const params = vi.hoisted(() => ({ ticker: 'zzzz' }));
 vi.mock('next/navigation', () => ({
   notFound: () => { throw new Error('NEXT_NOT_FOUND'); },
   useParams: () => params,
-  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/stock/ZZZZ', useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock('@/src/server/company', async (original) => ({
   ...(await original<typeof import('@/src/server/company')>()),
