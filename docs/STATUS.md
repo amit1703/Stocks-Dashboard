@@ -24,7 +24,12 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 
 - News on the home page: SEC filings, Yahoo Finance per company, the Federal Reserve, Nvidia's newsroom, MarketWatch and Trump's posts. All six answered on December 24, 2026, without a key.
 
+- The Technical screen: the list, and the chart page of a stock with its indicators, levels, trend lines, channel, marks and state in figures. Checked in a browser with real IBM prices from Alpha Vantage's public demo (10 years of daily candles, and 21 sessions of 5-minute bars), at desktop and phone size, in both languages. The date of IBM's latest results came from the SEC.
+
 ## Not verified
+
+- **Prices from Yahoo Finance to the app itself.** The service was tried only from a browser. `npm run technical-check` tests it from the app, and prints the 200-day average, EMA 21 and CCI of NVDA to compare with another chart.
+- **The AI reading of a chart** by the real Gemini. Tested only on hand-written answers.
 
 - **Gemini's answers.** Summaries and translations are tested only on hand-written answers. With a wrong key, Google's real answer was received and explained on the page. The quality of the Hebrew, the time an answer takes and the limits of the free tier are unknown until a key is added.
 - Live answers from Finnhub. Its code is tested only on a hand-written sample file.
@@ -52,6 +57,13 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - **News is sorted by rules**, not by understanding: the kind of source, whether the title names a company you follow, and the age. Stock-picking columns are ranked lower but still appear.
 - **News older than the feeds.** A feed holds only its latest items, so after a few days without opening the dashboard some headlines are missing. SEC filings are always complete for 30 days.
 - **CNBC and the BLS** refused automated requests, so they are not used. Inflation and jobs figures appear only when an article covers them.
+
+- **Technical: holidays and early closes** are not known to the refresh rule. On such a day the last candle is called unfinished until 16:00 New York.
+- **Technical: Anchored VWAP** on the daily chart is computed from daily candles, so it differs slightly from one made of minute bars.
+- **Technical: no pre-market or after-hours prices**, and prices are not adjusted for dividends.
+- **Technical: foreign companies** have no VWAP from their last results, because they do not file them on Form 8-K.
+- **Technical: a candle** can be chosen with a mouse or touch, not with the keyboard.
+- **Technical: the first opening of a long watchlist** is slow, because the stocks are loaded one after another.
 
 ## Left for later
 

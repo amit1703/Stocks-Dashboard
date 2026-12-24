@@ -3,12 +3,17 @@ import type { SearchResult, SourceId } from '@/src/contract/types';
 import { createAlphaVantageSource, fetchAlphaVantageJson } from '@/src/sources/alphavantage';
 import { createFinnhubPriceSource } from '@/src/sources/finnhub';
 import { createManualSource } from '@/src/sources/manual';
+import { pausing } from '@/src/sources/pausing';
 import { createSecSource, fetchSecJson, isSecNotFound } from '@/src/sources/sec';
+import { createTwelveDataCandleSource } from '@/src/sources/twelvedata';
+import { createYahooCandleSource } from '@/src/sources/yahoo';
+import { parseResultsTimes } from '@/src/news/filings';
 import { countCallsToday, getCachedAnyAge, putCached, recordCall } from '@/src/store/cache';
 import { openDb, type Database } from '@/src/store/db';
 import { getOverride } from '@/src/store/overrides';
 import { findTicker, parseSecTickers, replaceTickers, searchTickers, type TickerRow } from '@/src/store/tickers';
 import type { CompanyPageData } from '@/src/contract/types';
+import type { CandleSource } from '@/src/technical/types';
 import { assemblePage, isForeignFiler } from './assemble';
 
 export interface LiveDeps {
@@ -19,13 +24,14 @@ export interface LiveDeps {
   manual: StatementSource;
   alphaVantage: StatementSource | null;   // null without a key
   price: PriceSource | null;              // null without a key
+  candleSources: CandleSource[];          // in the order in which they are asked
   now: () => Date;
 }
 
-/** Nothing stored and the SEC did not answer. */
+/** Nothing stored, and the SEC or the price sources did not answer. */
 export class UpstreamUnavailableError extends Error {
   constructor(readonly code: 'upstream_unavailable' | 'sec_contact_missing', cause: unknown) {
-    super(code === 'sec_contact_missing' ? 'SEC_CONTACT is not set' : 'The SEC could not be reached', { cause });
+    super(code === 'sec_contact_missing' ? 'SEC_CONTACT is not set' : 'A source could not be reached', { cause });
     this.name = 'UpstreamUnavailableError';
   }
 }
@@ -34,7 +40,8 @@ export const isFixtureMode = () => process.env.DATA_MODE === 'fixtures';
 
 function createDeps(): LiveDeps {
   const db = openDb();
-  const { ALPHAVANTAGE_API_KEY: avKey, FINNHUB_API_KEY: finnhubKey, SEC_CONTACT } = process.env;
+  const now = () => new Date();
+  const { ALPHAVANTAGE_API_KEY: avKey, FINNHUB_API_KEY: finnhubKey, TWELVEDATA_API_KEY: twelveDataKey, SEC_CONTACT } = process.env;
   return {
     db, fetchSecJson,
     hasSecContact: Boolean(SEC_CONTACT),
@@ -45,7 +52,9 @@ function createDeps(): LiveDeps {
       return fetchAlphaVantageJson(url);
     }) : null,
     price: finnhubKey ? createFinnhubPriceSource(finnhubKey) : null,
-    now: () => new Date(),
+    candleSources: [createYahooCandleSource(), ...(twelveDataKey ? [createTwelveDataCandleSource(twelveDataKey)] : [])]
+      .map((source) => pausing(source, now)),
+    now,
   };
 }
 
@@ -58,14 +67,14 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const MAX_ALPHA_VANTAGE_CALLS = 22; // of 25 a day; one company takes 3
 const DATE = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
-const formatDay = (iso: string) => DATE.format(new Date(iso));
+export const formatDay = (iso: string) => DATE.format(new Date(iso));
 
 // ---- shared work ---------------------------------------------------------------------------------
 
 const running = new WeakMap<Database, Map<string, Promise<unknown>>>();
 
 /** Requests that arrive while the same work is running wait for its result instead of starting it again. */
-function once<T>(db: Database, key: string, work: () => Promise<T>): Promise<T> {
+export function once<T>(db: Database, key: string, work: () => Promise<T>): Promise<T> {
   const tasks = running.get(db) ?? new Map<string, Promise<unknown>>();
   running.set(db, tasks);
   const existing = tasks.get(key) as Promise<T> | undefined;
@@ -143,6 +152,18 @@ async function loadSic({ cik }: TickerRow, deps: LiveDeps): Promise<string | und
     // Only the wording of some explanations depends on it.
     if (!isSecNotFound(error)) console.warn(`No industry code for CIK ${cik}:`, error);
     return undefined;
+  }
+}
+
+/** When the company filed its latest results, newest first. Empty when it files none, or when the SEC does not answer. */
+export async function loadResultsTimes({ cik }: TickerRow, deps: LiveDeps): Promise<string[]> {
+  try {
+    const { body } = await cached(deps, 'sec-results', cik, 12 * HOUR, async () =>
+      parseResultsTimes(await deps.fetchSecJson(`https://data.sec.gov/submissions/CIK${cik}.json`)));
+    return body;
+  } catch (error) {
+    if (!isSecNotFound(error)) console.warn(`No dates of results for CIK ${cik}:`, error);
+    return [];
   }
 }
 

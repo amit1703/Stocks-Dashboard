@@ -38,7 +38,8 @@ function parseCandles(body: unknown, interval: FetchInterval): Candle[] | null {
   if (error || !result) return null;
 
   const { meta, timestamp, indicators: { quote: [quote] } } = result[0];
-  if (meta.dataGranularity !== interval) {
+  // An hour has two names at Yahoo.
+  if (meta.dataGranularity !== interval && !(interval === '1h' && meta.dataGranularity === '60m')) {
     throw new Error(`Yahoo Finance answered ${meta.dataGranularity} bars instead of ${interval}`);
   }
   if (Object.values(quote).some((values) => values.length !== timestamp.length)) {

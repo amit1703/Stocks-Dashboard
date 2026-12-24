@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { tickerFromParam } from '@/app/stock/[ticker]/tickerFromParam';
 import { timeframeFromQuery } from '@/src/ui/shell/paths';
+import { OpinionCard } from '@/src/ui/technical/OpinionCard';
 import { TechnicalView } from '@/src/ui/technical/TechnicalView';
 
 interface Props { params: Promise<{ ticker: string }>; searchParams?: Promise<{ tf?: string | string[] }>; }
@@ -14,7 +15,9 @@ export default async function TechnicalPage({ params, searchParams }: Props) {
   return (
     <main className="mx-auto max-w-[1760px] px-5 pb-24 sm:px-8 xl:px-12">
       {/* The key starts anew when moving from one company to another. */}
-      <TechnicalView key={ticker} ticker={ticker} timeframe={timeframeFromQuery((await searchParams) ?? {})} />
+      <TechnicalView key={ticker} ticker={ticker} timeframe={timeframeFromQuery((await searchParams) ?? {})}>
+        <OpinionCard ticker={ticker} />
+      </TechnicalView>
     </main>
   );
 }

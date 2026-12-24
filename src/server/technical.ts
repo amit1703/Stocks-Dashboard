@@ -1,10 +1,23 @@
 import { SAMPLE_TICKERS } from '@/fixtures';
 import { sampleOpinion, samplePage, sampleRows } from '@/fixtures/technical/samplePage';
+import type { Notice } from '@/src/contract/types';
 import type { Lang } from '@/src/i18n/lang';
-import type { Mark, MarkKind, Opinion, TechnicalPageData, TechnicalRow, TechSettings, Timeframe } from '@/src/technical/types';
+import { DEFAULT_MODEL, geminiClient, type Generate } from '@/src/news/gemini';
+import { getCachedAnyAge, putCached } from '@/src/store/cache';
+import { CandlesUnavailableError, loadCandles, type StoredCandles } from '@/src/store/candles';
+import * as store from '@/src/store/marks';
+import { findTicker, type TickerRow } from '@/src/store/tickers';
+import { listTickers } from '@/src/store/watchlist';
+import { analyzeDaily, intradayChart } from '@/src/technical/assemble';
+import { aggregateWeekly, isBarComplete, newYorkTime } from '@/src/technical/candles';
+import { OPINION_VERSION, opinionInput, writeOpinion } from '@/src/technical/opinion';
+import {
+  DEFAULT_SETTINGS, type Candle, type FetchInterval, type Mark, type MarkKind, type Opinion, type TechnicalPageData, type TechnicalRow,
+  type TechSettings, type Timeframe,
+} from '@/src/technical/types';
+import { ensureTickers, formatDay, isFixtureMode, liveDeps, loadResultsTimes, once, UpstreamUnavailableError, type LiveDeps } from './live';
 
-// STUBS. Everything here answers sample data, in every DATA_MODE, until Task 15 of
-// docs/superpowers/plans/2026-12-24-technical-screen.md puts live candles behind the same functions.
+const LONG_AVERAGE = 200;   // days, and weeks
 
 export class TechnicalNotFoundError extends Error {
   constructor(ticker: string) {
@@ -13,41 +26,195 @@ export class TechnicalNotFoundError extends Error {
   }
 }
 
-// In memory: changes are lost on restart.
-let marks: Mark[] = [];
-let lastMarkId = 0;
+export class NoGeminiKeyError extends Error {
+  constructor() {
+    super('GEMINI_API_KEY is not set');
+    this.name = 'NoGeminiKeyError';
+  }
+}
 
-function checkTicker(ticker: string): void {
+// ---- samples, for DATA_MODE=fixtures ---------------------------------------------------------------
+
+function checkSample(ticker: string): void {
   if (!SAMPLE_TICKERS.some((t) => t === ticker.toUpperCase())) throw new TechnicalNotFoundError(ticker);
 }
 
-export async function getTechnicalPage(ticker: string, timeframe: Timeframe, settings: TechSettings): Promise<TechnicalPageData> {
-  checkTicker(ticker);
-  return { ...samplePage(ticker, timeframe), settings };
+// In memory: changes are lost on restart.
+let sampleMarks: Mark[] = [];
+let lastSampleMark = 0;
+
+// ---- page ----------------------------------------------------------------------------------------
+
+/** The symbol as the SEC writes it (BRK-B for BRK.B), and its row there when it has one. */
+function identify(ticker: string, { db }: LiveDeps): { symbol: string; row: TickerRow | null } {
+  const asked = ticker.trim().toUpperCase();
+  const row = findTicker(db, asked) ?? findTicker(db, asked.replaceAll('.', '-'));
+  return { symbol: row?.ticker ?? asked, row };
 }
 
-export async function listTechnicalRows(): Promise<TechnicalRow[]> {
-  return sampleRows;
+/** Requests at the same time share one load. */
+const candlesOf = ({ db, candleSources, now }: LiveDeps, symbol: string, interval: FetchInterval) =>
+  once(db, `candles/${symbol}:${interval}`, () => loadCandles(db, candleSources, symbol, interval, now()));
+
+const isDone = ({ candles, fetchedAt }: { candles: Candle[]; fetchedAt: string }, timeframe: Timeframe) =>
+  isBarComplete(candles[candles.length - 1].t, timeframe, new Date(fetchedAt));
+
+function noticesFor(timeframe: Timeframe, daily: StoredCandles, shown: StoredCandles): Notice[] {
+  const notices: Notice[] = [];
+  const stale = shown.stale ? shown : daily.stale ? daily : null;
+  if (stale) {
+    const { t } = stale.candles[stale.candles.length - 1];
+    const day = stale === daily ? new Date(t * 1000).toISOString() : newYorkTime(t).date;
+    notices.push({ level: 'warn', text: `Prices could not be updated. Showing those of ${formatDay(day)}.` });
+  }
+  if ([daily, shown].some(({ source }) => source === 'twelvedata')) {
+    notices.push({ level: 'info', text: 'Yahoo Finance did not answer, so these prices are from Twelve Data.' });
+  }
+  if (timeframe === '1d') {
+    const days = daily.candles.length;
+    const weeks = aggregateWeekly(daily.candles).length - 1;   // the average uses finished weeks only
+    if (days < LONG_AVERAGE) notices.push({ level: 'info', text: `The 200-day average needs 200 days of trading; this stock has ${days}.` });
+    if (weeks < LONG_AVERAGE) notices.push({ level: 'info', text: `The 200-week average needs 200 weeks of trading; this stock has ${weeks}.` });
+  }
+  return notices;
 }
 
-export async function listMarks(ticker: string): Promise<Mark[]> {
-  return marks.filter((m) => m.ticker === ticker.toUpperCase());
+/** The hourly candles, which a chart finer than a day cannot do without, and the 5-minute ones, which only refine its VWAP. */
+async function loadIntraday(symbol: string, deps: LiveDeps): Promise<{ hourly: StoredCandles | null; fiveMinute: Candle[] }> {
+  const [hourly, fine] = await Promise.all([
+    candlesOf(deps, symbol, '1h'),
+    candlesOf(deps, symbol, '5m').catch((error) => {
+      console.warn(`No 5-minute prices for ${symbol}:`, error);
+      return null;
+    }),
+  ]);
+  // Old 5-minute candles may lack the end of today, and the VWAP would stand still there.
+  return { hourly, fiveMinute: fine && !fine.stale ? fine.candles : [] };
+}
+
+async function buildTechnicalPage(ticker: string, timeframe: Timeframe, settings: TechSettings, deps: LiveDeps): Promise<TechnicalPageData> {
+  // Without the SEC's list there is no name, but the chart does not need one.
+  await ensureTickers(deps).catch((error) => console.warn('No ticker list for the technical page:', error));
+  const { symbol, row } = identify(ticker, deps);
+  const [daily, intraday, resultsAt] = await Promise.all([
+    candlesOf(deps, symbol, '1d'),
+    timeframe === '1d' ? null : loadIntraday(symbol, deps),
+    row ? loadResultsTimes(row, deps) : [],
+  ]);
+  if (!daily) throw new TechnicalNotFoundError(ticker);
+  if (intraday && !intraday.hourly) throw new CandlesUnavailableError(`No hourly prices for ${symbol}`);
+
+  const marks = store.listMarks(deps.db, symbol);
+  const analysis = analyzeDaily(daily.candles, { settings, marks, resultsAt, complete: isDone(daily, '1d') });
+  const shown = intraday?.hourly ?? daily;
+  const chart = timeframe === '1d' ? analysis.chart
+    : intradayChart(timeframe, shown.candles, intraday!.fiveMinute, analysis.anchors);
+  return {
+    ticker: symbol, name: row?.name ?? symbol,
+    currency: 'USD',   // the sources are asked for US listings
+    timeframe, ...chart, levels: analysis.levels, readout: analysis.readout, settings,
+    asOf: { t: chart.candles[chart.candles.length - 1].t, complete: isDone({ ...chart, fetchedAt: shown.fetchedAt }, timeframe) },
+    source: shown.source, fetchedAt: shown.fetchedAt, notices: noticesFor(timeframe, daily, shown),
+  };
+}
+
+/** Live prices, or a sample page when DATA_MODE is `fixtures`. */
+export async function getTechnicalPage(
+  ticker: string, timeframe: Timeframe, settings: TechSettings, deps?: LiveDeps,
+): Promise<TechnicalPageData> {
+  if (!deps && isFixtureMode()) {
+    checkSample(ticker);
+    return { ...samplePage(ticker, timeframe), settings };
+  }
+  try {
+    return await buildTechnicalPage(ticker, timeframe, settings, deps ?? liveDeps());
+  } catch (error) {
+    if (error instanceof CandlesUnavailableError) throw new UpstreamUnavailableError('upstream_unavailable', error);
+    throw error;
+  }
+}
+
+// ---- list ----------------------------------------------------------------------------------------
+
+/** The watchlist, one stock after another. A stock without prices keeps its row, with nothing in it. */
+export async function listTechnicalRows(given?: LiveDeps): Promise<TechnicalRow[]> {
+  if (!given && isFixtureMode()) return sampleRows;
+  const deps = given ?? liveDeps();
+  const rows: TechnicalRow[] = [];
+  for (const ticker of listTickers(deps.db)) {
+    const { symbol, row } = identify(ticker, deps);
+    const name = row?.name ?? symbol;
+    try {
+      const daily = await candlesOf(deps, symbol, '1d');
+      if (!daily) throw new TechnicalNotFoundError(symbol);
+      const { readout } = analyzeDaily(daily.candles, { settings: DEFAULT_SETTINGS, marks: [], resultsAt: [], complete: isDone(daily, '1d') });
+      rows.push({
+        ticker: symbol, name, close: readout.close, changePct: readout.changePct, pctFromSma200d: readout.pctFrom.sma200d,
+        trendShort: readout.trend.short, trendLong: readout.trend.long, cci: readout.cci?.value ?? null,
+      });
+    } catch (error) {
+      console.warn(`No technical row for ${symbol}:`, error);
+      rows.push({ ticker: symbol, name, close: null, changePct: null, pctFromSma200d: null, trendShort: null, trendLong: null, cci: null });
+    }
+  }
+  return rows;
+}
+
+// ---- marks ---------------------------------------------------------------------------------------
+
+export async function listMarks(ticker: string, deps?: LiveDeps): Promise<Mark[]> {
+  if (!deps && isFixtureMode()) return sampleMarks.filter((m) => m.ticker === ticker.toUpperCase());
+  const live = deps ?? liveDeps();
+  return store.listMarks(live.db, identify(ticker, live).symbol);
 }
 
 /** The same mark twice is one mark. */
-export async function addMark(ticker: string, kind: MarkKind, value: number): Promise<Mark> {
-  const existing = (await listMarks(ticker)).find((m) => m.kind === kind && m.value === value);
-  if (existing) return existing;
-  const mark: Mark = { id: ++lastMarkId, ticker: ticker.toUpperCase(), kind, value };
-  marks.push(mark);
-  return mark;
+export async function addMark(ticker: string, kind: MarkKind, value: number, deps?: LiveDeps): Promise<Mark> {
+  if (!deps && isFixtureMode()) {
+    const existing = (await listMarks(ticker)).find((m) => m.kind === kind && m.value === value);
+    if (existing) return existing;
+    const mark: Mark = { id: ++lastSampleMark, ticker: ticker.toUpperCase(), kind, value };
+    sampleMarks.push(mark);
+    return mark;
+  }
+  const live = deps ?? liveDeps();
+  return store.addMark(live.db, identify(ticker, live).symbol, kind, value);
 }
 
-export async function removeMark(ticker: string, id: number): Promise<void> {
-  marks = marks.filter((m) => m.id !== id || m.ticker !== ticker.toUpperCase());
+export async function removeMark(ticker: string, id: number, deps?: LiveDeps): Promise<void> {
+  if (!deps && isFixtureMode()) {
+    sampleMarks = sampleMarks.filter((m) => m.id !== id || m.ticker !== ticker.toUpperCase());
+    return;
+  }
+  const live = deps ?? liveDeps();
+  store.removeMark(live.db, identify(ticker, live).symbol, id);
 }
 
-export async function getOpinion(ticker: string, lang: Lang): Promise<Opinion> {
-  checkTicker(ticker);
-  return { ...sampleOpinion, lang };
+// ---- AI opinion ----------------------------------------------------------------------------------
+
+export interface OpinionDeps { live: LiveDeps; generate: Generate | null; model: string; }
+
+function opinionDeps(): OpinionDeps {
+  const key = process.env.GEMINI_API_KEY?.trim();
+  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
+  return { live: liveDeps(), generate: key ? geminiClient(key, model) : null, model };
+}
+
+/** The stored reading of the last daily candle, or a new one from the model. */
+export async function getOpinion(ticker: string, lang: Lang, given?: OpinionDeps): Promise<Opinion> {
+  if (!given && isFixtureMode()) {
+    checkSample(ticker);
+    return { ...sampleOpinion, lang };
+  }
+  const { live, generate, model } = given ?? opinionDeps();
+  if (!generate) throw new NoGeminiKeyError();
+  const page = await getTechnicalPage(ticker, '1d', DEFAULT_SETTINGS, live);
+  const key = JSON.stringify([OPINION_VERSION, page.ticker, lang, page.asOf.t, page.asOf.complete]);
+  return once(live.db, `opinion/${key}`, async () => {
+    const stored = getCachedAnyAge<Opinion>(live.db, 'opinion', key);
+    if (stored) return stored.body;
+    const opinion = await writeOpinion(generate, opinionInput(page), lang, model, live.now());
+    putCached(live.db, 'opinion', key, opinion, live.now());
+    return opinion;
+  });
 }

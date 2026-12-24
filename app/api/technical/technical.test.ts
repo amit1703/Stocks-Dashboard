@@ -1,6 +1,7 @@
 import { markSchema, opinionSchema, technicalPageDataSchema, technicalRowSchema } from '@/src/technical/schema';
 import { UpstreamUnavailableError } from '@/src/server/live';
-import { getTechnicalPage } from '@/src/server/technical';
+import { GeminiError } from '@/src/news/gemini';
+import { getOpinion, getTechnicalPage, NoGeminiKeyError } from '@/src/server/technical';
 import { GET as getPage } from './[ticker]/route';
 import { DELETE as removeMark, GET as getMarks, POST as addMark } from './[ticker]/marks/route';
 import { POST as postOpinion } from './[ticker]/opinion/route';
@@ -8,7 +9,7 @@ import { GET as getRows } from './watchlist/route';
 
 vi.mock('@/src/server/technical', async (original) => {
   const actual = await original<typeof import('@/src/server/technical')>();
-  return { ...actual, getTechnicalPage: vi.fn(actual.getTechnicalPage) };
+  return { ...actual, getTechnicalPage: vi.fn(actual.getTechnicalPage), getOpinion: vi.fn(actual.getOpinion) };
 });
 
 const request = (path: string, method = 'GET', body?: string) =>
@@ -69,6 +70,17 @@ test('POST opinion answers in the asked language', async () => {
   expect(opinionSchema.parse(await (await ask('NVDA', '{"lang":"he"}')).json()).lang).toBe('he');
   expect((await (await ask('NVDA', 'not json')).json()).lang).toBe('en');
   expect((await ask('ZZZZ', '{}')).status).toBe(404);
+});
+
+test('POST opinion says when the key is missing, and why Gemini failed', async () => {
+  const ask = () => postOpinion(request('NVDA/opinion', 'POST', '{"lang":"en"}'), context('NVDA'));
+  vi.mocked(getOpinion).mockRejectedValueOnce(new NoGeminiKeyError());
+  const noKey = await ask();
+  expect([noKey.status, await noKey.json()]).toEqual([503, { error: 'no_gemini_key' }]);
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.mocked(getOpinion).mockRejectedValueOnce(new GeminiError('Gemini could not be reached.'));
+  const failed = await ask();
+  expect([failed.status, await failed.json()]).toEqual([502, { error: 'gemini_failed', message: 'Gemini could not be reached.' }]);
 });
 
 test('GET /api/technical/watchlist answers valid rows', async () => {

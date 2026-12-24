@@ -97,3 +97,7 @@ test('fetchYahooJson reads a 404 and throws on any other error status', async ()
   vi.stubGlobal('fetch', async () => new Response('Too Many Requests', { status: 429 }));
   await expect(fetchYahooJson('https://example.test')).rejects.toThrow('Yahoo Finance answered 429');
 });
+
+test('hourly bars may be labelled 60m', async () => {
+  expect(await source(intraday('60m', [1798122600])).fetchCandles('NVDA', '1h')).toHaveLength(1);
+});

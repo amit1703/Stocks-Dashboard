@@ -51,6 +51,10 @@ const SERVER_TEXTS = [
   'Alpha Vantage could not provide quarters right now: its daily limit may be used up. Try again tomorrow.',
   'Alpha Vantage has no quarters for it either.',
   'Alpha Vantage does not provide EPS.',
+  'Prices could not be updated. Showing those of Dec 23, 2026.',
+  'Yahoo Finance did not answer, so these prices are from Twelve Data.',
+  'The 200-day average needs 200 days of trading; this stock has 30.',
+  'The 200-week average needs 200 weeks of trading; this stock has 109.',
   'Could not be reached.',
   'Some of it could not be loaded.',
   'Add SEC_CONTACT to .env.local to see filings.',
@@ -63,7 +67,7 @@ const SERVER_TEXTS = [
 
 test.each([...new Set(SERVER_TEXTS.filter(Boolean))])('is fully Hebrew: %s', (text) => {
   // What may stay in Latin letters: period labels, names, forms and settings.
-  const rest = he(text).replace(/Q\d|FY\d\d|SEC_CONTACT|SEC|\d\d-[A-Z]|6-K|Alpha Vantage|Finnhub|ALPHAVANTAGE_API_KEY|GEMINI_API_KEY|GEMINI_MODEL|Gemini|API|AI|\.env\.local|Nebius|Yandex|EPS|FCF|Capex|SBC|R&D|YoY|QoQ/g, '');
+  const rest = he(text).replace(/Q\d|FY\d\d|SEC_CONTACT|SEC|\d\d-[A-Z]|6-K|Alpha Vantage|Finnhub|Yahoo Finance|Twelve Data|ALPHAVANTAGE_API_KEY|GEMINI_API_KEY|GEMINI_MODEL|Gemini|API|AI|\.env\.local|Nebius|Yandex|EPS|FCF|Capex|SBC|R&D|YoY|QoQ/g, '');
   expect(rest).not.toMatch(/[A-Za-z]/);
   expect(rest === '' || /[א-ת]/.test(rest) || text === 'Alpha Vantage').toBe(true);
 });

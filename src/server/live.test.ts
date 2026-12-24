@@ -32,7 +32,7 @@ function setup(more: Partial<LiveDeps> = {}) {
   const price = { id: 'finnhub' as const, fetchQuote: vi.fn(async () => (
     { value: 200, currency: 'USD', asOf: '2026-12-24T12:00:00.000Z', source: 'finnhub' as const })) };
   const deps: LiveDeps = { db: openDb(':memory:'), fetchSecJson: secFetch, hasSecContact: true,
-    manual: { id: 'manual', fetchFacts: async () => [] }, alphaVantage, price, now: () => new Date(time), ...more };
+    manual: { id: 'manual', fetchFacts: async () => [] }, alphaVantage, price, candleSources: [], now: () => new Date(time), ...more };
   return { deps, secFetch, alphaVantage, price, wait: (ms: number) => { time += ms; } };
 }
 const texts = (page: { notices: { text: string }[] }) => page.notices.map((n) => n.text);

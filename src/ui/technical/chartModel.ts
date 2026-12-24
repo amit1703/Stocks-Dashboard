@@ -21,6 +21,18 @@ export interface ChartModel {
   markers: { time: number; side: 'high' | 'low' }[];
 }
 
+interface Range { min: number; max: number; }
+
+/**
+ * How much of a line the price scale makes room for. The candles keep at least half of the height: a 200-week average
+ * far under the price would otherwise press them flat. null when the line is out of sight.
+ */
+export function roomForLine(line: Range, candles: Range): Range | null {
+  const spare = (candles.max - candles.min) / 2;
+  const [min, max] = [Math.max(line.min, candles.min - spare), Math.min(line.max, candles.max + spare)];
+  return min <= max ? { min, max } : null;
+}
+
 const dayOf = (t: number) => Math.floor(t / 86_400);   // A New York session lies within one UTC day.
 
 /** The points that have a value. The line stops before a gap, and with `bySession` also at the end of each session. */
