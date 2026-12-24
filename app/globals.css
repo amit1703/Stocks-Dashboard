@@ -7,13 +7,13 @@
  * belongs to (seriesStyle.ts), or whether a number went up or down.
  */
 :root {
-  --bg: #131415;
-  --panel: #1c1d1f;
-  --panel-border: #303234;
-  --rule: #8d8a82;
-  --text: #edeae3;
-  --muted: #a09e97;
-  --accent: #edeae3;
+  --bg: #0b0c0e;
+  --panel: #15171a;
+  --panel-border: #26292e;
+  --rule: #5c616b;
+  --text: #eceef1;
+  --muted: #969ba6;
+  --accent: #eceef1;
   --pos: #57b87b;
   --neg: #ec6a5e;
   --warn: #ecd06f;
@@ -31,8 +31,9 @@
   --color-pos: var(--pos);
   --color-neg: var(--neg);
   --color-warn: var(--warn);
-  --font-sans: 'IBM Plex Sans Hebrew', system-ui, sans-serif;
-  --font-serif: 'Frank Ruhl Libre', Georgia, serif;
+  --font-sans: 'Heebo', system-ui, sans-serif;
+  /* Headings share the text font. The name is kept so that the heading classes need no change. */
+  --font-serif: var(--font-sans);
 }
 
 body {
