@@ -1,0 +1,239 @@
+{
+  "ticker": "NBIS",
+  "currency": "USD",
+  "source": "6-K results releases",
+  "_comment": "Continuing operations, in dollars. A quarter restated in a later release uses the later figure. 'otherSources' lists the metrics taken from a filing other than 'url'. totalDebt is current plus non-current debt, without leases. rnd is 'Product development'. costOfRevenue excludes depreciation and amortization, as Nebius reports it.",
+  "quarters": [
+    {
+      "end": "2024-09-30",
+      "filed": "2025-11-12",
+      "url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465925109806/tm2530882d1_ex99-1.htm",
+      "values": {
+        "revenue": 32100000,
+        "costOfRevenue": 9900000,
+        "operatingIncome": -80600000,
+        "netIncome": -43600000,
+        "epsDiluted": -0.21,
+        "sharesDiluted": 208725653,
+        "operatingCashFlow": -34800000,
+        "capex": 172100000,
+        "rnd": 31400000,
+        "sbc": 6900000,
+        "cash": 2288200000,
+        "totalDebt": 6200000
+      },
+      "otherSources": [
+        {
+          "filed": "2025-11-13",
+          "url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465925110831/tm2531034d1_ex99-2.htm",
+          "metrics": [
+            "epsDiluted",
+            "sharesDiluted"
+          ]
+        },
+        {
+          "filed": "2024-10-31",
+          "url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465924112875/tm2427209d1_ex99-1.htm",
+          "metrics": [
+            "cash",
+            "totalDebt"
+          ]
+        }
+      ],
+      "note": "Restated without Toloka, as in the 2025 release; the original release said revenue of $43.3M. Cash is as first reported and still includes Toloka."
+    },
+    {
+      "end": "2024-12-31",
+      "filed": "2026-02-12",
+      "url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926013946/tm266173d1_ex99-1.htm",
+      "values": {
+        "revenue": 35200000,
+        "costOfRevenue": 21100000,
+        "operatingIncome": -136500000,
+        "netIncome": -122900000,
+        "operatingCashFlow": -73100000,
+        "capex": 417500000,
+        "rnd": 31900000,
+        "sbc": 40500000,
+        "cash": 2434700000,
+        "totalDebt": 6100000
+      },
+      "note": "Restated without Toloka, as in the February 2026 release; the original release said revenue of $37.9M. The releases give no fourth-quarter EPS or diluted share count."
+    },
+    {
+      "end": "2025-03-31",
+      "filed": "2026-05-20",
+      "url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926064092/nbis-20260331xex99d2.htm",
+      "values": {
+        "revenue": 50900000,
+        "costOfRevenue": 24700000,
+        "operatingIncome": -120300000,
+        "netIncome": -104300000,
+        "epsDiluted": -0.44,
+        "sharesDiluted": 237916047,
+        "operatingCashFlow": -184100000,
+        "capex": 543900000,
+        "rnd": 36500000,
+        "sbc": 17500000,
+        "cash": 1447000000,
+        "totalDebt": 6200000
+      },
+      "otherSources": [
+        {
+          "filed": "2025-05-20",
+          "url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465925050975/tm2515580d1_ex99-1.htm",
+          "metrics": [
+            "cash",
+            "totalDebt"
+          ]
+        }
+      ],
+      "note": "Restated without Toloka, as in the May 2026 filing; the original release said revenue of $55.3M. Cash is as first reported and still includes Toloka."
+    },
+    {
+      "end": "2025-06-30",
+      "filed": "2026-08-12",
+      "url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926094568/tm2622968d1_ex99-1.htm",
+      "values": {
+        "revenue": 105100000,
+        "costOfRevenue": 30100000,
+        "operatingIncome": -111200000,
+        "netIncome": 502500000,
+        "epsDiluted": 2.05,
+        "sharesDiluted": 247266034,
+        "operatingCashFlow": -167900000,
+        "capex": 510600000,
+        "rnd": 42800000,
+        "sbc": 14700000,
+        "cash": 1679300000,
+        "totalDebt": 986200000
+      },
+      "otherSources": [
+        {
+          "filed": "2025-08-07",
+          "url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465925075028/tm2522866d1_ex99-1.htm",
+          "metrics": [
+            "cash",
+            "totalDebt"
+          ]
+        }
+      ],
+      "note": "Net income includes a $597.4M revaluation gain on equity investments."
+    },
+    {
+      "end": "2025-09-30",
+      "filed": "2026-11-12",
+      "url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926126008/tm2629571d1_ex99-1.htm",
+      "values": {
+        "revenue": 146100000,
+        "costOfRevenue": 42900000,
+        "operatingIncome": -130200000,
+        "netIncome": -119600000,
+        "epsDiluted": -0.5,
+        "sharesDiluted": 241071190,
+        "operatingCashFlow": -80600000,
+        "capex": 955500000,
+        "rnd": 44900000,
+        "sbc": 26100000,
+        "cash": 4794800000,
+        "totalDebt": 4106800000
+      },
+      "otherSources": [
+        {
+          "filed": "2025-11-12",
+          "url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465925109806/tm2530882d1_ex99-1.htm",
+          "metrics": [
+            "cash",
+            "totalDebt"
+          ]
+        }
+      ]
+    },
+    {
+      "end": "2025-12-31",
+      "filed": "2026-02-12",
+      "url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926013946/tm266173d1_ex99-1.htm",
+      "values": {
+        "revenue": 227700000,
+        "costOfRevenue": 68500000,
+        "operatingIncome": -250000000,
+        "netIncome": -268800000,
+        "operatingCashFlow": 834300000,
+        "capex": 2056000000,
+        "rnd": 53100000,
+        "sbc": 24900000,
+        "cash": 3678100000,
+        "totalDebt": 4127700000
+      },
+      "otherSources": [
+        {
+          "filed": "2026-04-30",
+          "url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926052948/nbis-20251231x20f.htm",
+          "metrics": [
+            "operatingIncome",
+            "netIncome"
+          ]
+        }
+      ],
+      "note": "The February 2026 release said an operating loss of $234.5M and a net loss of $249.6M. The audited 2025 annual report raised both, so they are the audited year (-$611.7M and $9.8M) minus the first nine months (-$361.7M and $278.6M). The releases give no fourth-quarter EPS or diluted share count."
+    },
+    {
+      "end": "2026-03-31",
+      "filed": "2026-05-20",
+      "url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926064092/nbis-20260331xex99d2.htm",
+      "values": {
+        "revenue": 399000000,
+        "costOfRevenue": 103800000,
+        "operatingIncome": -128000000,
+        "netIncome": 621200000,
+        "epsDiluted": 2.11,
+        "sharesDiluted": 308971701,
+        "operatingCashFlow": 2258000000,
+        "capex": 2472900000,
+        "rnd": 67400000,
+        "sbc": 35300000,
+        "cash": 9298200000,
+        "totalDebt": 8450400000
+      },
+      "note": "Net income includes a $780.6M revaluation gain on equity investments."
+    },
+    {
+      "end": "2026-06-30",
+      "filed": "2026-08-12",
+      "url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926094568/tm2622968d1_ex99-1.htm",
+      "values": {
+        "revenue": 582300000,
+        "costOfRevenue": 133600000,
+        "operatingIncome": -175900000,
+        "netIncome": -190400000,
+        "epsDiluted": -0.68,
+        "sharesDiluted": 280381615,
+        "operatingCashFlow": 2246100000,
+        "capex": 5657400000,
+        "rnd": 191000000,
+        "sbc": 102500000,
+        "cash": 8042100000,
+        "totalDebt": 8545700000
+      }
+    },
+    {
+      "end": "2026-09-30",
+      "filed": "2026-11-12",
+      "url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926126008/tm2629571d1_ex99-1.htm",
+      "values": {
+        "revenue": 980800000,
+        "costOfRevenue": 219700000,
+        "operatingIncome": 50400000,
+        "netIncome": -37500000,
+        "epsDiluted": -0.13,
+        "sharesDiluted": 298010566,
+        "operatingCashFlow": -273000000,
+        "capex": 7300400000,
+        "rnd": 118600000,
+        "sbc": 58700000,
+        "cash": 7425600000,
+        "totalDebt": 14190800000
+      }
+    }
+  ]
+}
