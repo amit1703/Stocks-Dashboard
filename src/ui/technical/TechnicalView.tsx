@@ -21,7 +21,8 @@ import { RulesPanel } from './RulesPanel';
 import { CHART_HEIGHT, TechnicalChart } from './TechnicalChart';
 import { addMark, fetchEarnings, fetchMarks, fetchTechnicalPage, removeMark, UnknownTickerError } from './technicalApi';
 import { formatBarTime } from './time';
-import { SetupStory } from './SetupStory';
+import { setupOverlays } from './chartModel';
+import { SetupCard } from './SetupCard';
 import { TimeframeTabs } from './TimeframeTabs';
 import { useHiding } from './useHiding';
 import { useMarkChange } from './useMarkChange';
@@ -30,15 +31,17 @@ import { useTechSettings } from './useTechSettings';
 const SECTION = 'text-sm font-medium tracking-wide text-muted uppercase';
 
 /** The technical page of one stock. children: what stands under the figures, such as the AI opinion. */
-export function TechnicalView({ ticker, timeframe, children }: {
-  ticker: string; timeframe: Timeframe; children?: ReactNode;
+export function TechnicalView({ ticker, timeframe, focusOnSetup = false, children }: {
+  /** focusOnSetup: the chart starts with only what stands out in it. */
+  ticker: string; timeframe: Timeframe; focusOnSetup?: boolean; children?: ReactNode;
 }): JSX.Element {
   const lang = useLang();
   const messages = useMessages();
   const t = messages.technical.chart;
   const [settings, setSettings] = useTechSettings();
   const [overlays, setOverlays] = useOverlays();
-  const on = useMemo(() => new Set(overlays ?? []), [overlays]);
+  const chosen = useMemo(() => new Set(overlays ?? []), [overlays]);
+  const [onlySetup, setOnlySetup] = useState(focusOnSetup);
   const [page, setPage] = useState<TechnicalPageData | null>(null);
   const [marks, setMarks] = useState<Mark[]>([]);
   const [reportedAt, setReportedAt] = useState<number[] | null>(null);
@@ -50,7 +53,7 @@ export function TechnicalView({ ticker, timeframe, children }: {
   const refetch = useCallback(() => setVersion((n) => n + 1), []);
   const closeMenu = useCallback(() => setClicked(null), []);
   const { busy, failed: changeFailed, run } = useMarkChange(refetch);
-  const { shownPage, hide, lastHidden, forget } = useHiding({ page, marks, on, setOverlays, run });
+  const { shownPage, hide, lastHidden, forget } = useHiding({ page, marks, on: chosen, setOverlays, run });
 
   useEffect(forget, [ticker, timeframe, forget]);
 
@@ -84,6 +87,10 @@ export function TechnicalView({ ticker, timeframe, children }: {
 
   // While another timeframe loads the old chart stays; if it fails, the old chart would stand under the wrong name.
   const shown = page && (page.timeframe === timeframe || state !== 'failed') ? shownPage : null;
+  const setup = shown?.setup && shown.setup.events.length > 0 ? shown.setup : null;
+  // What stands out are days, so the longer look at it is on daily candles.
+  const focused = onlySetup && setup !== null && shown?.timeframe === '1d';
+  const on = useMemo(() => (focused && shown ? setupOverlays(shown) : chosen), [focused, shown, chosen]);
   const loading = state === 'loading' || (state === 'ready' && page?.timeframe !== timeframe);
   const anchors = marks.filter((mark) => mark.kind === 'anchor').sort((a, b) => a.value - b.value);
   const { readout } = page ?? {};
@@ -118,7 +125,7 @@ export function TechnicalView({ ticker, timeframe, children }: {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
             <div className="flex items-center justify-between gap-2.5 max-sm:w-full">
               <TimeframeTabs ticker={ticker} timeframe={timeframe} />
-              {overlays && (
+              {overlays && !focused && (
                 <LayersMenu
                   timeframe={timeframe} on={overlays} onChange={setOverlays} page={shown} candle={hovered} reportedAt={reportedAt}
                   anchors={anchors} busy={busy} onRemoveAnchor={(mark) => run(() => removeMark(ticker, mark.id))}
@@ -127,8 +134,8 @@ export function TechnicalView({ ticker, timeframe, children }: {
             </div>
             {shown && <CandleFigures page={shown} candle={hovered} />}
           </div>
-          {shown?.setup && shown.setup.events.length > 0 && (
-            <p className="max-w-[110ch] text-sm"><SetupStory events={shown.setup.events} complete={shown.asOf.complete} inline /></p>
+          {shown && setup && (
+            <SetupCard setup={setup} complete={shown.asOf.complete} focused={focused} onFocus={shown.timeframe === '1d' ? setOnlySetup : undefined} />
           )}
           {changeFailed && <p role="alert" className="text-sm text-warn">{t.changeFailed}</p>}
 
@@ -144,9 +151,9 @@ export function TechnicalView({ ticker, timeframe, children }: {
             <div aria-busy={loading} className={`space-y-4 transition-opacity ${loading ? 'opacity-50' : ''}`}>
               <div className="relative">
                 <TechnicalChart
-                  page={shown} on={on} reportedAt={reportedAt ?? undefined} onHover={setHovered}
+                  page={shown} on={on} focused={focused} reportedAt={reportedAt ?? undefined} onHover={setHovered}
                   onCandleClick={(candle, point) => { if (!loading) setClicked({ candle, ...point }); }}
-                  onItemClick={(item) => { if (!loading && !busy) hide(item); }}
+                  onItemClick={focused ? undefined : (item) => { if (!loading && !busy) hide(item); }}
                 />
                 {hovered && <LineFigures page={shown} on={on} candle={hovered} reported={on.has('earnings') && isReportDay} />}
                 {lastHidden && (
@@ -173,7 +180,7 @@ export function TechnicalView({ ticker, timeframe, children }: {
                   {t.source(t.sources[shown.source], formatBarTime(shown.asOf.t, shown.timeframe, lang))}
                   {!shown.asOf.complete && ` · ${t.sessionOpen}`}
                 </p>
-                <p>{t.clickHint}</p>
+                {!focused && <p>{t.clickHint}</p>}
                 {/* The licence of the chart library asks for its notice and this link. */}
                 <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" dir="ltr" className="hover:text-text hover:underline">
                   TradingView Lightweight Charts™, Copyright © 2025 TradingView, Inc.

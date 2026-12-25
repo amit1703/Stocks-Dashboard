@@ -2,7 +2,7 @@
 
 import {
   CandlestickSeries, createChart, createSeriesMarkers, HistogramSeries, LineSeries, LineStyle, TickMarkType,
-  type IChartApi, type ISeriesApi, type ISeriesMarkersPluginApi, type MouseEventParams, type SeriesType,
+  type AutoscaleInfo, type IChartApi, type ISeriesApi, type ISeriesMarkersPluginApi, type MouseEventParams, type SeriesType,
   type Time, type UTCTimestamp,
 } from 'lightweight-charts';
 import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type JSX, type KeyboardEvent } from 'react';
@@ -14,6 +14,7 @@ import { buildChartModel, type ModelPoint, type Pane } from './chartModel';
 import { LINE_STYLE, OVERLAY_COLORS, type OverlaySwitch } from './overlays';
 import { EARNINGS_ID, EarningsPrimitive } from './EarningsPrimitive';
 import { LevelsPrimitive } from './LevelsPrimitive';
+import { NOTHING, SetupPrimitive } from './SetupPrimitive';
 import { PROFILE_ID, ProfilePrimitive } from './ProfilePrimitive';
 import { formatBarTime, formatTick } from './time';
 
@@ -23,6 +24,9 @@ export const CHART_HEIGHT = 'h-[560px] md:h-[clamp(600px,calc(100vh-196px),1000p
 const FIRST_VIEW: Record<Timeframe, number> = { '1d': 250, '4h': 120, '1h': 70 };
 /** Narrower than this a candle cannot be read, so a phone starts with fewer of them. */
 const MIN_CANDLE_WIDTH = 3.5;
+/** A setup has to be seen whole, even if its candles are thin. */
+const MIN_FOCUSED_WIDTH = 1.6;
+const NARROW = 640;
 const PRICE_SCALE_WIDTH = 60;
 const EMPTY_AT_END = 0.16;   // of the bars shown, so that volume by price does not lie under the newest candles
 const STRETCH: Record<Pane, number> = { price: 8, volume: 1.5, cci: 1.5 };
@@ -44,7 +48,7 @@ interface Drawn {
   levels: LevelsPrimitive;
   profile: ProfilePrimitive;
   earnings: EarningsPrimitive;
-  /** Pivots, and the touches and the break of a key line. */
+  setup: SetupPrimitive;
   markers: ISeriesMarkersPluginApi<Time>;
   /** Everything a switch can remove. */
   series: Map<ISeriesApi<SeriesType>, ChartItem>;
@@ -66,14 +70,16 @@ function onEveryCandle([from, to]: ModelPoint[], candles: Candle[]): ModelPoint[
   return candles.slice(first, last + 1).map(({ t }, i) => ({ time: t, value: from.value + ((to.value - from.value) * i) / (last - first) }));
 }
 
-export function TechnicalChart({ page, on, reportedAt, onCandleClick, onItemClick, onHover }: {
+export function TechnicalChart({ page, on, focused = false, reportedAt, onCandleClick, onItemClick, onHover }: {
   page: TechnicalPageData;
   on: Set<OverlaySwitch>;
+  /** The chart is about its setup: the first view holds all of it, with room for the texts. */
+  focused?: boolean;
   /** When the company reported its results, in unix seconds. */
   reportedAt?: number[];
   /** point: where the candle was clicked, in pixels from the top left corner of the chart. */
   onCandleClick?: (candle: Candle, point: { x: number; y: number }) => void;
-  /** A click on a line, a level, a bar of volume and so on. Such a click is not a click on a candle. */
+  /** A click on a line, a level, a bar of volume and so on. Such a click is not a click on a candle. Without it nothing can be hidden. */
   onItemClick?: (item: ChartItem) => void;
   onHover?: (candle: Candle | null) => void;
 }): JSX.Element {
@@ -127,10 +133,13 @@ export function TechnicalChart({ page, on, reportedAt, onCandleClick, onItemClic
     candles.attachPrimitive(levels);
     const earnings = new EarningsPrimitive(reach());
     candles.attachPrimitive(earnings);
-    drawn.current = { chart, candles, levels, profile, earnings, markers: createSeriesMarkers(candles, []), series: new Map() };
+    const setup = new SetupPrimitive();
+    candles.attachPrimitive(setup);
+    drawn.current = { chart, candles, levels, profile, earnings, setup, markers: createSeriesMarkers(candles, []), series: new Map() };
 
     const candleAt = (event: MouseEventParams) => latest.current.candles.get(event.time as number) ?? null;
     const itemAt = ({ hoveredInfo }: MouseEventParams): ChartItem | null => {
+      if (!latest.current.onItemClick) return null;   // nothing can be hidden now
       if (hoveredInfo?.objectId === EARNINGS_ID) return { kind: 'overlay', id: 'earnings' };
       if (hoveredInfo?.objectId === PROFILE_ID) return { kind: 'overlay', id: 'volumeProfile' };
       if (hoveredInfo?.sourceKind === 'series-primitive') {
@@ -144,7 +153,7 @@ export function TechnicalChart({ page, on, reportedAt, onCandleClick, onItemClic
     const onPress = (event: PointerEvent) => { byTouch = event.pointerType !== 'mouse'; };
     element.addEventListener('pointerdown', onPress, { capture: true });
     const tappedItem = ({ point, paneIndex, seriesData }: MouseEventParams): ChartItem | null => {
-      if (!point || !drawn.current) return null;
+      if (!point || !drawn.current || !latest.current.onItemClick) return null;
       const inPrice = (paneIndex ?? 0) === 0;
       if (inPrice && earnings.hitTest(point.x, point.y)) return { kind: 'overlay', id: 'earnings' };
       const level = inPrice ? levels.hitTest(point.x, point.y) : null;
@@ -192,7 +201,7 @@ export function TechnicalChart({ page, on, reportedAt, onCandleClick, onItemClic
 
   useEffect(() => {
     if (!drawn.current) return;
-    const { chart, candles, levels, profile, earnings, markers, series } = drawn.current;
+    const { chart, candles, levels, profile, earnings, setup, markers, series } = drawn.current;
     const styles = getComputedStyle(container.current!);
     const color = (value: string) => value.replace(/var\((--[\w-]+)\)/, (_, name: string) => styles.getPropertyValue(name).trim());
 
@@ -253,38 +262,45 @@ export function TechnicalChart({ page, on, reportedAt, onCandleClick, onItemClic
       added.setData(pointsOf(onEveryCandle(segment.data, page.candles)));
       series.set(added, { kind: 'overlay', id: segment.overlay });
     }
+    // On a phone the name would cover the touches. The sentence over the chart has it.
+    const narrow = container.current!.clientWidth < NARROW;
     levels.setLevels(
-      [...model.levels, ...model.keyLines.map(({ role, ...line }) => ({ ...line, name: t.keyLines[role] }))]
+      [...model.levels, ...(model.setup?.lines ?? []).map(({ role, ...line }) => ({ ...line, name: narrow ? '' : t.keyLines[role] }))]
         .map((level) => ({ ...level, color: color(level.color) })),
       { background: color('var(--bg)'), font: `500 12px ${styles.fontFamily}` },
     );
     profile.setCandles(model.profile, { up: color('var(--candle-up)59'), down: color('var(--muted)66') });
     earnings.setMarks(model.earnings, { color: OVERLAY_COLORS.earnings, background: color('var(--bg)'), fontFamily: styles.fontFamily });
-    const beside = (side: 'high' | 'low') => (side === 'high' ? 'aboveBar' as const : 'belowBar' as const);
-    markers.setMarkers([
-      ...model.markers.map(({ time, side }) => ({
-        time: time as UTCTimestamp, position: beside(side), shape: side === 'high' ? 'arrowDown' as const : 'arrowUp' as const, color: color('var(--text)'), size: 0.6,
-      })),
-      ...model.touches.map(({ time, side }) => ({
-        time: time as UTCTimestamp, position: beside(side), shape: 'circle' as const, color: color('var(--text)'), size: 0.8,
-      })),
-      ...model.breaks.map(({ time, direction }) => ({
-        time: time as UTCTimestamp, position: beside(direction === 'up' ? 'low' : 'high'), size: 1.4,
-        shape: direction === 'up' ? 'arrowUp' as const : 'arrowDown' as const, color: color(direction === 'up' ? 'var(--candle-up)' : 'var(--candle-down)'),
-      })),
-    ].sort((a, b) => a.time - b.time));
+    markers.setMarkers(model.markers.map(({ time, side }) => ({
+      time: time as UTCTimestamp, position: side === 'high' ? 'aboveBar' as const : 'belowBar' as const,
+      shape: side === 'high' ? 'arrowDown' as const : 'arrowUp' as const, color: color('var(--text)'), size: 0.6,
+    })));
+    setup.setDrawing(
+      model.setup ? { ...model.setup, flags: model.setup.marks.map(({ event, ...mark }) => ({ ...mark, text: inDirection(t.setupMark(event), lang) })) } : NOTHING,
+      { color: color('var(--setup)'), ink: color('var(--bg)'), fontFamily: styles.fontFamily },
+    );
+    // A chart about the line always has it in the picture, and not only when the candles reach it.
+    const prices = (focused ? model.setup?.lines ?? [] : []).map((line) => line.price);
+    candles.applyOptions({ autoscaleInfoProvider: (original: () => AutoscaleInfo | null) => {
+      const info = original();
+      if (!info?.priceRange) return info;
+      const { minValue, maxValue } = info.priceRange;
+      return { ...info, priceRange: { minValue: Math.min(minValue, ...prices), maxValue: Math.max(maxValue, ...prices) } };
+    } });
+    candles.priceScale().applyOptions({ scaleMargins: focused ? { top: 0.14, bottom: 0.14 } : { top: 0.08, bottom: 0.06 } });
     chart.panes().forEach((pane, i) => { if (paneIds[i]) pane.setStretchFactor(STRETCH[paneIds[i]]); });
 
     // Another stock or timeframe starts at its newest candles. Anything else keeps the place the reader scrolled to.
-    const view = `${page.ticker}:${page.timeframe}`;
+    const view = `${page.ticker}:${page.timeframe}:${focused}`;
     if (shown.current.view !== view) {
-      const readable = Math.floor((container.current!.clientWidth - PRICE_SCALE_WIDTH) / MIN_CANDLE_WIDTH);
+      const readable = Math.floor((container.current!.clientWidth - PRICE_SCALE_WIDTH) / (focused ? MIN_FOCUSED_WIDTH : MIN_CANDLE_WIDTH));
       const last = page.candles.length - 1;
-      const bars = Math.min(FIRST_VIEW[page.timeframe], Math.max(readable, 30), page.candles.length);
+      const wanted = focused && model.setup ? last - model.setup.since + 1 : FIRST_VIEW[page.timeframe];
+      const bars = Math.min(wanted, Math.max(readable, 30), page.candles.length);
       chart.timeScale().setVisibleLogicalRange({ from: last - bars + 1, to: last + Math.ceil(bars * EMPTY_AT_END) });
     }
     shown.current = { candles: page.candles, view };
-  }, [model, page, lang, t]);
+  }, [model, page, focused, lang, t]);
 
   function onKeyDown(event: KeyboardEvent) {
     const step = KEY_STEPS[event.key];

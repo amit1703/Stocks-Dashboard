@@ -1,7 +1,7 @@
 import { samplePage } from '@/fixtures/technical/samplePage';
 import type { KeyLine, SetupEvent } from '@/src/technical/setups';
 import type { Level } from '@/src/technical/types';
-import { buildChartModel } from './chartModel';
+import { buildChartModel, setupOverlays } from './chartModel';
 import { DEFAULT_ON, OVERLAY_IDS, overlaysFor, type OverlaySwitch } from './overlays';
 
 const daily = samplePage('NVDA', '1d');
@@ -121,16 +121,18 @@ describe('the lines of the setup', () => {
 
   test('a broken resistance is drawn with its touches and the day of the break, however far the other levels are', () => {
     const model = buildChartModel(withSetup([broke(line(100))]), all);
-    expect(model.keyLines).toEqual([expect.objectContaining({ id: 'key-100', role: 'brokenResistance', price: 100, dashed: false })]);
-    expect(model.touches).toEqual([{ time: at(90).t, side: 'high' }, { time: at(40).t, side: 'high' }]);
-    expect(model.breaks).toEqual([{ time: at(2).t, direction: 'up' }]);
+    expect(model.setup).toMatchObject({
+      lines: [{ id: 'key-100', role: 'brokenResistance', price: 100, dashed: false }],
+      zones: [{ from: at(90).t, top: 100, bottom: 99 }],
+      touches: [{ time: at(90).t, price: 99, side: 'above' }, { time: at(40).t, price: 100, side: 'above' }],
+      marks: [{ time: at(2).t, price: at(2).l, side: 'below' }],
+      path: null,
+    });
   });
 
-  test('a support that the price comes near to has touches below, and no break', () => {
+  test('a support that the price comes near to has touches below, and its mark is at the last candle', () => {
     const model = buildChartModel(withSetup([{ kind: 'near', side: 'below', line: line(100), pctAway: -1, recentPct: -3 }]), all);
-    expect(model.keyLines).toEqual([expect.objectContaining({ role: 'support' })]);
-    expect(model.touches.map((touch) => touch.side)).toEqual(['low', 'low']);
-    expect(model.breaks).toEqual([]);
+    expect(model.setup).toMatchObject({ lines: [{ role: 'support' }], touches: [{ side: 'below' }, { side: 'below' }], marks: [{ time: at(0).t, side: 'below' }] });
   });
 
   test('it takes the place of a level at the same price, and only of that one', () => {
@@ -138,9 +140,30 @@ describe('the lines of the setup', () => {
     expect(buildChartModel(withSetup([broke(line(100))], levels), all).levels.map((one) => one.id)).toEqual(['110', 'near mine']);
   });
 
-  test('it goes with the switch of the levels, and an intraday chart has only the line', () => {
-    expect(buildChartModel(withSetup([broke(line(100))]), without('levels'))).toMatchObject({ keyLines: [], touches: [], breaks: [] });
-    const hourly = buildChartModel({ ...samplePage('NVDA', '1h'), setup: withSetup([broke(line(100))]).setup }, all);
-    expect(hourly).toMatchObject({ keyLines: [{ price: 100 }], touches: [], breaks: [] });
+  test('it is drawn with every layer off, and an intraday chart has only the line', () => {
+    const page = withSetup([broke(line(100))]);
+    expect(buildChartModel(page, new Set()).setup).toEqual(buildChartModel(page, all).setup);
+    const hourly = buildChartModel({ ...samplePage('NVDA', '1h'), setup: page.setup }, all);
+    expect(hourly.setup).toMatchObject({ lines: [{ price: 100 }], touches: [], marks: [] });
+    expect(buildChartModel({ ...daily, setup: null }, all).setup).toBeNull();
+  });
+
+  test('a setup without a line is marked on the chart too', () => {
+    const { setup } = buildChartModel(withSetup([{ kind: 'momentum', risePct: 40, pctFromHigh: 1 }]), new Set());
+    expect(setup).toMatchObject({ lines: [], marks: [{ time: at(0).t, side: 'above' }], path: { from: { time: at(63).t }, to: { time: at(0).t } } });
+  });
+
+  test('of two marks that would cover each other the first stays', () => {
+    const { setup } = buildChartModel(withSetup([broke(line(100)), { kind: 'volume', ratio: 3, movePct: 2 }]), new Set());
+    expect(setup!.marks.map(({ event }) => event.kind)).toEqual(['break']);
+  });
+
+  test('the first view starts a little before the first touch', () => {
+    expect(buildChartModel(withSetup([broke(line(100))]), all).setup!.since).toBe(daily.candles.length - 1 - 90 - 18);
+  });
+
+  test('alone, the chart has the long average only when the setup is about it', () => {
+    expect([...setupOverlays(withSetup([broke(line(100))]))]).toEqual(['volume']);
+    expect([...setupOverlays(withSetup([{ kind: 'momentum', risePct: 40, pctFromHigh: 1 }]))]).toEqual(['volume', 'sma200d']);
   });
 });
