@@ -100,8 +100,8 @@ export const interestingChartsSchema: z.ZodType<InterestingCharts> = z.object({
   stocks: z.array(setup.extend({
     ticker: z.string().min(1), name: z.string().min(1), close: z.number(), changePct: nullableNumber,
     closes: z.array(z.number()), guide: z.array(nullableNumber).nullable(), touches: z.array(z.object({ i: z.number().int(), price: z.number() })),
-    oldPricesT: time.nullable(), own: z.boolean(),
+    oldPricesT: time.nullable(), own: z.boolean(), strong: z.boolean(),
   })),
-  ownScanned: z.number().int(), scanned: z.number().int(), failed: z.array(z.string()), waiting: z.number().int(), sources: z.array(z.enum(['yahoo', 'twelvedata', 'sample'])),
+  ownScanned: z.number().int(), scanned: z.number().int(), failed: z.array(z.string()), waiting: z.number().int(), strongWaiting: z.boolean(), sources: z.array(z.enum(['yahoo', 'twelvedata', 'sample'])),
   asOf: z.object({ t: time, complete: z.boolean() }).nullable(),
 });
