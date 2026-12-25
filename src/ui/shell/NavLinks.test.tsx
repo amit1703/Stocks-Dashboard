@@ -17,14 +17,14 @@ function links(pathname: string) {
   return result;
 }
 
-test('the bar has five screens, in this order', () => {
+test('the bar has six screens, in this order', () => {
   expect(Object.entries(links('/').hrefs)).toEqual([
-    ['Watchlist', '/'], ['Fundamentals', '/stock'], ['Technical', '/technical'], ['News', '/news'], ['Today', '/today'],
+    ['Home', '/'], ['Watchlist', '/watchlist'], ['Fundamentals', '/stock'], ['Technical', '/technical'], ['News', '/news'], ['Today', '/today'],
   ]);
 });
 
 test.each([
-  ['/', 'Watchlist'], ['/stock', 'Fundamentals'], ['/stock/NVDA', 'Fundamentals'], ['/stock/NVDA/revenue', 'Fundamentals'],
+  ['/', 'Home'], ['/watchlist', 'Watchlist'], ['/stock', 'Fundamentals'], ['/stock/NVDA', 'Fundamentals'], ['/stock/NVDA/revenue', 'Fundamentals'],
   ['/technical', 'Technical'], ['/technical/NVDA', 'Technical'], ['/technical/learn/cci20', 'Technical'], ['/news', 'News'], ['/today', 'Today'],
 ])('on %s only %s is marked', (pathname, name) => {
   expect(links(pathname).current).toEqual([name]);
@@ -41,5 +41,5 @@ test.each(['/stock/NVDA', '/stock/NVDA/revenue', '/technical/NVDA', '/technical/
 test('the bar is in Hebrew', () => {
   path.current = '/technical';
   render(<LanguageProvider lang="he"><NavLinks /></LanguageProvider>);
-  expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual(['רשימת מעקב', 'פונדמנטלי', 'טכני', 'חדשות', 'היום']);
+  expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual(['בית', 'רשימת מעקב', 'פונדמנטלי', 'טכני', 'חדשות', 'היום']);
 });

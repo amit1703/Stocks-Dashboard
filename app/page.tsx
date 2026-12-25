@@ -1,15 +1,10 @@
-import { NewsBrief } from '@/src/ui/news/NewsBrief';
-import { MarketLine } from '@/src/ui/shell/MarketLine';
-import { WatchlistPanel } from '@/src/ui/shell/WatchlistPanel';
+import { HomeView } from '@/src/ui/home/HomeView';
 
+/** A short picture of everything. Each part leads to its own screen. */
 export default function Home() {
   return (
-    <main className="mx-auto max-w-[1760px] space-y-8 px-5 py-8 sm:px-8 sm:py-10 xl:px-12">
-      <MarketLine />
-      <div className="grid gap-x-20 gap-y-16 xl:grid-cols-2">
-        <WatchlistPanel />
-        <NewsBrief />
-      </div>
+    <main className="mx-auto max-w-[1760px] px-5 py-8 pb-24 sm:px-8 sm:py-12 xl:px-12">
+      <HomeView />
     </main>
   );
 }

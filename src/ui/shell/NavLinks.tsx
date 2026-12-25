@@ -12,7 +12,8 @@ export function NavLinks({ className = '' }: { className?: string }): JSX.Elemen
   const { nav } = t.technical.shell;
   const screen = usePathname().split('/')[1];
   const links = [
-    { name: t.watchlist, href: '/', current: screen === '' },
+    { name: t.home.menu, href: '/', current: screen === '' },
+    { name: t.watchlist, href: '/watchlist', current: screen === 'watchlist' },
     { name: nav.fundamentals, href: '/stock', current: screen === 'stock' },
     { name: nav.technical, href: '/technical', current: screen === 'technical' },
     { name: t.news, href: newsPath(), current: screen === 'news' },
