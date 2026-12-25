@@ -23,11 +23,13 @@ test('an empty list shows the empty state', async () => {
   expect(await screen.findByText(EMPTY)).toBeInTheDocument();
 });
 
-test('a row shows ticker, name, price and coloured growth, and links to the stock page', async () => {
+test('a row shows ticker, name, price and coloured growth, and links to both screens of the stock', async () => {
   serve(ITEMS);
   render(<WatchlistPanel />);
   const nvda = (await screen.findByText('NVIDIA Corp')).closest('li')!;
-  expect(within(nvda).getByRole('link')).toHaveAttribute('href', '/stock/NVDA');
+  expect(within(nvda).getByRole('link', { name: /NVIDIA Corp/ })).toHaveAttribute('href', '/stock/NVDA');
+  expect(within(nvda).getByRole('link', { name: 'Fundamentals NVDA' })).toHaveAttribute('href', '/stock/NVDA');
+  expect(within(nvda).getByRole('link', { name: 'Technical NVDA' })).toHaveAttribute('href', '/technical/NVDA');
   expect(within(nvda).getByText('$212.40')).toBeInTheDocument();
   expect(within(nvda).getByText('Dec 23')).toBeInTheDocument();
   expect(within(nvda).getByText('+103.0%')).toHaveClass('text-pos');

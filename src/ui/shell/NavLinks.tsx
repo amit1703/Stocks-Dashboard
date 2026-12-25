@@ -15,14 +15,15 @@ function tickerOf(pathname: string): string | null {
 
 /** The screens of the site, in the top bar. Fundamentals and Technical keep the stock that is open. */
 export function NavLinks({ className = '' }: { className?: string }): JSX.Element {
-  const { nav } = useMessages().technical.shell;
+  const t = useMessages();
+  const { nav } = t.technical.shell;
   const pathname = usePathname();
   const ticker = tickerOf(pathname);
   const screen = pathname.split('/')[1];
   const links = [
-    { name: nav.news, href: '/news', current: screen === 'news' },
-    // The home page holds the watchlist with the results of each company.
-    { name: nav.fundamentals, href: ticker ? stockPath(ticker) : '/', current: screen === '' || screen === 'stock' },
+    { name: t.watchlist, href: '/', current: screen === '' },
+    // Without a stock in the address, /stock and /technical open the last one looked at.
+    { name: nav.fundamentals, href: ticker ? stockPath(ticker) : '/stock', current: screen === 'stock' },
     { name: nav.technical, href: ticker ? technicalPath(ticker) : '/technical', current: screen === 'technical' },
     { name: nav.glossary, href: '/glossary', current: screen === 'glossary' },
   ];

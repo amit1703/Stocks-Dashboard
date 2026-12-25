@@ -24,7 +24,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 
 - News on the home page: SEC filings, Yahoo Finance per company, the Federal Reserve, Nvidia's newsroom, MarketWatch and Trump's posts. All six answered on December 24, 2026, without a key.
 
-- The Technical screen: the list, and the chart page of a stock with its indicators, levels, trend lines, channel, marks and state in figures. Checked in a browser with real IBM prices from Alpha Vantage's public demo (10 years of daily candles, and 21 sessions of 5-minute bars), at desktop and phone size, in both languages. The date of IBM's latest results came from the SEC.
+- The Technical screen: the chart page of a stock with its indicators, levels, trend lines, channel, marks and state in figures. Checked in a browser with real IBM prices from Alpha Vantage's public demo (10 years of daily candles, and 21 sessions of 5-minute bars), at desktop and phone size, in both languages. The date of IBM's latest results came from the SEC.
 
 ## Not verified
 
@@ -62,9 +62,8 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - **Technical: no pre-market or after-hours prices**, and prices are not adjusted for dividends.
 - **Technical: foreign companies** have no VWAP from their last results, because they do not file them on Form 8-K.
 - **Technical: a candle** can be chosen with a mouse or touch, not with the keyboard.
-- **Technical: the list** does not say when its prices are old. The chart page does. When old prices were stored during a session, that page also says that the session is still open.
+- **Technical: old prices** that were stored during a session are shown with their date, and the page also says that the session is still open.
 - **Technical: the AI reading** is written once a day and once more after the close, so asking again in between gives the same text.
-- **Technical: the first opening of a long watchlist** is slow, because the stocks are loaded one after another.
 
 ## Left for later
 
