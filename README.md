@@ -12,17 +12,24 @@ cp .env.example .env.local
 open -e .env.local           # on a Mac; any text editor works
 ```
 
-Fill in `SEC_CONTACT` with your name and email address, and save. Then, every time:
+Fill in `SEC_CONTACT` with your name and email address, and save. Then, on a Mac, double-click `start.command`. The first time it puts a shortcut on the desktop. It gets the newest version, prepares it, starts the dashboard, opens the browser and prints the address for a phone on the same Wi-Fi. Closing its window stops the dashboard.
 
-```bash
-npm run dev
-```
+- Preparing takes a minute or two, only after an update. It runs the built site and not `npm run dev`, so the screens open faster.
+- Without a connection it starts the version that is already there. It never touches changes that you made in the folder; when they block an update, it says so. Only a `package-lock.json` that npm rewrote is set aside, with `git stash`.
+- When a new version does not start, it goes back to the last one that did, and stays there until a newer one arrives.
+- The details of the last start are in `.start/log.txt`. The code is in `scripts/start/`.
 
-Open <http://localhost:3000>. From a phone on the same Wi-Fi, open `http://<mac-ip>:3000`; `ipconfig getifaddr en0` prints the address of a Mac. Stop the dashboard with Ctrl+C.
+Without a Mac, or for development, use `npm run dev`, open <http://localhost:3000>, and stop it with Ctrl+C.
 
 After a change to `.env.local`, stop it and start it again.
 
 The watchlist and everything that was loaded are in `data/app.db`. Styles are read only from `app/` and `src/` (see the top of `app/globals.css`), so that writing to this file does not rebuild the open pages. Keep class names in these two folders.
+
+## Backup
+
+While the dashboard runs, it copies `data/app.db` once a day to `stocks-dashboard-backups` in your home folder. It keeps the last seven copies, and one of each of the four weeks before. The keys in `.env.local` are not in it. The copies are on the same computer, so they help when the project or its data is deleted or damaged, and not when the computer is lost. The code is in `src/server/backup.ts`.
+
+To bring one back, stop the dashboard and double-click `restore.command`. What was there before is kept in `data/`, under a name with `before-restore`.
 
 ## Settings
 
