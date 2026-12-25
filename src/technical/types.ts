@@ -20,7 +20,8 @@ export interface AnchoredVwap { id: string; anchorT: number; points: LinePoint[]
 /** i counts from the start of the whole daily history, which is longer than the candles of a page. To find the bar on a page, use t. */
 export interface Pivot { i: number; t: number; side: 'high' | 'low'; price: number; }
 export interface Level { id: string; kind: 'support' | 'resistance' | 'atPrice'; price: number; low: number; high: number;
-  touches: Pivot[]; score: number; origin: 'auto' | 'manual'; markId?: number; }
+  touches: Pivot[]; score: number; origin: 'auto' | 'manual'; markId?: number;
+  weak?: true; }   // the price did not clearly turn there twice within the last year
 export interface TrendLine { kind: 'up' | 'down'; from: { t: number; price: number }; to: { t: number; price: number };
   valueNow: number; touches: number; slopePctPerMonth: number; }   // `to` is on the last bar; a month is 21 bars
 export interface Channel { bars: number; from: { t: number; mid: number }; to: { t: number; mid: number };
@@ -66,6 +67,5 @@ export interface TechnicalPageData {
 }
 export type MarkKind = 'anchor' | 'level' | 'hiddenLevel';      // value: unix seconds for 'anchor', a price otherwise
 export interface Mark { id: number; ticker: string; kind: MarkKind; value: number; }
-export type Stance = 'bullish' | 'neutral' | 'bearish';
-export interface Opinion { stance: Stance; summary: string; trend: string; momentum: string; volume: string; levels: string;
-  watchFor: string; lang: Lang; model: string; asOfT: number; createdAt: string; }
+/** What the AI adds to the page. The state of the chart itself is told by fixed rules, in outlook.ts. */
+export interface Opinion { watchFor: string; lang: Lang; model: string; asOfT: number; createdAt: string; }

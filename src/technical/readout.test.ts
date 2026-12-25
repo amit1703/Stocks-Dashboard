@@ -1,6 +1,6 @@
 import { fromCloses } from '@/fixtures/technical/synthetic';
 import { cci, ema, sma } from './indicators';
-import { buildReadout, type DailyLines } from './readout';
+import { buildReadout, withSetup, type DailyLines } from './readout';
 import type { AnchoredVwap, Level } from './types';
 
 const linesOf = (candles: ReturnType<typeof fromCloses>): DailyLines => {
@@ -52,4 +52,20 @@ test('a single bar has no change and nothing divides by zero', () => {
   const candles = fromCloses([10], 0);
   const readout = buildReadout(candles, linesOf(candles), [], null, [], [], false);
   expect(readout).toMatchObject({ changePct: null, relVolume: null, cci: null, emaCross: null, high52w: { price: 10, pctAway: 0 } });
+});
+
+test('a weak level is never the nearest one', () => {
+  const read = (levels: Level[]) => buildReadout(rising, linesOf(rising), levels, null, [], [], true);
+  const weak: Level = { ...level('support', 390), weak: true };
+  expect(read([level('support', 350), weak]).nearestSupport!.price).toBe(350);
+  expect(read([weak]).nearestSupport).toBeNull();
+});
+
+test('beside a setup, the nearest level is the one that the setup is about', () => {
+  const readout = buildReadout(rising, linesOf(rising), [level('support', 350), level('resistance', 420)], null, [], [], true);
+  const line = { price: 405, touches: [{ t: 1, price: 404 }, { t: 2, price: 405 }], held: 100, yearExtreme: false, own: false };
+  const both = withSetup(readout, { events: [{ kind: 'near', side: 'above', line, pctAway: 1.5, recentPct: 2 }] });
+  expect(both.nearestResistance).toEqual({ price: 405, pctAway: 1.5, touches: 2 });
+  expect(both.nearestSupport!.price).toBe(350);
+  expect(withSetup(readout, null)).toEqual(readout);
 });

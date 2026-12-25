@@ -85,8 +85,8 @@ async function main() {
   console.log('\n3. AI opinion');
   try {
     const opinion = await getOpinion(COMPARED, 'he');
-    line('OK  ', `${COMPARED} from ${opinion.model}: ${opinion.stance}`);
-    for (const text of [opinion.summary, opinion.trend, opinion.momentum, opinion.volume, opinion.levels, opinion.watchFor]) console.log(`      ${text}`);
+    line('OK  ', `${COMPARED} from ${opinion.model}`);
+    console.log(`      ${opinion.watchFor}`);
   } catch (error) {
     line(error instanceof NoGeminiKeyError ? 'SKIP' : 'FAIL', `${COMPARED}: ${reason(error)}`);
   }

@@ -2,16 +2,16 @@
 
 import type { JSX } from 'react';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
-import { clearShapeOf, outlookOf, type Momentum, type YearPlace } from '@/src/technical/outlook';
+import { clearShapeOf, outlookOf, type ShortTerm, type YearPlace } from '@/src/technical/outlook';
 import type { Readout, TechnicalPageData, TrendState } from '@/src/technical/types';
 import { formatBarDate } from './time';
 
 const TREND_COLOR: Record<TrendState, string> = { up: 'text-pos', down: 'text-neg', sideways: 'text-warn' };
-const MOMENTUM_COLOR: Record<Momentum, string> = { strong: 'text-pos', weakening: 'text-warn', recovering: 'text-warn', weak: 'text-neg' };
+const SHORT_TERM_COLOR: Record<ShortTerm, string> = { strong: 'text-pos', weakening: 'text-warn', recovering: 'text-warn', weak: 'text-neg' };
 const PLACE_COLOR: Record<YearPlace, string> = { nearHigh: 'text-pos', upper: '', middle: '', lower: '', nearLow: 'text-neg' };
 
 type Place = Readout['high52w'];
-const nextOf = (level: Place | null, extreme: Place) => ({ ...(level ?? extreme), isYearExtreme: level === null });
+const nextOf = (level: Place | null, extreme: Place) => ({ ...(level ?? extreme), isYearExtreme: level === null || level.price === extreme.price });
 
 /** A stock in which nothing stands out: its state in four words, and the two prices that would change the picture. */
 export function OutlookStory({ page }: { page: TechnicalPageData }): JSX.Element {
@@ -19,10 +19,10 @@ export function OutlookStory({ page }: { page: TechnicalPageData }): JSX.Element
   const lang = useLang();
   const { readout, currency } = page;
   const shape = clearShapeOf(page);
-  const { trend, momentum, volume, place } = outlookOf(readout);
+  const { trend, shortTerm, volume, place } = outlookOf(readout);
   const states = [
-    trend && { label: t.trend, word: t.trends[trend], color: TREND_COLOR[trend] },
-    momentum && { label: t.momentum, word: t.momentums[momentum], color: MOMENTUM_COLOR[momentum] },
+    trend && { label: t.trend[trend.horizon], word: t.trends[trend.state], color: TREND_COLOR[trend.state] },
+    shortTerm && { label: t.shortTerm, word: t.shortTerms[shortTerm], color: SHORT_TERM_COLOR[shortTerm] },
     // High volume is neither good nor bad, so it has no colour of either.
     volume && { label: t.volume, word: t.volumes[volume], color: volume === 'high' ? 'text-warn' : '' },
     { label: t.place, word: t.places[place], color: PLACE_COLOR[place] },

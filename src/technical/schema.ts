@@ -21,6 +21,7 @@ const level = z.object({
   id: z.string(), kind: z.enum(['support', 'resistance', 'atPrice']),
   price: z.number(), low: z.number(), high: z.number(),
   touches: z.array(pivot), score: z.number(), origin: z.enum(['auto', 'manual']), markId: z.number().int().optional(),
+  weak: z.literal(true).optional(),
 });
 
 const trendLine = z.object({
@@ -87,9 +88,7 @@ export const technicalPageDataSchema: z.ZodType<TechnicalPageData> = z.object({
 });
 
 export const opinionSchema: z.ZodType<Opinion> = z.object({
-  stance: z.enum(['bullish', 'neutral', 'bearish']),
-  summary: z.string(), trend: z.string(), momentum: z.string(), volume: z.string(), levels: z.string(), watchFor: z.string(),
-  lang: z.enum(['en', 'he']), model: z.string(), asOfT: time, createdAt: z.iso.datetime(),
+  watchFor: z.string(), lang: z.enum(['en', 'he']), model: z.string(), asOfT: time, createdAt: z.iso.datetime(),
 });
 
 export const markSchema = z.object({
@@ -100,8 +99,8 @@ export const interestingChartsSchema: z.ZodType<InterestingCharts> = z.object({
   stocks: z.array(setup.extend({
     ticker: z.string().min(1), name: z.string().min(1), close: z.number(), changePct: nullableNumber,
     closes: z.array(z.number()), guide: z.array(nullableNumber).nullable(), touches: z.array(z.object({ i: z.number().int(), price: z.number() })),
-    oldPricesT: time.nullable(), own: z.boolean(),
+    oldPricesT: time.nullable(), own: z.boolean(), strong: z.boolean(),
   })),
-  ownScanned: z.number().int(), scanned: z.number().int(), failed: z.array(z.string()), waiting: z.number().int(), sources: z.array(z.enum(['yahoo', 'twelvedata', 'sample'])),
+  ownScanned: z.number().int(), scanned: z.number().int(), failed: z.array(z.string()), waiting: z.number().int(), strongWaiting: z.boolean(), sources: z.array(z.enum(['yahoo', 'twelvedata', 'sample'])),
   asOf: z.object({ t: time, complete: z.boolean() }).nullable(),
 });

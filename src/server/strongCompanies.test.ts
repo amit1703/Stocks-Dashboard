@@ -4,7 +4,7 @@ import { GET } from '@/app/api/strong-companies/route';
 import { openDb } from '@/src/store/db';
 import { TECH_COMPANIES } from '@/src/strength/techCompanies';
 import type { LiveDeps } from './live';
-import { listStrongCompanies } from './strongCompanies';
+import { listStrongCompanies, refreshStrongCompanies, storedStrength } from './strongCompanies';
 
 const DAY = 24 * 60 * 60 * 1000;
 const FACTS: Record<string, unknown> = { NVDA, SNOW };
@@ -58,6 +58,35 @@ test('stored figures are used while the SEC is unreachable', async () => {
   wait(5 * DAY);
   secFetch.mockRejectedValue(new Error('unreachable'));
   expect((await listStrongCompanies(deps)).strong.map((c) => c.ticker)).toEqual(['NVDA']);
+});
+
+test('the stored reports say who is strong and who was never checked, without asking the SEC', async () => {
+  const { deps, secFetch, wait } = setup();
+  expect(storedStrength(deps)).toEqual({ strong: new Set(), unread: TECH_COMPANIES.map((c) => c.ticker) });
+  expect(secFetch).not.toHaveBeenCalled();
+  await listStrongCompanies(deps);
+  wait(30 * DAY);
+  const { strong, unread } = storedStrength(deps);
+  expect([...strong]).toEqual(['NVDA']);
+  expect(unread).toHaveLength(TECH_COMPANIES.length - 2);
+});
+
+test('in the background the reports are loaded once, and those that failed again only after an hour', async () => {
+  const { deps, factRequests, wait } = setup();
+  const running = [refreshStrongCompanies(deps), refreshStrongCompanies(deps)];
+  expect(running).toEqual([true, true]);
+  await vi.waitFor(() => expect(refreshStrongCompanies(deps)).toBe(false));
+  expect([factRequests('NVDA'), factRequests('AMD')]).toEqual([1, 1]);
+  wait(DAY / 24);
+  expect(refreshStrongCompanies(deps)).toBe(true);
+  await vi.waitFor(() => expect(factRequests('AMD')).toBe(2));
+  expect(factRequests('NVDA')).toBe(1);
+});
+
+test('in the background an SEC that does not answer is no error', async () => {
+  const { deps } = setup({ fetchSecJson: async () => { throw new Error('refused'); } });
+  expect(refreshStrongCompanies(deps)).toBe(true);
+  await vi.waitFor(() => expect(refreshStrongCompanies(deps)).toBe(false));
 });
 
 test.each([[true, 'upstream_unavailable'], [false, 'sec_contact_missing']])('nothing at all is an error (contact set: %s)', async (hasSecContact, code) => {
