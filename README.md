@@ -35,6 +35,7 @@ The watchlist and everything that was loaded are in `data/app.db`. Styles are re
 | `FINNHUB_API_KEY` | More news about the companies in the watchlist |
 | `GEMINI_API_KEY` | An AI summary for each news category and for the reports of a company, headlines in Hebrew, the AI's note on what would change a chart, and the whole Today screen |
 | `GEMINI_MODEL` | Another Gemini model than the default, `gemini-3.5-flash-lite` |
+| `VIDEOS_A_DAY` | The most videos the Investors screen summarizes in 24 hours. Without it there is no limit; with a free Gemini key use `12` |
 | `TWELVEDATA_API_KEY` | Prices, asked for only when Yahoo Finance does not answer |
 
 ## Screens
@@ -117,7 +118,7 @@ The prompts are in `src/news/summarize.ts` and `src/news/translate.ts`.
 - **It works by itself.** While the dashboard runs, also with no page open, it checks the channels every half hour and summarizes each new video once. The timer starts in `instrumentation.ts`. After a break it catches up on the videos of the last 10 days.
 - New videos come from YouTube's own feed of each channel, without a key. Only regular videos are read, no Shorts and no live streams.
 - Gemini gets the public address of the video and watches it itself. Nothing about you or your watchlist is sent. On the free tier Google uses what it receives to improve its products.
-- The free tier allows 8 hours of YouTube video a day. The dashboard sends at most 12 videos in 24 hours, a minute apart, so the first days after a break can take longer. When the limit is reached, the page says so and the work goes on later. When prepaid credit is used up the page says that too; Google does not move such a key to the free tier by itself.
+- There is no daily limit by default. The free tier of Gemini allows 8 hours of YouTube video a day, so with a free key set `VIDEOS_A_DAY=12` in `.env.local`. Videos are then sent a minute apart, and when the limit is reached the page says so and the work goes on later. When prepaid credit is used up the page says that too; Google does not move such a key to the free tier by itself.
 - On the paid tier, four people with about 45 videos a month cost up to about $2 a month with the default model, by the prices of December 2026.
 - A video that fails is tried again after half an hour, and then less and less often. "Check now" tries at once.
 - The model can misunderstand, or mix up who said what when several people talk. A point of the general picture is dropped when it has no video, or a figure that the notes of its videos do not contain.
