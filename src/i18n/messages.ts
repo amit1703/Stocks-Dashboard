@@ -5,7 +5,7 @@ import type { Concern, Obstacle } from '@/src/strength/strength';
 import type { SetupEvent, SetupGroup } from '@/src/technical/setups';
 import type { CandleSourceId, Stance, Timeframe, TrendState } from '@/src/technical/types';
 import type { OverlaySwitch } from '@/src/ui/technical/overlays';
-import { isolate, isolateLatin } from './bidi';
+import { isolate, isolateLatin, settingLine } from './bidi';
 import { periodLabel } from './labels';
 import type { Lang } from './lang';
 
@@ -141,6 +141,9 @@ const en = {
   tryAgain: 'Try again',
   notFound: 'Company not found',
   notFoundBody: (ticker: string) => `We could not find "${ticker}". Check the symbol and try again.`,
+  pageNotFound: 'This page does not exist',
+  pageNotFoundBody: 'The address may have a mistake in it, or the page has moved.',
+  toWatchlist: 'To the watchlist',
   setupNeeded: 'One setting is missing',
   setupNeededBody: 'The SEC gives its data only to programs that say who is asking. Add this line, with your own name and '
     + 'email address, to the file .env.local in the project folder, then stop the dashboard and start it again.',
@@ -257,7 +260,7 @@ const en = {
     },
     // Workstream E: the menu, the list and the explanations.
     shell: {
-      nav: { label: 'Screens', ofStock: (ticker: string) => `Screens of ${ticker}`, fundamentals: 'Fundamentals', technical: 'Technical', glossary: 'Glossary' },
+      nav: { label: 'Screens', ofStock: (ticker: string) => `Screens of ${ticker}`, fundamentals: 'Fundamentals', technical: 'Technical' },
       whatIs: (title: string) => `What is this: ${title}`,
       backToList: 'Back to Technical',
       interesting: {
@@ -325,7 +328,7 @@ const he: Messages = {
   companies: 'חברות',
   searching: 'מחפש…',
   noCompanyFound: 'לא נמצאה חברה',
-  searchNeedsSetup: isolateLatin('צריך להגדיר SEC_CONTACT בקובץ .env.local ולהפעיל מחדש את הדשבורד'),
+  searchNeedsSetup: `כדי לחפש צריך להוסיף פרטי קשר לקובץ ההגדרות ולהפעיל מחדש את הדשבורד.${settingLine('SEC_CONTACT')}`,
   searchFailed: 'החיפוש לא זמין כרגע',
 
   watchlist: 'רשימת מעקב',
@@ -439,9 +442,12 @@ const he: Messages = {
   tryAgain: 'ניסיון נוסף',
   notFound: 'החברה לא נמצאה',
   notFoundBody: (ticker) => `לא מצאנו את "${ticker}". אפשר לבדוק את הסימול ולנסות שוב.`,
+  pageNotFound: 'העמוד הזה לא קיים',
+  pageNotFoundBody: 'ייתכן שיש טעות בכתובת, או שהעמוד עבר למקום אחר.',
+  toWatchlist: 'לרשימת המעקב',
   setupNeeded: 'חסרה הגדרה אחת',
-  setupNeededBody: isolateLatin('ה-SEC נותן נתונים רק לתוכנות שאומרות מי מבקש אותם. צריך להוסיף את השורה הזאת, עם שם וכתובת מייל אמיתיים, '
-    + 'לקובץ .env.local בתיקיית הפרויקט, ואז לעצור את הדשבורד ולהפעיל אותו שוב.'),
+  setupNeededBody: `${isolateLatin('ה-SEC נותן נתונים רק לתוכנות שאומרות מי מבקש אותם. צריך להוסיף את השורה הזאת, עם שם וכתובת מייל אמיתיים, '
+    + 'לקובץ ההגדרות בתיקיית הפרויקט, ואז לעצור את הדשבורד ולהפעיל אותו שוב.')}\n${isolate('.env.local')}`,
 
   strong: {
     title: 'חברות טכנולוגיה ובינה מלאכותית חזקות',
@@ -554,7 +560,7 @@ const he: Messages = {
     },
     // Workstream E: the menu, the list and the explanations.
     shell: {
-      nav: { label: 'מסכים', fundamentals: 'פונדמנטלי', ofStock: (ticker) => `המסכים של ${ticker}`, technical: 'טכני', glossary: 'מילון' },
+      nav: { label: 'מסכים', fundamentals: 'פונדמנטלי', ofStock: (ticker) => `המסכים של ${ticker}`, technical: 'טכני' },
       whatIs: (title) => `מה זה: ${title}`,
       backToList: 'חזרה למסך הטכני',
       interesting: {
@@ -605,7 +611,7 @@ const he: Messages = {
       stances: { bullish: 'שורי', neutral: 'ניטרלי', bearish: 'דובי' },
       fields: { trend: 'מגמה', momentum: 'מומנטום', volume: 'מחזור מסחר', levels: 'תמיכה והתנגדות', watchFor: 'מה ישנה את התמונה' },
       writtenBy: (model, time) => `נכתב על ידי ${isolate(model)} לפי המספרים שלמעלה (${time}). לא המלצה.`,
-      noKey: isolateLatin('כדי לקבל ניתוח צריך להוסיף את GEMINI_API_KEY לקובץ .env.local.'),
+      noKey: `כדי לקבל ניתוח צריך להוסיף מפתח לקובץ ההגדרות.${settingLine('GEMINI_API_KEY')}`,
       failed: 'לא ניתן היה לטעון את הניתוח. אפשר לנסות שוב.',
     },
   },

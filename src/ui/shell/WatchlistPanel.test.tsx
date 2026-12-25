@@ -35,7 +35,7 @@ test('a row shows price, daily change, price line, growth and next report, and l
   render(<WatchlistPanel />);
   await screen.findByText('NVIDIA Corp');
   const nvda = within(row('NVIDIA Corp'));
-  expect(nvda.getByRole('link', { name: /NVIDIA Corp/ })).toHaveAttribute('href', '/stock/NVDA');
+  expect(nvda.getAllByRole('link')).toHaveLength(2);   // the name is not a third one, to the same place as the first
   expect(nvda.getByRole('link', { name: 'Fundamentals NVDA' })).toHaveAttribute('href', '/stock/NVDA');
   expect(nvda.getByRole('link', { name: 'Technical NVDA' })).toHaveAttribute('href', '/technical/NVDA');
   expect(nvda.getByText('$212.40')).toBeInTheDocument();

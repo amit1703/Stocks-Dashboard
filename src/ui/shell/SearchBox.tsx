@@ -177,7 +177,7 @@ export function SearchBox(): JSX.Element {
               </div>
             </div>
           ) : (
-            <p role="status" className="px-5 py-2.5 text-muted">
+            <p role="status" className="px-5 py-2.5 whitespace-pre-line text-muted">
               {!current ? t.searching : current.results ? t.noCompanyFound
                 : current.isSetupMissing ? t.searchNeedsSetup
                   : t.searchFailed}

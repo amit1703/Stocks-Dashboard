@@ -77,7 +77,7 @@ function Reading({ ticker, lang }: { ticker: string; lang: Lang }): JSX.Element 
           <p className="mt-8 text-sm text-muted">{t.writtenBy(opinion.model, TIME[lang].format(new Date(opinion.createdAt)))}</p>
         </>
       ) : <p className="mt-4 max-w-[60ch] text-muted">{t.intro}</p>}
-      {error && <p role="alert" className="mt-4 text-sm text-warn">{error}</p>}
+      {error && <p role="alert" className="mt-4 text-sm whitespace-pre-line text-warn">{error}</p>}
       <button
         type="button" onClick={ask} disabled={asking}
         className="mt-5 cursor-pointer rounded-full bg-panel px-5 py-2 text-sm font-medium hover:bg-panel-border disabled:cursor-default disabled:opacity-50"

@@ -88,3 +88,13 @@ test('the page starts on the filter of its address', async () => {
   render(<NewsPanel initialFilter="macro" />);
   expect(await screen.findByRole('button', { name: 'Macro' })).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('in Hebrew a story that is not translated reads from the left as a whole, and a translated one from the right', async () => {
+  const [first] = Object.keys(ai.he.translations);
+  fetchMock.mockImplementation(answer({ ...ai.he, translations: { [first]: ai.he.translations[first as keyof typeof ai.he.translations] } }));
+  render(<LanguageProvider lang="he"><NewsPanel /></LanguageProvider>);
+  await waitFor(() => expect(document.querySelectorAll('li[dir=rtl]').length).toBeGreaterThan(0));
+  const untranslated = screen.getByText(/FOMC statement/).closest('li')!;
+  expect(untranslated).toHaveAttribute('dir', 'ltr');
+  expect(untranslated.querySelector('time')).toHaveAttribute('dir', 'rtl');   // a Hebrew date
+});
