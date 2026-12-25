@@ -7,6 +7,7 @@ import { pausing } from '@/src/sources/pausing';
 import { createSecSource, fetchSecJson, isSecNotFound } from '@/src/sources/sec';
 import { createTwelveDataCandleSource } from '@/src/sources/twelvedata';
 import { createYahooCandleSource } from '@/src/sources/yahoo';
+import { parseResultsTimes } from '@/src/news/filings';
 import { countCallsToday, getCachedAnyAge, putCached, recordCall } from '@/src/store/cache';
 import { openDb, type Database } from '@/src/store/db';
 import { getOverride } from '@/src/store/overrides';
@@ -151,6 +152,18 @@ async function loadSic({ cik }: TickerRow, deps: LiveDeps): Promise<string | und
     // Only the wording of some explanations depends on it.
     if (!isSecNotFound(error)) console.warn(`No industry code for CIK ${cik}:`, error);
     return undefined;
+  }
+}
+
+/** When the company filed its quarterly results, newest first. Empty when it files none. */
+export async function loadResultsTimes({ cik }: TickerRow, deps: LiveDeps): Promise<string[]> {
+  try {
+    const { body } = await once(deps.db, `sec-results/${cik}`, () => cached(deps, 'sec-results', cik, 12 * HOUR, async () =>
+      parseResultsTimes(await deps.fetchSecJson(`https://data.sec.gov/submissions/CIK${cik}.json`))));
+    return body;
+  } catch (error) {
+    if (isSecNotFound(error)) return [];
+    throw unavailable(deps, error);
   }
 }
 

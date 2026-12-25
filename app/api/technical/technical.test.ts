@@ -1,16 +1,17 @@
 import { interestingChartsSchema, markSchema, opinionSchema, technicalPageDataSchema } from '@/src/technical/schema';
 import { UpstreamUnavailableError } from '@/src/server/live';
 import { GeminiError } from '@/src/news/gemini';
-import { getOpinion, getTechnicalPage, listInterestingCharts, NoGeminiKeyError } from '@/src/server/technical';
+import { getOpinion, getTechnicalPage, listEarnings, listInterestingCharts, NoGeminiKeyError } from '@/src/server/technical';
 import { GET as getPage } from './[ticker]/route';
 import { DELETE as removeMark, GET as getMarks, POST as addMark } from './[ticker]/marks/route';
 import { POST as postOpinion } from './[ticker]/opinion/route';
+import { GET as getEarnings } from './[ticker]/earnings/route';
 import { GET as getInteresting } from './interesting/route';
 
 vi.mock('@/src/server/technical', async (original) => {
   const actual = await original<typeof import('@/src/server/technical')>();
   return { ...actual, getTechnicalPage: vi.fn(actual.getTechnicalPage), getOpinion: vi.fn(actual.getOpinion),
-    listInterestingCharts: vi.fn(actual.listInterestingCharts) };
+    listEarnings: vi.fn(actual.listEarnings), listInterestingCharts: vi.fn(actual.listInterestingCharts) };
 });
 
 const request = (path: string, method = 'GET', body?: string) =>
@@ -42,6 +43,14 @@ test('an unknown ticker is a 404, and an unreachable source a 503', async () => 
   expect(await missing.json()).toEqual({ error: 'not_found' });
   vi.mocked(getTechnicalPage).mockRejectedValueOnce(new UpstreamUnavailableError('upstream_unavailable', null));
   expect((await page('NVDA')).status).toBe(503);
+});
+
+test('GET earnings answers the times of the reports, and a 503 when the SEC does not answer', async () => {
+  const times = await (await getEarnings(request('NVDA/earnings'), context('NVDA'))).json();
+  expect(times.length).toBeGreaterThan(3);
+  expect(times.every(Number.isInteger)).toBe(true);
+  vi.mocked(listEarnings).mockRejectedValueOnce(new UpstreamUnavailableError('upstream_unavailable', null));
+  expect((await getEarnings(request('NVDA/earnings'), context('NVDA'))).status).toBe(503);
 });
 
 test('marks are added once, listed for their ticker and removed', async () => {

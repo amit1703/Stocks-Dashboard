@@ -1,10 +1,11 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ComponentProps } from 'react';
 import { samplePage } from '@/fixtures/technical/samplePage';
-import { HoverLegend } from './HoverLegend';
+import { CandleFigures, LineFigures } from './CandleFigures';
+import { LayersMenu } from './LayersMenu';
 import { LevelsList } from './LevelsList';
 import { DEFAULT_ON } from './overlays';
-import { OverlaySwitches } from './OverlaySwitches';
 import { ReadoutTable } from './ReadoutTable';
 import { RulesPanel } from './RulesPanel';
 import * as api from './technicalApi';
@@ -15,16 +16,42 @@ const page = samplePage('NVDA', '1d');
 beforeEach(() => { vi.mocked(api.addMark).mockResolvedValue({ id: 1, ticker: 'NVDA', kind: 'level', value: 1 }); });
 afterEach(() => vi.resetAllMocks());
 
-test('Anchored VWAP has a switch only when the owner has started one', () => {
-  const { rerender } = render(<OverlaySwitches timeframe="1d" hasAnchors={false} on={DEFAULT_ON} onChange={vi.fn()} />);
+const layers = (props: Partial<ComponentProps<typeof LayersMenu>> = {}) => (
+  <LayersMenu timeframe="1d" on={DEFAULT_ON} onChange={vi.fn()} anchors={[]} onRemoveAnchor={vi.fn()} busy={false} page={page} candle={null} reportedAt={null} {...props} />
+);
+const anchor = { id: 3, ticker: 'NVDA', kind: 'anchor' as const, value: Date.UTC(2026, 11, 1) / 1000 };
+
+test('the layers open from one button, and close on Escape or a press elsewhere', async () => {
+  render(layers());
+  const button = screen.getByRole('button', { name: /^Layers/ });
+  expect(button).toHaveTextContent('9/12');
+  expect(screen.queryByRole('button', { name: 'EMA 9' })).not.toBeInTheDocument();
+  await userEvent.click(button);
+  expect(screen.getByRole('button', { name: 'EMA 9' })).toHaveTextContent(/\$\d/);
+  expect(screen.getByRole('button', { name: 'Channel' })).toHaveTextContent('off');
+  await userEvent.keyboard('{Escape}');
+  expect(screen.queryByRole('button', { name: 'EMA 9' })).not.toBeInTheDocument();
+  expect(button).toHaveFocus();
+  await userEvent.click(button);
+  await userEvent.click(document.body);
+  expect(screen.queryByRole('button', { name: 'EMA 9' })).not.toBeInTheDocument();
+});
+
+test('Anchored VWAP has a switch only when the owner has started one, which can be removed there', async () => {
+  const onRemoveAnchor = vi.fn();
+  const { rerender } = render(layers());
+  await userEvent.click(screen.getByRole('button', { name: /^Layers/ }));
   expect(screen.queryByRole('button', { name: 'Anchored VWAP' })).not.toBeInTheDocument();
-  rerender(<OverlaySwitches timeframe="1d" hasAnchors on={DEFAULT_ON} onChange={vi.fn()} />);
+  rerender(layers({ anchors: [anchor], onRemoveAnchor }));
   expect(screen.getByRole('button', { name: 'Anchored VWAP' })).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.click(screen.getByRole('button', { name: 'Remove the VWAP from Dec 1, 2026' }));
+  expect(onRemoveAnchor).toHaveBeenCalledExactlyOnceWith(anchor);
 });
 
 test('a switch removes its overlay, and keeps those of the other timeframes', async () => {
   const onChange = vi.fn();
-  render(<OverlaySwitches timeframe="1h" hasAnchors={false} on={DEFAULT_ON} onChange={onChange} />);
+  render(layers({ timeframe: '1h', onChange }));
+  await userEvent.click(screen.getByRole('button', { name: /^Layers/ }));
   await userEvent.click(screen.getByRole('button', { name: 'EMA 9' }));
   expect(onChange).toHaveBeenCalledExactlyOnceWith(DEFAULT_ON.filter((id) => id !== 'ema9'));
 });
@@ -92,19 +119,24 @@ test('a figure that needs more history says so, and a missing channel or level h
 test('two VWAPs of the owner are told apart by where they start', () => {
   const custom = (anchorT: number) => ({ ...page.anchoredVwaps[0], id: `custom-${anchorT}`, anchorT });
   const [first, second] = [Date.UTC(2026, 11, 1) / 1000, Date.UTC(2026, 11, 2, 15, 30) / 1000];
-  render(<HoverLegend page={{ ...page, anchoredVwaps: [custom(first), custom(second)] }} on={new Set(DEFAULT_ON)} candle={null} />);
+  render(<LineFigures page={{ ...page, anchoredVwaps: [custom(first), custom(second)] }} on={new Set(DEFAULT_ON)} candle={page.candles[0]} reported={false} />);
   expect(screen.getByText('VWAP from Dec 1, 2026')).toBeInTheDocument();
   expect(screen.getByText('VWAP from Dec 2, 2026, 10:30')).toBeInTheDocument();
 });
 
-test('the legend shows the hovered candle, and the last one otherwise', () => {
-  const on = new Set(DEFAULT_ON);
-  const { rerender } = render(<HoverLegend page={page} on={on} candle={null} />);
+test('the figures are those of the hovered candle, and of the last one otherwise', () => {
+  const { rerender } = render(<CandleFigures page={page} candle={null} />);
   expect(screen.getByText('Dec 24, 2026')).toBeInTheDocument();
-  expect(screen.getByText('200-day average')).toBeInTheDocument();
   const hovered = page.candles[page.candles.length - 2];
-  rerender(<HoverLegend page={page} on={new Set(DEFAULT_ON.filter((id) => id !== 'sma200d'))} candle={hovered} />);
+  rerender(<CandleFigures page={page} candle={hovered} />);
   expect(screen.getByText('Dec 23, 2026')).toBeInTheDocument();
   expect(screen.getByText(`$${hovered.c.toFixed(2)}`)).toBeInTheDocument();
+});
+
+test('the values over the chart are those of the lines that are on', () => {
+  const candle = page.candles[page.candles.length - 2];
+  const { rerender } = render(<LineFigures page={page} on={new Set(DEFAULT_ON)} candle={candle} reported={false} />);
+  expect(screen.getByText('200-day average')).toBeInTheDocument();
+  rerender(<LineFigures page={page} on={new Set(DEFAULT_ON.filter((id) => id !== 'sma200d'))} candle={candle} reported={false} />);
   expect(screen.queryByText('200-day average')).not.toBeInTheDocument();
 });
