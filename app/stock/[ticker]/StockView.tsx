@@ -8,7 +8,7 @@ import { ViewControls, type Range, type View } from '@/src/ui/shell/ViewControls
 import { CardGrid } from '@/src/ui/stock/CardGrid';
 import { GroupNav } from '@/src/ui/stock/GroupNav';
 import { chartGroups } from '@/src/ui/stock/groups';
-import { Tiles, ValuationTiles } from '@/src/ui/stock/Tiles';
+import { MarketTiles, Tiles } from '@/src/ui/stock/Tiles';
 
 const NEWS = 'company-news';
 
@@ -21,7 +21,6 @@ export function StockView({ page, initialView, initialRange, news }: {
   const [view, setView] = useState<View>(quarterlyAvailable ? initialView ?? 'quarterly' : 'annual');
   const [range, setRange] = useState<Range>(initialRange ?? 20);
   const { tiles, periods, cards } = page[view];
-  const valuation = cards.find((card) => card.id === 'valuation')!;
   const sections = [
     ...chartGroups(cards).map(({ id }) => ({ id, title: t.groups[id] })),
     ...(news ? [{ id: NEWS, title: t.news }] : []),
@@ -30,7 +29,7 @@ export function StockView({ page, initialView, initialRange, news }: {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_auto]">
       <div className="space-y-7 lg:col-span-2">
-        <ValuationTiles card={valuation} href={chartPath(page.company.ticker, 'valuation', view, range)} />
+        <MarketTiles page={page} view={view} href={chartPath(page.company.ticker, 'valuation', view, range)} />
         <Tiles tiles={tiles} periods={periods} currency={page.company.currency} />
       </div>
       {/* The links to the parts of the page stay under the search bar, and on a desktop so do the controls beside them. */}

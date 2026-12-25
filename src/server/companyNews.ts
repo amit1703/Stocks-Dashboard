@@ -5,7 +5,8 @@ import { companyRequests } from '@/src/news/sources';
 import type { CompanyNews, NewsStory, StoredNewsItem } from '@/src/news/types';
 import { getNewsState, listNews, listTranslations, saveNews, setNewsState } from '@/src/store/news';
 import { findTicker } from '@/src/store/tickers';
-import { ensureTickers, isFixtureMode, once } from './live';
+import { once } from './cached';
+import { ensureTickers, isFixtureMode } from './live';
 import { readNews, recentSince, runAll, type NewsDeps } from './news';
 import { aiDeps, translateMissing, type NewsAiDeps } from './newsAi';
 

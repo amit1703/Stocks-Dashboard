@@ -8,7 +8,7 @@ import { StockView } from './StockView';
 vi.mock('@/src/ui/stock/Tiles', () => ({
   Tiles: ({ tiles, currency }: { tiles: Tile[]; currency: string }) =>
     <div data-testid="tiles" data-period={tiles[0].period} data-currency={currency} />,
-  ValuationTiles: ({ href }: { href: string }) => <a data-testid="valuation" href={href} />,
+  MarketTiles: ({ href }: { href: string }) => <a data-testid="valuation" href={href} />,
 }));
 vi.mock('@/src/ui/stock/CardGrid', () => ({
   CardGrid: ({ view, range }: { view: string; range: number }) =>

@@ -1,11 +1,12 @@
 'use client';
 
 import type { JSX } from 'react';
-import { formatValue } from '@/src/contract/format';
+import { formatChange, formatValue } from '@/src/contract/format';
 import type { CompanyPageData } from '@/src/contract/types';
 import { formatDate } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
+import { changeColor } from '@/src/ui/technical/changeColor';
 import { WatchlistButton } from './WatchlistButton';
 
 export function CompanyHeader({ page }: { page: CompanyPageData }): JSX.Element {
@@ -23,6 +24,9 @@ export function CompanyHeader({ page }: { page: CompanyPageData }): JSX.Element 
           {price ? (
             <>
               <span className="text-xl font-semibold">{formatValue(price.value, 'perShare', price.currency)}</span>
+              {price.change !== null && (
+                <span title={t.changeToday} className={`font-medium ${changeColor(price.change)}`}><Ltr>{formatChange(price.change, 'pct')}</Ltr></span>
+              )}
               <span className="text-sm text-muted">{t.priceAsOf(formatDate(price.asOf, lang))}</span>
             </>
           ) : <span className="text-sm text-muted">{t.priceMissing}</span>}

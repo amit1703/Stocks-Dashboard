@@ -4,12 +4,12 @@ import Link from 'next/link';
 import type { JSX, ReactNode } from 'react';
 import { formatValue } from '@/src/contract/format';
 import type { CardId, TileId } from '@/src/contract/ids';
-import type { CardData, Period, Tile } from '@/src/contract/types';
-import { calendarLabel, metricLabel, periodLabel } from '@/src/i18n/labels';
+import type { CompanyPageData, Period, StockPrice, Tile } from '@/src/contract/types';
+import { calendarLabel, formatDay, metricLabel, periodLabel } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import { translateNote } from '@/src/i18n/notes';
-import { chartAnchor } from '@/src/ui/shell/paths';
+import { chartAnchor, type View } from '@/src/ui/shell/paths';
 import { ChangeBadge } from './ChangeBadge';
 
 const CHART_OF: Record<TileId, CardId> = {
@@ -50,27 +50,65 @@ export function Tiles({ tiles, periods, currency }: { tiles: Tile[]; periods: Pe
   );
 }
 
-/** The multiples exist only at the current price, so they are figures and not a chart. */
-export function ValuationTiles({ card, href }: { card: CardData; href: string }): JSX.Element {
+/** The place of the price between the lowest and the highest of the last 52 weeks. Low is on the left in every language. */
+function YearRange({ price }: { price: StockPrice }): JSX.Element {
+  const { value, low52w, high52w, currency } = price;
+  const place = high52w > low52w ? Math.min(1, Math.max(0, (value - low52w) / (high52w - low52w))) : 0.5;
+  return (
+    <span dir="ltr" className="mt-auto block max-w-44">
+      <span aria-hidden="true" className="relative mt-3 block h-1 rounded-full bg-panel-border">
+        <span className="absolute top-1/2 size-2.5 -translate-1/2 rounded-full bg-text" style={{ left: `${place * 100}%` }} />
+      </span>
+      <span className="mt-2 flex flex-wrap justify-between gap-x-1 text-xs sm:text-sm">
+        <span>{formatValue(low52w, 'perShare', currency)}</span>
+        <span>{formatValue(high52w, 'perShare', currency)}</span>
+      </span>
+    </span>
+  );
+}
+
+/** What the market says today: the value of the company, the range of its price, its next report and the multiples. */
+export function MarketTiles({ page, view, href }: { page: CompanyPageData; view: View; href: string }): JSX.Element | null {
   const lang = useLang();
   const t = useMessages();
-  if (card.status === 'unavailable') {
-    return (
-      <p id={chartAnchor('valuation')} className="text-sm text-muted">
-        {card.note ? translateNote(card.note, lang) : t.notAvailable}
-      </p>
-    );
-  }
+  const { price, nextReport } = page;
+  const valuation = page[view].cards.find((card) => card.id === 'valuation')!;
+  const hasMultiples = valuation.status !== 'unavailable';
+  // Shares and price do not fit together where the multiples are hidden, for example when a US share stands for several ordinary ones.
+  const shares = hasMultiples ? page.quarterly.cards.find((card) => card.id === 'shares')?.series[0]?.points.findLast((p) => p.value !== null)?.value : null;
+
   return (
     <div id={chartAnchor('valuation')} className="scroll-mt-44 lg:scroll-mt-40">
-      <TileRow title={t.valuationNow}>
-        {card.series.map((s) => (
-          <Link key={s.metric} href={href} data-testid={`tile-${s.metric}`} className={`group ${TILE}`}>
-            <span className={`${LABEL} group-hover:underline`}>{metricLabel(s.metric, lang)}</span>
-            <span className={`mt-auto ${VALUE}`}><Ltr>{formatValue(s.points.at(-1)?.value ?? null, 'ratio')}</Ltr></span>
-          </Link>
-        ))}
-      </TileRow>
+      {(price || nextReport || hasMultiples) && (
+        <TileRow title={t.market.title}>
+          {price && shares && (
+            <div data-testid="tile-marketCap" className={TILE}>
+              <span className={LABEL}>{t.market.cap}</span>
+              <span className={`mt-auto ${VALUE}`}><Ltr>{formatValue(price.value * shares, 'currency', price.currency)}</Ltr></span>
+            </div>
+          )}
+          {price && (
+            <div data-testid="tile-range52w" className={TILE}>
+              <span className={LABEL}>{t.market.range52w}</span>
+              <YearRange price={price} />
+            </div>
+          )}
+          {nextReport && (
+            <div data-testid="tile-nextReport" className={TILE}>
+              <span className={LABEL}>{t.market.nextReport}</span>
+              <span className={`mt-auto ${VALUE}`}>{formatDay(nextReport.date, lang)}</span>
+              {nextReport.estimated && <span className="text-xs text-muted">{t.market.estimated}</span>}
+            </div>
+          )}
+          {hasMultiples && valuation.series.map((s) => (
+            <Link key={s.metric} href={href} data-testid={`tile-${s.metric}`} className={`group ${TILE}`}>
+              <span className={`${LABEL} group-hover:underline`}>{metricLabel(s.metric, lang)}</span>
+              <span className={`mt-auto ${VALUE}`}><Ltr>{formatValue(s.points.at(-1)?.value ?? null, 'ratio')}</Ltr></span>
+            </Link>
+          ))}
+        </TileRow>
+      )}
+      {!hasMultiples && <p className="mt-3 text-sm text-muted">{valuation.note ? translateNote(valuation.note, lang) : t.notAvailable}</p>}
     </div>
   );
 }

@@ -13,7 +13,7 @@ Checked on December 24, 2026. Version 1 runs on live SEC data. No API keys were 
 ## What works
 
 - Search over the SEC's full list of tickers, by ticker or name.
-- The stock page: six headline numbers, the valuation multiples and 11 charts in four groups, quarterly and annual, up to 5 years, each with a plain sentence and a page that explains it. The latest headlines of the company are at the bottom.
+- The stock page: the price with its daily change, market cap, 52-week range, next report date, valuation multiples, six headline numbers and 11 charts in four groups, quarterly and annual, up to 5 years, each with a plain sentence and a page that explains it. The latest headlines of the company are at the bottom.
 - Nebius: nine quarters, from its results releases (Q3 2024 to Q3 2026), without any key.
 - The watchlist, which is kept in `data/app.db` on your computer.
 - The glossary.
