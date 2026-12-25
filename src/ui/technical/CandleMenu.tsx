@@ -42,7 +42,10 @@ export function CandleMenu({ clicked: { candle, x, y }, timeframe, busy, onAncho
       className="absolute z-20 w-56 rounded-2xl border border-panel-border bg-panel p-3 text-sm shadow-xl"
       style={{ left: `clamp(0px, ${x - 112}px, calc(100% - 14rem))`, top: `clamp(0px, ${y + 14}px, calc(100% - 6rem))` }}
     >
-      <p className="px-1 text-muted">{formatBarTime(candle.t, timeframe, lang)}</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="px-1 text-muted">{formatBarTime(candle.t, timeframe, lang)}</p>
+        <button type="button" aria-label={t.close} onClick={onClose} className="size-7 cursor-pointer rounded-full text-muted hover:bg-panel-border hover:text-text">✕</button>
+      </div>
       <button
         ref={button} type="button" disabled={busy} onClick={onAnchor}
         className="mt-2 w-full cursor-pointer rounded-full bg-text px-4 py-1.5 font-medium text-bg hover:opacity-90 disabled:opacity-60"

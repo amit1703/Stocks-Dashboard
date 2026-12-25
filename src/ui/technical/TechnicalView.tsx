@@ -7,7 +7,7 @@ import { formatDate } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import { earningsCandles } from '@/src/technical/earnings';
-import type { Candle, Mark, TechnicalPageData, Timeframe } from '@/src/technical/types';
+import type { Candle, Level, Mark, TechnicalPageData, Timeframe } from '@/src/technical/types';
 import { Notices } from '@/src/ui/shell/Notices';
 import { StockScreens } from '@/src/ui/shell/StockScreens';
 import { WatchlistButton } from '@/src/ui/shell/WatchlistButton';
@@ -17,11 +17,12 @@ import { changeColor } from './changeColor';
 import { LayersMenu, useOverlays } from './LayersMenu';
 import { LevelsList } from './LevelsList';
 import { ReadoutTable } from './ReadoutTable';
+import type { OverlaySwitch } from './overlays';
 import { RulesPanel } from './RulesPanel';
 import { CHART_HEIGHT, TechnicalChart } from './TechnicalChart';
 import { addMark, fetchEarnings, fetchMarks, fetchTechnicalPage, removeMark, UnknownTickerError } from './technicalApi';
 import { formatBarTime } from './time';
-import { mainOverlays } from './chartModel';
+import { isLevelAt, levelsToChoose, mainOverlays, type LevelChoice } from './chartModel';
 import { OutlookStory } from './OutlookStory';
 import { SetupStory } from './SetupStory';
 import { StoryCard } from './StoryCard';
@@ -34,6 +35,13 @@ import { useTechSettings } from './useTechSettings';
 
 /** Whether a chart opens with its story alone or with the reader's layers: what was chosen last, on any stock. */
 const parseView = (stored: unknown): 'main' | 'all' => (stored === 'all' ? 'all' : 'main');
+
+/** By ticker. A choice that is damaged is left out. */
+function parseLevelChoices(stored: unknown): Record<string, LevelChoice[]> {
+  if (typeof stored !== 'object' || stored === null) return {};
+  const isChoice = (one: Partial<LevelChoice> | null) => typeof one?.price === 'number' && typeof one.on === 'boolean';
+  return Object.fromEntries(Object.entries(stored).map(([ticker, list]) => [ticker, Array.isArray(list) ? list.filter(isChoice) : []]));
+}
 
 const SECTION = 'text-sm font-medium tracking-wide text-muted uppercase';
 
@@ -52,6 +60,9 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
   const [asked, setAsked] = useState(focusOnSetup);
   const isMain = asked || view !== 'all';
   const showMain = (next: boolean) => { setAsked(false); setView(next ? 'main' : 'all'); };
+  const [allChoices, setAllChoices] = useStored('tech.levels', parseLevelChoices);
+  const levelChoices = allChoices?.[ticker];
+  const [picking, setPicking] = useState(false);   // the candle at which a VWAP starts
   const section = useRef<HTMLElement>(null);
   const [isFull, setFull] = useFullScreen(section);
   const [page, setPage] = useState<TechnicalPageData | null>(null);
@@ -67,7 +78,14 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
   const { busy, failed: changeFailed, run } = useMarkChange(refetch);
   const { shownPage, hide, lastHidden, forget } = useHiding({ page, marks, on: chosen, setOverlays, run });
 
-  useEffect(forget, [ticker, timeframe, forget]);
+  useEffect(() => { forget(); setPicking(false); }, [ticker, timeframe, forget]);
+
+  useEffect(() => {
+    if (!picking) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setPicking(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [picking]);
 
   useEffect(() => {
     if (!settings) return;
@@ -101,6 +119,33 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
   const shown = page && (page.timeframe === timeframe || state !== 'failed') ? shownPage : null;
   const setup = shown?.setup && shown.setup.events.length > 0 ? shown.setup : null;
   const on = useMemo(() => (isMain && shown ? mainOverlays(shown) : chosen), [isMain, shown, chosen]);
+  const levels = useMemo(() => (shown ? levelsToChoose(shown, levelChoices) : []), [shown, levelChoices]);
+  const saveChoices = (choices: LevelChoice[]) => setAllChoices({ ...allChoices, [ticker]: choices });
+
+  function changeOverlays(next: OverlaySwitch[]) {
+    // Turned on with every level turned off, the switch would seem to do nothing.
+    if (next.includes('levels') && !chosen.has('levels') && !levels.some(({ drawn }) => drawn)) saveChoices([]);
+    setOverlays(next);
+  }
+
+  function toggleLevel(level: Level, isOn: boolean) {
+    // While the switch is off no level is drawn, so the one that is pressed comes alone.
+    const before = chosen.has('levels') ? levelChoices ?? [] : levels.map((one) => ({ price: one.level.price, on: false }));
+    saveChoices([...before.filter(({ price }) => !isLevelAt(level, price)), { price: level.price, on: isOn }]);
+    if (!chosen.has('levels')) setOverlays([...chosen, 'levels']);
+    const hiding = marks.filter((mark) => mark.kind === 'hiddenLevel' && isLevelAt(level, mark.value));
+    if (isOn && hiding.length > 0) void run(() => Promise.all(hiding.map((mark) => removeMark(ticker, mark.id))));
+  }
+
+  /** The new line is among the layers, so they are what is shown next, with its switch on. */
+  async function startAnchor({ t: start }: Candle) {
+    if (!await run(() => addMark(ticker, 'anchor', start))) return;
+    setClicked(null);
+    setPicking(false);
+    showMain(false);
+    if (!chosen.has('anchoredVwap')) setOverlays([...chosen, 'anchoredVwap']);
+  }
+
   const loading = state === 'loading' || (state === 'ready' && page?.timeframe !== timeframe);
   const anchors = marks.filter((mark) => mark.kind === 'anchor').sort((a, b) => a.value - b.value);
   const { readout } = page ?? {};
@@ -141,8 +186,9 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
               <TimeframeTabs ticker={ticker} timeframe={timeframe} />
               {overlays && !isMain && (
                 <LayersMenu
-                  timeframe={timeframe} on={overlays} onChange={setOverlays} page={shown} candle={hovered} reportedAt={reportedAt}
+                  timeframe={timeframe} on={overlays} onChange={changeOverlays} page={shown} candle={hovered} reportedAt={reportedAt}
                   anchors={anchors} busy={busy} onRemoveAnchor={(mark) => run(() => removeMark(ticker, mark.id))}
+                  levels={levels} onToggleLevel={toggleLevel} onNewAnchor={() => { forget(); setPicking(true); }}
                 />
               )}
             </div>
@@ -174,8 +220,10 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
               <div className={`relative ${isFull ? 'min-h-0 flex-1' : ''}`}>
                 <TechnicalChart
                   page={shown} on={on} isMain={isMain} isFull={isFull} reportedAt={reportedAt ?? undefined} onHover={setHovered}
-                  onCandleClick={(candle, point) => { if (!loading) setClicked({ candle, ...point }); }}
-                  onItemClick={isMain ? undefined : (item) => { if (!loading && !busy) hide(item); }}
+                  levelChoices={levelChoices}
+                  onCandlePick={picking ? (candle) => { if (!loading && !busy) void startAnchor(candle); } : undefined}
+                  onCandleMenu={(candle, point) => { if (!loading) setClicked({ candle, ...point }); }}
+                  onItemClick={isMain || picking ? undefined : (item) => { if (!loading && !busy) hide(item); }}
                 />
                 {/* Over the top of the price scale, where there are no candles and no labels of levels. */}
                 <button
@@ -188,6 +236,12 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
                   </svg>
                 </button>
                 {hovered && <LineFigures page={shown} on={on} candle={hovered} reported={on.has('earnings') && isReportDay} />}
+                {picking && (
+                  <div role="status" className="absolute inset-x-0 top-1 z-10 mx-auto flex w-fit max-w-[calc(100%-6rem)] items-center gap-3 rounded-full border border-panel-border bg-panel py-1.5 ps-4 pe-1.5 text-sm shadow-xl">
+                    <span>{t.pickCandle}</span>
+                    <button type="button" aria-label={t.close} onClick={() => setPicking(false)} className="size-7 cursor-pointer rounded-full text-muted hover:bg-panel-border hover:text-text">✕</button>
+                  </div>
+                )}
                 {lastHidden && (
                   <div role="status" className="absolute inset-x-0 bottom-9 z-10 mx-auto flex w-fit max-w-full items-center gap-3 rounded-full border border-panel-border bg-panel py-1.5 ps-4 pe-1.5 text-sm shadow-xl">
                     <span>{t.nowHidden(lastHidden.name)}</span>
@@ -203,7 +257,7 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
                 {clicked && (
                   <CandleMenu
                     clicked={clicked} timeframe={shown.timeframe} busy={busy} onClose={closeMenu}
-                    onAnchor={async () => { if (await run(() => addMark(ticker, 'anchor', clicked.candle.t))) { setClicked(null); showMain(false); } }}
+                    onAnchor={() => void startAnchor(clicked.candle)}
                   />
                 )}
               </div>

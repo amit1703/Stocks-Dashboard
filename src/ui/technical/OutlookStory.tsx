@@ -1,9 +1,10 @@
 'use client';
 
 import type { JSX } from 'react';
-import { useMessages } from '@/src/i18n/LanguageProvider';
-import { outlookOf, type Momentum, type YearPlace } from '@/src/technical/outlook';
+import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
+import { clearShapeOf, outlookOf, type Momentum, type YearPlace } from '@/src/technical/outlook';
 import type { Readout, TechnicalPageData, TrendState } from '@/src/technical/types';
+import { formatBarDate } from './time';
 
 const TREND_COLOR: Record<TrendState, string> = { up: 'text-pos', down: 'text-neg', sideways: 'text-warn' };
 const MOMENTUM_COLOR: Record<Momentum, string> = { strong: 'text-pos', weakening: 'text-warn', recovering: 'text-warn', weak: 'text-neg' };
@@ -13,8 +14,11 @@ type Place = Readout['high52w'];
 const nextOf = (level: Place | null, extreme: Place) => ({ ...(level ?? extreme), isYearExtreme: level === null });
 
 /** A stock in which nothing stands out: its state in four words, and the two prices that would change the picture. */
-export function OutlookStory({ page: { readout, currency } }: { page: TechnicalPageData }): JSX.Element {
+export function OutlookStory({ page }: { page: TechnicalPageData }): JSX.Element {
   const t = useMessages().technical.chart.outlook;
+  const lang = useLang();
+  const { readout, currency } = page;
+  const shape = clearShapeOf(page);
   const { trend, momentum, volume, place } = outlookOf(readout);
   const states = [
     trend && { label: t.trend, word: t.trends[trend], color: TREND_COLOR[trend] },
@@ -34,6 +38,13 @@ export function OutlookStory({ page: { readout, currency } }: { page: TechnicalP
           </div>
         ))}
       </dl>
+      {shape && (
+        <p className="mt-1 text-sm font-medium">
+          {shape.kind === 'trendLine'
+            ? t.trendLine(shape.line, formatBarDate(shape.line.from.t, '1d', lang), currency)
+            : t.channel(shape.channel, formatBarDate(shape.channel.from.t, '1d', lang), currency)}
+        </p>
+      )}
       <p className="mt-1 text-sm">{t.next(nextOf(readout.nearestResistance, readout.high52w), nextOf(readout.nearestSupport, readout.low52w), currency)}</p>
     </>
   );

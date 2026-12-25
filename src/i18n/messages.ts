@@ -5,7 +5,7 @@ import type { ResultsState } from '@/src/review/types';
 import type { Concern, Obstacle } from '@/src/strength/strength';
 import type { Momentum, VolumeState, YearPlace } from '@/src/technical/outlook';
 import type { SetupEvent, SetupGroup } from '@/src/technical/setups';
-import { STRONG_VOLUME, type CandleSourceId, type Stance, type Timeframe, type TrendState } from '@/src/technical/types';
+import { STRONG_VOLUME, type CandleSourceId, type Channel, type Level, type Stance, type Timeframe, type TrendLine, type TrendState } from '@/src/technical/types';
 import type { KeyLineRole } from '@/src/ui/technical/chartModel';
 import type { OverlaySwitch } from '@/src/ui/technical/overlays';
 import type { Mood } from '@/src/voices/types';
@@ -333,6 +333,10 @@ const en = {
           nearHigh: 'near the high of the year', upper: 'in the upper part of its year', middle: 'in the middle of its year',
           lower: 'in the lower part of its year', nearLow: 'near the low of the year',
         } satisfies Record<YearPlace, string>,
+        trendLine: ({ kind, touches, valueNow }: TrendLine, since: string, currency: string): string =>
+          `A ${kind === 'up' ? 'rising' : 'falling'} trend line has held since ${since}, with ${touches} touches. It is now at ${formatValue(valueNow, 'perShare', currency)}.`,
+        channel: ({ slopePctPerMonth, to, halfWidth }: Channel, since: string, currency: string): string =>
+          `Since ${since} the price has moved in a ${slopePctPerMonth > 0 ? 'rising' : 'falling'} channel, now between ${formatValue(to.mid - halfWidth, 'perShare', currency)} and ${formatValue(to.mid + halfWidth, 'perShare', currency)}.`,
         /** What would change the picture. */
         next: (above: NextPrice, below: NextPrice, currency: string): string => {
           const price = (value: number) => formatValue(value, 'perShare', currency);
@@ -344,7 +348,11 @@ const en = {
         },
       },
       chartLabel: (ticker: string) => `Candle chart of ${ticker}`,
-      clickHint: 'Click a line, a level or the volume to hide it. Click a candle to start an Anchored VWAP there.',
+      clickHint: 'Click a line, a level or the volume to hide it. Double-click a candle to start an Anchored VWAP there.',
+      chooseLevels: 'Choose levels',
+      levelKinds: { support: 'Support', resistance: 'Resistance', atPrice: 'At the price' } satisfies Record<Level['kind'], string>,
+      newAnchor: 'Start an Anchored VWAP',
+      pickCandle: 'Press the candle where it starts',
       keyHint: 'The left and right arrow keys move from candle to candle. Enter opens what can be done with the candle.',
       nowHidden: (name: string) => `${name} is hidden`,
       bringBack: 'Bring back',
@@ -801,6 +809,10 @@ const he: Messages = {
           nearHigh: 'קרוב לשיא השנה', upper: 'בחלק העליון של השנה', middle: 'באמצע הטווח של השנה',
           lower: 'בחלק התחתון של השנה', nearLow: 'קרוב לשפל השנה',
         },
+        trendLine: ({ kind, touches, valueNow }, since, currency) =>
+          `קו מגמה ${kind === 'up' ? 'עולה' : 'יורד'} מחזיק מאז ${since}, עם ${touches} נגיעות. הוא עובר עכשיו ב-${isolate(formatValue(valueNow, 'perShare', currency))}.`,
+        channel: ({ slopePctPerMonth, to, halfWidth }, since, currency) =>
+          `מאז ${since} המחיר נע בתוך תעלה ${slopePctPerMonth > 0 ? 'עולה' : 'יורדת'}, שנמצאת עכשיו בין ${isolate(formatValue(to.mid - halfWidth, 'perShare', currency))} ל-${isolate(formatValue(to.mid + halfWidth, 'perShare', currency))}.`,
         next: (above, below, currency) => {
           const price = (value: number) => isolate(formatValue(value, 'perShare', currency));
           const percent = (value: number) => isolate(`${Math.abs(value).toFixed(1)}%`);
@@ -811,7 +823,11 @@ const he: Messages = {
         },
       },
       chartLabel: (ticker) => `גרף נרות של ${ticker}`,
-      clickHint: isolateLatin('לחיצה על קו, על רמה או על הנפח מסתירה אותם. לחיצה על נר מאפשרת להתחיל ממנו Anchored VWAP.'),
+      clickHint: isolateLatin('לחיצה על קו, על רמה או על הנפח מסתירה אותם. לחיצה כפולה על נר מאפשרת להתחיל ממנו Anchored VWAP.'),
+      chooseLevels: 'בחירת רמות',
+      levelKinds: { support: 'תמיכה', resistance: 'התנגדות', atPrice: 'במחיר עצמו' },
+      newAnchor: isolateLatin('התחלת Anchored VWAP'),
+      pickCandle: 'לוחצים על הנר שממנו מתחילים',
       keyHint: 'החיצים ימינה ושמאלה עוברים מנר לנר. מקש הכניסה פותח את מה שאפשר לעשות עם הנר.',
       nowHidden: (name) => isolateLatin(`הוסתר: ${name}`),
       bringBack: 'החזרה לגרף',

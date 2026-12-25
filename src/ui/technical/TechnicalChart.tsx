@@ -10,7 +10,7 @@ import { formatValue } from '@/src/contract/format';
 import type { Lang } from '@/src/i18n/lang';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import type { Candle, LineId, TechnicalPageData, Timeframe } from '@/src/technical/types';
-import { buildChartModel, type ModelPoint, type Pane } from './chartModel';
+import { buildChartModel, type LevelChoice, type ModelPoint, type Pane } from './chartModel';
 import { LINE_STYLE, OVERLAY_COLORS, type OverlaySwitch } from './overlays';
 import { EARNINGS_ID, EarningsPrimitive } from './EarningsPrimitive';
 import { LevelsPrimitive } from './LevelsPrimitive';
@@ -28,6 +28,7 @@ const MIN_CANDLE_WIDTH = 3.5;
 const MIN_FOCUSED_WIDTH = 1.6;
 const NARROW = 640;
 const PRICE_SCALE_WIDTH = 60;
+const DOUBLE_CLICK = 600;    // milliseconds
 const EMPTY_AT_END = 0.16;   // of the bars shown, so that volume by price does not lie under the newest candles
 const STRETCH: Record<Pane, number> = { price: 8, volume: 1.5, cci: 1.5 };
 /** How many candles a key moves, to the newer side. The first and last candle are the limits. */
@@ -70,7 +71,7 @@ function onEveryCandle([from, to]: ModelPoint[], candles: Candle[]): ModelPoint[
   return candles.slice(first, last + 1).map(({ t }, i) => ({ time: t, value: from.value + ((to.value - from.value) * i) / (last - first) }));
 }
 
-export function TechnicalChart({ page, on, isMain = false, isFull = false, reportedAt, onCandleClick, onItemClick, onHover }: {
+export function TechnicalChart({ page, on, isMain = false, isFull = false, reportedAt, levelChoices, onCandlePick, onCandleMenu, onItemClick, onHover }: {
   page: TechnicalPageData;
   on: Set<OverlaySwitch>;
   /** The chart is of its story, and not of the reader's layers. With a setup the first view holds all of it, with room for the texts. */
@@ -79,8 +80,12 @@ export function TechnicalChart({ page, on, isMain = false, isFull = false, repor
   isFull?: boolean;
   /** When the company reported its results, in unix seconds. */
   reportedAt?: number[];
-  /** point: where the candle was clicked, in pixels from the top left corner of the chart. */
-  onCandleClick?: (candle: Candle, point: { x: number; y: number }) => void;
+  levelChoices?: LevelChoice[];
+  /** A single click on a candle, only while the reader was asked to choose one. */
+  onCandlePick?: (candle: Candle) => void;
+  /** A double click, a double tap or a right click on a candle. A single click only looks at the chart, so it opens nothing.
+   *  point: where that was, in pixels from the top left corner of the chart. */
+  onCandleMenu?: (candle: Candle, point: { x: number; y: number }) => void;
   /** A click on a line, a level, a bar of volume and so on. Such a click is not a click on a candle. Without it nothing can be hidden. */
   onItemClick?: (item: ChartItem) => void;
   onHover?: (candle: Candle | null) => void;
@@ -91,7 +96,7 @@ export function TechnicalChart({ page, on, isMain = false, isFull = false, repor
   const container = useRef<HTMLDivElement>(null);
   const drawn = useRef<Drawn | null>(null);
   const shown = useRef<{ candles: Candle[] | null; view: string }>({ candles: null, view: '' });
-  const model = useMemo(() => buildChartModel(page, on, reportedAt, isMain), [page, on, reportedAt, isMain]);
+  const model = useMemo(() => buildChartModel(page, on, reportedAt, isMain, levelChoices), [page, on, reportedAt, isMain, levelChoices]);
   // Touches and events are days, so only a daily chart is about them.
   const focused = isMain && page.timeframe === '1d' && model.setup !== null;
 
@@ -101,9 +106,9 @@ export function TechnicalChart({ page, on, isMain = false, isFull = false, repor
   const index = found < 0 ? page.candles.length - 1 : found;
 
   // The chart's own listeners are set once, and read the latest props from here.
-  const latest = useRef({ candles: new Map<number, Candle>(), onCandleClick, onItemClick, onHover });
+  const latest = useRef({ candles: new Map<number, Candle>(), onCandlePick, onCandleMenu, onItemClick, onHover });
   const byTime = useMemo(() => new Map(page.candles.map((c) => [c.t, c])), [page]);
-  useEffect(() => { latest.current = { candles: byTime, onCandleClick, onItemClick, onHover }; });
+  useEffect(() => { latest.current = { candles: byTime, onCandlePick, onCandleMenu, onItemClick, onHover }; });
 
   useEffect(() => {
     const element = container.current!;
@@ -184,19 +189,37 @@ export function TechnicalChart({ page, on, isMain = false, isFull = false, repor
       if (item) chart.chartElement().style.cursor = 'pointer';   // the chart resets it before every move
       latest.current.onHover?.(candleAt(event));
     });
+    let hidAt = -Infinity;
     chart.subscribeClick((event) => {
       const item = byTouch ? tappedItem(event) : itemAt(event);
-      if (item) {
-        latest.current.onItemClick?.(item);
-        return;
-      }
       const candle = candleAt(event);
-      if (!candle || !event.point) return;
-      const above = chart.panes().slice(0, event.paneIndex ?? 0).reduce((sum, pane) => sum + pane.getHeight(), 0);
-      latest.current.onCandleClick?.(candle, { x: event.point.x, y: event.point.y + above });
+      if (item) {
+        hidAt = Date.now();
+        latest.current.onItemClick?.(item);
+      } else if (candle) {
+        latest.current.onCandlePick?.(candle);
+      }
     });
+    chart.subscribeDblClick((event) => {
+      const candle = candleAt(event);
+      // The first click of the two may have hidden a line, and then it was not about the candle.
+      if (!candle || !event.point || latest.current.onCandlePick || Date.now() - hidAt < DOUBLE_CLICK) return;
+      const above = chart.panes().slice(0, event.paneIndex ?? 0).reduce((sum, pane) => sum + pane.getHeight(), 0);
+      latest.current.onCandleMenu?.(candle, { x: event.point.x, y: event.point.y + above });
+    });
+    const onRightClick = (event: MouseEvent) => {
+      if (byTouch) return;   // holding a finger on the chart reads its figures
+      const { left, top } = element.getBoundingClientRect();
+      const point = { x: event.clientX - left, y: event.clientY - top };
+      const candle = latest.current.candles.get(chart.timeScale().coordinateToTime(point.x) as number);
+      if (!candle) return;
+      event.preventDefault();
+      latest.current.onCandleMenu?.(candle, point);
+    };
+    element.addEventListener('contextmenu', onRightClick);
     return () => {
       element.removeEventListener('pointerdown', onPress, { capture: true });
+      element.removeEventListener('contextmenu', onRightClick);
       drawn.current = null;
       shown.current = { candles: null, view: '' };
       chart.remove();
@@ -314,8 +337,12 @@ export function TechnicalChart({ page, on, isMain = false, isFull = false, repor
     const timeOf = (candle: Candle) => candle.t as UTCTimestamp;
     if (step === undefined) {
       const candle = page.candles[index];
+      if (onCandlePick) {
+        onCandlePick(candle);
+        return;
+      }
       const [x, y] = [chart.timeScale().timeToCoordinate(timeOf(candle)), candles.priceToCoordinate(candle.c)];
-      onCandleClick?.(candle, { x: x ?? 0, y: y ?? 0 });
+      onCandleMenu?.(candle, { x: x ?? 0, y: y ?? 0 });
       return;
     }
     const next = Math.min(Math.max(index + step, 0), page.candles.length - 1);

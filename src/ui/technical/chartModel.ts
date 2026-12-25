@@ -1,4 +1,5 @@
 import { earningsCandles } from '@/src/technical/earnings';
+import { clearShapeOf } from '@/src/technical/outlook';
 import type { KeyLine, SetupEvent } from '@/src/technical/setups';
 import type { AnchoredVwap, Candle, Level, LineId, LinePoint, TechnicalPageData } from '@/src/technical/types';
 import type { EarningsMark } from './EarningsPrimitive';
@@ -52,15 +53,20 @@ const EARLY = 200;            // a touch older than this may stay out of the fir
 
 const STRONG_SCORE = 3;   // such as three touches of this week, or more that are older
 
+/** Whether the reader wants to see the level at a price, chosen in the menu of layers. */
+export interface LevelChoice { price: number; on: boolean; }
+
+export const isLevelAt = ({ origin, price, low, high }: Level, at: number): boolean => (origin === 'manual' ? at === price : at >= low && at <= high);
+
 /**
  * The levels that matter now: the nearest ones on each side, and every one that the owner added. The list has them all.
  * A hidden one keeps its turn, so that hiding a level does not bring another onto the chart.
  */
-function nearestLevels(levels: Level[], hidden: Level[], close: number): Level[] {
+function nearestLevels({ levels, hiddenLevels: hidden, readout: { close } }: TechnicalPageData): Set<Level> {
   const near = (kind: Level['kind']) => [...levels, ...hidden].filter((level) => level.kind === kind && level.origin === 'auto')
     .sort((a, b) => Math.abs(a.price - close) - Math.abs(b.price - close)).slice(0, LEVELS_PER_SIDE);
   const chosen = new Set([...near('support'), ...near('resistance')]);
-  return levels.filter((level) => level.origin === 'manual' || level.kind === 'atPrice' || chosen.has(level));
+  return new Set(levels.filter((level) => level.origin === 'manual' || level.kind === 'atPrice' || chosen.has(level)));
 }
 
 export const keyLineId = ({ price }: KeyLine): string => `key-${price}`;
@@ -85,9 +91,26 @@ function isCovered(level: Level, { price, touches }: KeyLine): boolean {
   return level.low <= Math.max(...prices) && level.high >= Math.min(...prices);
 }
 
+/** Every level that can be drawn, highest first, and whether it is: as the reader chose, and otherwise when it matters now. */
+export function levelsToChoose(page: TechnicalPageData, choices: LevelChoice[] = []): { level: Level; drawn: boolean }[] {
+  const keys = keyLinesOf(page);
+  const nearest = nearestLevels(page);
+  const all = [...page.levels.map((level) => ({ level, hidden: false })), ...page.hiddenLevels.map((level) => ({ level, hidden: true }))];
+  return all.filter(({ level }) => !keys.some(({ line }) => isCovered(level, line)))
+    .map(({ level, hidden }) => ({ level, drawn: !hidden && (choices.find(({ price }) => isLevelAt(level, price))?.on ?? nearest.has(level)) }))
+    .sort((a, b) => b.level.price - a.level.price);
+}
+
 /** What a chart without a choice of layers draws: with a setup only what it is about, and otherwise the averages and the volume. */
-export function mainOverlays({ setup, timeframe }: TechnicalPageData): Set<OverlaySwitch> {
-  if (!setup || setup.events.length === 0 || timeframe !== '1d') return new Set(['sma200d', 'sma200w', 'ema21', 'ema9', 'volume', 'volumeProfile']);
+export function mainOverlays(page: TechnicalPageData): Set<OverlaySwitch> {
+  const { setup, timeframe } = page;
+  if (!setup || setup.events.length === 0 || timeframe !== '1d') {
+    const shape = setup?.events.length ? null : clearShapeOf(page);
+    return new Set<OverlaySwitch>([
+      'sma200d', 'sma200w', 'ema21', 'ema9', 'volume', 'volumeProfile',
+      ...(shape ? [shape.kind === 'channel' ? 'channel' as const : 'trendLines' as const] : []),
+    ]);
+  }
   return new Set<OverlaySwitch>(['volume', ...(setup.events.some(({ kind }) => kind === 'average' || kind === 'momentum') ? ['sma200d' as const] : [])]);
 }
 
@@ -147,15 +170,15 @@ function nextLevels({ levels, readout: { nearestSupport, nearestResistance } }: 
 
 /**
  * reportedAt: when the company reported its results, in unix seconds. isMain: the chart is not of the reader's layers but of
- * its story, so without a setup it has the nearest level on each side.
+ * its story, so without a setup it has the nearest level on each side, and of the trend lines only a clear one.
  */
-export function buildChartModel(page: TechnicalPageData, on: Set<OverlaySwitch>, reportedAt: number[] = [], isMain = false): ChartModel {
+export function buildChartModel(page: TechnicalPageData, on: Set<OverlaySwitch>, reportedAt: number[] = [], isMain = false, choices: LevelChoice[] = []): ChartModel {
   const { candles, channel } = page;
   const times = new Set(candles.map((c) => c.t));
   const names = levelNames(page.levels);
   const keys = keyLinesOf(page);
-  const levels: (Level & { distance?: string })[] = isMain && keys.length === 0 && !page.setup?.events.length ? nextLevels(page) : !on.has('levels') ? [] : nearestLevels(page.levels, page.hiddenLevels, page.readout.close)
-    .filter((level) => !keys.some(({ line }) => isCovered(level, line)));
+  const levels: (Level & { distance?: string })[] = isMain && keys.length === 0 && !page.setup?.events.length ? nextLevels(page) : !on.has('levels') ? []
+    : levelsToChoose(page, choices).filter(({ drawn }) => drawn).map(({ level }) => level);
 
   const lines: ChartModel['lines'] = (Object.keys(LINE_STYLE) as LineId[])
     .filter((id) => on.has(LINE_STYLE[id].overlay))
@@ -169,7 +192,9 @@ export function buildChartModel(page: TechnicalPageData, on: Set<OverlaySwitch>,
     })));
   }
 
-  const segments: ChartModel['segments'] = !on.has('trendLines') ? [] : page.trendLines.map(({ kind, from, to }) => ({
+  const shape = isMain ? clearShapeOf(page) : null;
+  const trendLines = !isMain ? page.trendLines : shape?.kind === 'trendLine' ? [shape.line] : [];
+  const segments: ChartModel['segments'] = !on.has('trendLines') ? [] : trendLines.map(({ kind, from, to }) => ({
     id: `trend-${kind}`, overlay: 'trendLines', color: OVERLAY_COLORS.trendLines, dashed: false,
     data: [{ time: from.t, value: from.price }, { time: to.t, value: to.price }],
   }));

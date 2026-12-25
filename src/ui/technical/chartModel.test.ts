@@ -1,7 +1,7 @@
 import { samplePage } from '@/fixtures/technical/samplePage';
 import type { KeyLine, SetupEvent } from '@/src/technical/setups';
 import type { Level } from '@/src/technical/types';
-import { buildChartModel, mainOverlays } from './chartModel';
+import { buildChartModel, levelsToChoose, mainOverlays } from './chartModel';
 import { DEFAULT_ON, OVERLAY_IDS, overlaysFor, type OverlaySwitch } from './overlays';
 
 const daily = samplePage('NVDA', '1d');
@@ -168,8 +168,27 @@ describe('the lines of the setup', () => {
   });
 });
 
+describe('levels that the reader chooses', () => {
+  const level = (price: number, rest: Partial<Level> = {}): Level =>
+    ({ ...daily.levels[0], id: `${price}`, kind: 'support', origin: 'auto', price, low: price - 1, high: price + 1, ...rest });
+  const page = { ...daily, setup: null, levels: [level(100), level(90), level(80)], hiddenLevels: [], readout: { ...daily.readout, close: 110 } };
+  const drawn = (...args: Parameters<typeof levelsToChoose>) => levelsToChoose(...args).filter((one) => one.drawn).map((one) => one.level.price);
+
+  test('without a choice the nearest are drawn; a choice turns one off, or brings a further one', () => {
+    expect(drawn(page)).toEqual([100, 90]);
+    // The price of a level moves a little as days pass, and the choice still holds.
+    expect(drawn(page, [{ price: 100.5, on: false }, { price: 80, on: true }])).toEqual([90, 80]);
+    expect(buildChartModel(page, all, [], false, [{ price: 100, on: false }]).levels.map((one) => one.price)).toEqual([90]);
+  });
+
+  test('a level that was hidden for good is offered, and is off', () => {
+    expect(levelsToChoose({ ...page, levels: [level(90)], hiddenLevels: [level(100)] }, [{ price: 100, on: true }]).map((one) => [one.level.price, one.drawn]))
+      .toEqual([[100, false], [90, true]]);
+  });
+});
+
 describe('the story of a stock without a setup', () => {
-  const page = { ...daily, setup: null };
+  const page = { ...daily, setup: null, trendLines: [], channel: null };
   const { nearestSupport, nearestResistance } = page.readout;
 
   test('the nearest level on each side is drawn with its distance, whatever the layers are', () => {
@@ -183,5 +202,15 @@ describe('the story of a stock without a setup', () => {
   test('it has the averages and the volume, and the layers of the reader have the levels as before', () => {
     expect([...mainOverlays(page)]).toEqual(['sma200d', 'sma200w', 'ema21', 'ema9', 'volume', 'volumeProfile']);
     expect(buildChartModel(page, all).levels.every((level) => level.kind === undefined && level.note === undefined)).toBe(true);
+  });
+
+  test('a clear trend line is drawn alone, and one that is not clear stays out', () => {
+    const line = { ...daily.trendLines[0], kind: 'up' as const, touches: 4, valueNow: page.readout.close * 0.97, slopePctPerMonth: 2,
+      from: { t: daily.candles.at(-100)!.t, price: 50 }, to: { t: daily.candles.at(-1)!.t, price: page.readout.close * 0.97 } };
+    const other = { ...line, kind: 'down' as const, touches: 3 };
+    const clear = { ...page, trendLines: [other, line] };
+    expect([...mainOverlays(clear)]).toContain('trendLines');
+    expect(buildChartModel(clear, mainOverlays(clear), [], true).segments.map((one) => one.id)).toEqual(['trend-up']);
+    expect([...mainOverlays({ ...page, trendLines: [other] })]).not.toContain('trendLines');
   });
 });
