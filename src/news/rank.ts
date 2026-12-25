@@ -1,15 +1,19 @@
 import type { NewsKind, NewsLink, NewsStory, StoredNewsItem } from './types';
 
 const HOUR = 60 * 60 * 1000;
-const BASE: Record<NewsKind, number> = { filing: 60, official: 40, article: 20 };
+// Most filings are routine, so one stands beside the news of its day and not above it.
+const BASE: Record<NewsKind, number> = { filing: 5, official: 40, article: 20 };
 const STOP = new Set('a an and are as at be by for from has have how in is it its of on or says that the this to was what why will with'.split(' '));
 // Wording typical of stock-picking columns and of articles made by a program, which report nothing new.
 const OPINION = new RegExp([
-  String.raw`\b(better .*(stock|buy)|stocks? (to|with) (buy|consider|watch|own|avoid|over \d)|should you buy|is .* a buy|vs\.|millionaire|price prediction)`,
-  String.raw`\b(if you['’]d invested|here['’]s (why|what|how)|what you need to know|(some )?facts to consider|jim cramer|fair value|undervalued|overvalued)\b`,
-  String.raw`\b((exceeds|beats|tops|lags) market returns|(outperforms|laps|trails) (the )?(broader|stock) market|could (double|triple|soar)|according to wall street|is a buy|can['’]t-miss|will impact .* investors|market forecast to|stock and .* picks)\b`,
+  String.raw`\b(better .*(stock|buy)|stocks? (to|with) (buy|consider|watch|own|avoid|hold|sell|over \d)|(best|top)( [\w&-]+){0,4} (stocks?|picks?|etfs?)|\d+ ([\w&-]+ ){0,5}(stocks|etfs)|should you buy|is .* a buy|vs\.|millionaire|price prediction)`,
+  String.raw`\b(if you['’]d invested|here['’]s (why|what|how)|what you (need to|should) know|facts to (consider|know)|trending stock|(bull|bear) of the day|jim cramer|fair value|undervalued|overvalued)\b`,
+  String.raw`\b((exceeds|beats|tops|lags) market returns|(outperform|lap|trail|outpace)(s|d|ed) (the )?(broader|stock) market|could (double|triple|soar)|according to wall street|is a buy|can['’]t-miss|will impact .* investors|market forecast to|stock and .* picks)\b`,
   String.raw`\?$`,
 ].join('|'), 'i');
+
+// An article about one place in a list of stocks to buy has an ordinary title, and names the list in its first lines.
+const FROM_LIST = /\b\d+ ([\w&-]+ ){0,5}(stocks|etfs) (to (buy|own|watch|consider)|according to)\b/i;
 
 // Sites that mostly publish such columns, and sites about crypto. Finnhub gives names in place of addresses.
 const WEAK_PUBLISHERS = new Set([
@@ -19,7 +23,8 @@ const WEAK_PUBLISHERS = new Set([
 ]);
 const publisherKey = (publisher: string) => publisher.toLowerCase().replace(/\.com$/, '').replace(/[^a-z0-9]/g, '');
 
-const isWeak = ({ kind, title, publisher }: StoredNewsItem) => kind === 'article' && (OPINION.test(title) || WEAK_PUBLISHERS.has(publisherKey(publisher)));
+const isWeak = ({ kind, title, summary, publisher }: StoredNewsItem) =>
+  kind === 'article' && (OPINION.test(title) || FROM_LIST.test(summary) || WEAK_PUBLISHERS.has(publisherKey(publisher)));
 
 const wordsOf = (title: string) => new Set(
   title.toLowerCase().replace(/['’]s\b/g, '').split(/[^a-z0-9]+/).filter((word) => word.length > 1 && !STOP.has(word)));
@@ -78,6 +83,7 @@ export function rankStories(items: StoredNewsItem[], watchlist: string[], newSin
       isNew: all.some(isNew),
       others: all.filter((item) => item !== lead.item).map(linkOf),
     };
-    return { story, weak: isWeak(lead.item), rank: lead.score - (now.getTime() - newest) / HOUR };
-  }).sort((a, b) => Number(a.weak) - Number(b.weak) || b.rank - a.rank).map(({ story }) => story);
+    if (isWeak(lead.item)) story.weak = true;
+    return { story, rank: lead.score - (now.getTime() - newest) / HOUR };
+  }).sort((a, b) => Number(a.story.weak ?? false) - Number(b.story.weak ?? false) || b.rank - a.rank).map(({ story }) => story);
 }

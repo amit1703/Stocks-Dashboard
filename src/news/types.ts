@@ -28,6 +28,7 @@ export interface NewsStory extends NewsLink {
   tickers: string[];
   isNew: boolean;              // arrived since the previous visit
   others: NewsLink[];          // the same story elsewhere
+  weak?: true;                 // told only by stock-picking columns, programs or crypto sites
 }
 
 /** The filters of the news screen. Each has its own summary. */

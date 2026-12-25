@@ -6,6 +6,7 @@ import { HomeInvestors } from './HomeInvestors';
 import { HomeNews } from './HomeNews';
 import { HomeSetups } from './HomeSetups';
 import { Movers, Reports } from './HomeWatchlist';
+import { nearReports } from './today';
 import { Welcome } from './Welcome';
 
 /**
@@ -14,15 +15,17 @@ import { Welcome } from './Welcome';
  */
 export function HomeView(): JSX.Element {
   const watchlist = useWatchlistItems();
+  const items = watchlist.items ?? [];
   return (
     <>
-      <Welcome items={watchlist.items ?? []} />
+      <Welcome items={items} />
       <div className="mt-16 grid grid-cols-1 gap-x-20 gap-y-14 lg:grid-cols-2">
         <Movers {...watchlist} />
-        <Reports {...watchlist} />
-        <HomeInvestors />
+        <Reports items={items} />
         <HomeSetups />
-        <HomeNews className="lg:col-span-2" />
+        <HomeInvestors />
+        {/* The fifth part takes the whole width, and the fourth stands beside the third. */}
+        <HomeNews wide={nearReports(items).length > 0} />
       </div>
     </>
   );

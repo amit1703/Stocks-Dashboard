@@ -15,7 +15,7 @@ test('shows what a person thinks now, with the video, and earlier opinions folde
   expect(screen.getByText('Cheap now')).toBeVisible();
   expect(screen.getByRole('link', { name: 'Watch Sample investor: Video 20' })).toHaveAttribute('href', 'https://www.youtube.com/watch?v=20&t=60s');
   expect(screen.getByText('Too expensive').closest('details')).not.toHaveAttribute('open');
-  expect(screen.getByRole('link', { name: 'More from them' })).toHaveAttribute('href', '/today');
+  expect(screen.getByRole('link', { name: 'More from them' })).toHaveAttribute('href', '/investors');
 });
 
 test('is in Hebrew', () => {

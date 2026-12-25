@@ -69,51 +69,50 @@ function PersonPart({ person, page, names }: { person: VoicePerson; page: Voices
   const parts = view ? [{ title: t.macro, points: view.macro }, { title: t.companies, points: view.companies }].filter(({ points }) => points.length > 0) : [];
   return (
     <li>
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h3 className="text-2xl font-semibold tracking-tight">{person.name[lang]}</h3>
-        {view && <span className={MOOD_COLOR[view.mood]}>{t.moods[view.mood]}</span>}
+      <details className="open:pb-8">
+        <summary className="cursor-pointer py-2 text-xl hover:underline"><h3 className="inline font-medium tracking-tight">{person.name[lang]}</h3></summary>
         <a href={person.url} target="_blank" rel="noopener noreferrer" className="text-sm text-muted underline underline-offset-4 hover:text-text">{t.onYouTube(person.channel)}</a>
-      </div>
-      {parts.map(({ title, points }) => (
-        <div key={title} className="mt-6">
-          <h4 className="text-sm font-medium text-muted">{title}</h4>
-          <Points points={points} names={names} />
-        </div>
-      ))}
-      {view && parts.length === 0 && <p className="mt-4 text-muted">{t.noOutlook}</p>}
-      {stocks.length > 0 && (
-        <div className="mt-6">
-          <h4 className="text-sm font-medium text-muted">{t.stocksOf}</h4>
-          <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
-            {stocks.map(({ ticker, mood }) => (
-              <li key={ticker}>
-                <Link href={stockPath(ticker)} className="inline-flex min-h-8 items-baseline gap-x-1.5 hover:underline">
-                  <Ltr className="text-lg font-medium">{ticker}</Ltr>
-                  <span className={`text-sm ${MOOD_COLOR[mood]}`}>{t.moods[mood]}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {person.videos.length === 0 ? <p className="mt-6 text-sm text-muted">{t.noVideos}</p> : (
-        <details className="mt-6">
-          <summary className="cursor-pointer text-sm text-muted hover:text-text">{t.videos(person.videos.length)}</summary>
-          <ul className="mt-2 space-y-3">
-            {person.videos.map((video) => (
-              <li key={video.url}>
-                <a href={video.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="block leading-snug hover:underline rtl:text-right">{video.title}</a>
-                <p className="mt-0.5 text-sm text-muted">{formatDay(video.publishedAt, lang)}{!video.read && ` · ${t.notRead}`}</p>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+        {parts.map(({ title, points }) => (
+          <div key={title} className="mt-6">
+            <h4 className="text-sm font-medium text-muted">{title}</h4>
+            <Points points={points} names={names} />
+          </div>
+        ))}
+        {view && parts.length === 0 && <p className="mt-4 text-muted">{t.noOutlook}</p>}
+        {stocks.length > 0 && (
+          <div className="mt-6">
+            <h4 className="text-sm font-medium text-muted">{t.stocksOf}</h4>
+            <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+              {stocks.map(({ ticker, mood }) => (
+                <li key={ticker}>
+                  <Link href={stockPath(ticker)} className="inline-flex min-h-8 items-baseline gap-x-1.5 hover:underline">
+                    <Ltr className="text-lg font-medium">{ticker}</Ltr>
+                    <span className={`text-sm ${MOOD_COLOR[mood]}`}>{t.moods[mood]}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {person.videos.length === 0 ? <p className="mt-6 text-sm text-muted">{t.noVideos}</p> : (
+          <details className="mt-6">
+            <summary className="cursor-pointer text-sm text-muted hover:text-text">{t.videos(person.videos.length)}</summary>
+            <ul className="mt-2 space-y-3">
+              {person.videos.map((video) => (
+                <li key={video.url}>
+                  <a href={video.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="block leading-snug hover:underline rtl:text-right">{video.title}</a>
+                  <p className="mt-0.5 text-sm text-muted">{formatDay(video.publishedAt, lang)}{!video.read && ` · ${t.notRead}`}</p>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </details>
     </li>
   );
 }
 
-/** What the investors one follows think: together, by stock, and each one alone. */
+/** What the investors one follows think: together and by stock. The same by person is folded, since it says nothing new. */
 export function VoicesPanel(): JSX.Element {
   const lang = useLang();
   const messages = useMessages();
@@ -194,7 +193,7 @@ export function VoicesPanel(): JSX.Element {
 
       {page && (
         <Section id="voices-each" title={t.each}>
-          <ul className="mt-8 grid gap-x-16 gap-y-14 lg:grid-cols-2">
+          <ul className="mt-4 space-y-2">
             {page.people.map((person) => <PersonPart key={person.id} person={person} page={page} names={names} />)}
           </ul>
         </Section>

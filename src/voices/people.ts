@@ -10,7 +10,7 @@ export interface Person {
 }
 
 /**
- * The investors whose videos the Today screen summarizes. Edit freely. Each new video is one request to Gemini, and
+ * The investors whose videos the Investors screen summarizes. Edit freely. Each new video is one request to Gemini, and
  * only the regular videos of a channel are read: no Shorts and no live streams.
  */
 export const PEOPLE: Person[] = [

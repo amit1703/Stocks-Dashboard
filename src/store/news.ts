@@ -1,3 +1,4 @@
+import { tidyPosts } from '@/src/news/posts';
 import type { NewsItem, StoredNewsItem } from '@/src/news/types';
 import type { Database } from './db';
 
@@ -28,13 +29,13 @@ export function listNews(db: Database, watchlist: string[], since: Date): Stored
   type Row = Omit<StoredNewsItem, 'topics' | 'general' | 'tickers' | 'form'> & { topics: string; general: number; form: string | null };
   const rows = db.prepare(`SELECT id, source, kind, publisher, title, summary, url, topics, form, general,
     published_at AS publishedAt, first_seen_at AS firstSeenAt FROM news WHERE published_at >= ?`).all(since.toISOString()) as Row[];
-  return rows.map(({ form, ...row }) => ({
+  return tidyPosts(rows.map(({ form, ...row }) => ({
     ...row,
     ...(form !== null && { form }),
     topics: row.topics.split(',').filter(Boolean) as StoredNewsItem['topics'],
     general: row.general === 1,
     tickers: (tickers.all(row.id) as { ticker: string; named: number }[]).map((t) => ({ ticker: t.ticker, named: t.named === 1 })),
-  })).filter((item) => item.general || item.tickers.some((t) => watched.has(t.ticker)));
+  }))).filter((item) => item.general || item.tickers.some((t) => watched.has(t.ticker)));
 }
 
 export function deleteNewsBefore(db: Database, before: Date): void {

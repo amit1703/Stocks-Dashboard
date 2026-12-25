@@ -26,7 +26,8 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
 
 export type Translations = NewsAi['translations'];
 
-export function Story({ story, translation }: { story: NewsStory; translation?: Translations[string] }): JSX.Element {
+/** brief: the headline and its source alone. */
+export function Story({ story, translation, brief = false }: { story: NewsStory; translation?: Translations[string]; brief?: boolean }): JSX.Element {
   const lang = useLang();
   const t = useMessages();
   const translated = translation !== undefined || (lang === 'he' && isFiling(story));
@@ -41,7 +42,7 @@ export function Story({ story, translation }: { story: NewsStory; translation?: 
       >
         {translation ? isolateLatin(translation.title) : isFiling(story) ? translateFiling(story.title, lang) : story.title}
       </a>
-      {summary && <p dir={dir} className="mt-1 line-clamp-2 text-sm text-muted">{summary}</p>}
+      {!brief && summary && <p dir={dir} className="mt-1 line-clamp-2 text-sm text-muted">{summary}</p>}
       <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
         {story.tickers.map((ticker) => (
           <Link key={ticker} href={stockPath(ticker)} className="font-medium text-text hover:underline">{ticker}</Link>
@@ -49,7 +50,7 @@ export function Story({ story, translation }: { story: NewsStory; translation?: 
         <Ltr>{story.publisher}</Ltr>
         <time dateTime={story.publishedAt} dir={dirOf(lang)}>{when(story.publishedAt, lang)}</time>
       </p>
-      {story.others.length > 0 && (
+      {!brief && story.others.length > 0 && (
         <details className="mt-1 text-sm text-muted">
           <summary className="cursor-pointer hover:text-text"><bdi dir={dirOf(lang)}>{t.newsAlsoIn(story.others.length)}</bdi></summary>
           <ul className="mt-1 space-y-1 ps-4">

@@ -31,7 +31,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - The interesting charts, on live prices from Yahoo Finance on December 25, 2026, under `npm run dev`: all 171 stocks of `bigStocks.ts` had prices, the first scan took about 12 seconds, and 23 stocks stood out. The charts of six of them were looked at. Breakdowns and unusual volume did not occur that day and were seen only on past prices.
 - The order of the interesting charts (watchlist, strong companies, the other large stocks folded away) and the marks between the two lists: opened on December 25, 2026 with live prices and live SEC figures under `npm run dev`, in Hebrew at desktop and phone size and in English at desktop size. On a first run the reports arrive a few seconds after the prices.
 
-- The Today screen, on December 25, 2026: the feeds of the four channels were read for real, by the timer, with no page open. The screen was opened with sample opinions, in both languages, at desktop and phone size.
+- The Investors screen (then called Today), on December 25, 2026: the feeds of the four channels were read for real, by the timer, with no page open. The screen was opened with sample opinions, in both languages, at desktop and phone size.
 
 ## Not verified
 
@@ -55,7 +55,6 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - **TSM** has no SEC figures after 2024, so its page is two years old without an Alpha Vantage key. The page says so.
 - **Right after a stock split**, P/E and P/S are wrong by the split ratio until the company's next quarterly filing, and nothing on the page says so. Adding the split to `data/overrides.json` corrects it.
 - **Quarters from Alpha Vantage have no EPS**, so P/E is empty for these companies. Its statements do not include EPS, and its separate earnings report gives adjusted EPS without a currency, which cannot stand next to the SEC's figures. Its share counts are shares outstanding, not diluted. The page says so.
-- **The watchlist** shows the revenue growth from your last visit to each company. A company you never opened has none.
 - **Days of the next reports** marked "around" are estimates, and days from the calendar can still be moved by the company.
 - **The stock split warning** appears for SEC figures only when a company restated its share counts by a ratio that is not a known split, and for other sources whenever the count jumps by more than 40%.
 - **The strong companies** are found by fixed limits, so a company just under one is left out. Debt is taken as the reports name it: a company without a debt figure (PLTR, ANET) passes that check, and its cash is shown in place of cash minus debt. AppLovin is left out because it no longer reports capex, so it has no free cash flow figure.
@@ -70,8 +69,8 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - **News older than the feeds.** A feed holds only its latest items, so after a few days without opening the dashboard some headlines are missing. SEC filings are always complete for 30 days.
 - **CNBC and the BLS** refused automated requests, so they are not used. Inflation and jobs figures appear only when an article covers them.
 
-- **Today** depends on two feeds that YouTube does not document: the list of regular videos of a channel, and its 15 latest entries. If they stop, the page says that channels could not be checked.
-- **Today: Amit Kukreja** is read through the weekly podcast Basis Points, which has other speakers too, because the videos of the main channel are nearly all live streams.
+- **Investors** depends on two feeds that YouTube does not document: the list of regular videos of a channel, and its 15 latest entries. If they stop, the page says that channels could not be checked.
+- **Investors: Amit Kukreja** is read through the weekly podcast Basis Points, which has other speakers too, because the videos of the main channel are nearly all live streams.
 - **Technical: holidays and early closes** are not known to the refresh rule. On such a day the last candle is called unfinished until 16:00 New York.
 - **Technical: Anchored VWAP** on the daily chart is computed from daily candles, so it differs slightly from one made of minute bars.
 - **Technical: no pre-market or after-hours prices**, and prices are not adjusted for dividends.

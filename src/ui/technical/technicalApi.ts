@@ -17,9 +17,9 @@ export async function fetchTechnicalPage(ticker: string, timeframe: Timeframe, s
   return (await send(`${urlOf(ticker)}?tf=${timeframe}&strength=${settings.pivotStrength}&channel=${settings.channelBars}`)).json();
 }
 
-/** Found with the sensitivity of the chart page, so that both speak of the same levels. */
-export async function fetchInterestingCharts(strength: TechSettings['pivotStrength']): Promise<InterestingCharts> {
-  return (await send(`/api/technical/interesting?strength=${strength}`)).json();
+/** Found with the sensitivity of the chart page, so that both speak of the same levels. storedOnly: at once, from the prices there are. */
+export async function fetchInterestingCharts(strength: TechSettings['pivotStrength'], { storedOnly = false } = {}): Promise<InterestingCharts> {
+  return (await send(`/api/technical/interesting?strength=${strength}${storedOnly ? '&stored=1' : ''}`)).json();
 }
 
 /** When the company reported its results, in unix seconds. */

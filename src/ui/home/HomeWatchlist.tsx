@@ -8,7 +8,7 @@ import { Ltr } from '@/src/i18n/Ltr';
 import { stockPath, technicalPath } from '@/src/ui/shell/paths';
 import { Sparkline } from '@/src/ui/shell/Sparkline';
 import { HomePart } from './HomePart';
-import { daysUntil, movesOf, SOON } from './today';
+import { daysUntil, isOfToday, movesOf, nearReports, SOON } from './today';
 
 const SHOWN = 3;
 
@@ -20,15 +20,12 @@ export function biggestMoves(items: WatchlistItem[]): WatchlistItem[] {
   return movesOf(items).sort((a, b) => size(b) - size(a)).slice(0, SHOWN);
 }
 
-export const nextReports = (items: WatchlistItem[]): WatchlistItem[] =>
-  items.filter((item) => item.nextReport).sort((a, b) => a.nextReport!.date.localeCompare(b.nextReport!.date)).slice(0, SHOWN);
-
 /** What stands in place of the rows: why there are none. */
-function Empty({ items, updating, error, none }: Props & { none: string }): JSX.Element {
+function Empty({ items, updating, error }: Props): JSX.Element {
   const t = useMessages();
   if (error === 'list') return <p role="alert" className="py-4 text-warn">{t.watchlistFailed}</p>;
   if (!items || (items.length > 0 && updating)) return <p className="py-4 text-muted">{t.loading}</p>;
-  return <p className="py-4 text-muted">{items.length === 0 ? t.watchlistEmpty : none}</p>;
+  return <p className="py-4 text-muted">{items.length === 0 ? t.watchlistEmpty : t.home.noMovers}</p>;
 }
 
 function Row({ href, item: { ticker, name }, middle, children }: { href: string; item: WatchlistItem; middle?: ReactNode; children: ReactNode }): JSX.Element {
@@ -50,8 +47,8 @@ export function Movers(props: Props): JSX.Element {
   const t = useMessages();
   const movers = biggestMoves(props.items ?? []);
   return (
-    <HomePart id="movers" tint="blue" title={t.home.movers} more={{ name: t.home.moversMore, href: '/watchlist' }}>
-      {movers.length === 0 ? <Empty {...props} none={t.home.noMovers} /> : (
+    <HomePart id="movers" tint="blue" title={t.home.movers(isOfToday(props.items ?? []))} more={{ name: t.home.moversMore, href: '/watchlist' }}>
+      {movers.length === 0 ? <Empty {...props} /> : (
         <ul className="-mx-4 mt-2">
           {movers.map((item) => (
             <Row
@@ -69,27 +66,27 @@ export function Movers(props: Props): JSX.Element {
   );
 }
 
-export function Reports(props: Props): JSX.Element {
+/** The reports of the coming two weeks. Without any the part is missing, and the greeting names the next one. */
+export function Reports({ items }: { items: WatchlistItem[] }): JSX.Element | null {
   const lang = useLang();
   const t = useMessages();
-  const reports = nextReports(props.items ?? []);
+  const reports = nearReports(items).slice(0, SHOWN);
+  if (reports.length === 0) return null;
   return (
     <HomePart id="reports" tint="amber" title={t.home.reports} more={{ name: t.home.moversMore, href: '/watchlist' }}>
-      {reports.length === 0 ? <Empty {...props} none={t.home.noReports} /> : (
-        <ul className="-mx-4 mt-2">
-          {reports.map((item) => {
-            const { date, estimated } = item.nextReport!;
-            const day = formatDay(date, lang);
-            const days = daysUntil(date);
-            return (
-              <Row key={item.ticker} href={stockPath(item.ticker)} item={item}>
-                <span className="block text-xl leading-tight font-medium">{estimated ? t.home.around(day) : day}</span>
-                <span className={`block text-sm ${days <= SOON ? 'text-amber' : 'text-muted'}`}>{t.home.inDays(days)}</span>
-              </Row>
-            );
-          })}
-        </ul>
-      )}
+      <ul className="-mx-4 mt-2">
+        {reports.map((item) => {
+          const { date, estimated } = item.nextReport!;
+          const day = formatDay(date, lang);
+          const days = daysUntil(date);
+          return (
+            <Row key={item.ticker} href={stockPath(item.ticker)} item={item}>
+              <span className="block text-xl leading-tight font-medium">{estimated ? t.home.around(day) : day}</span>
+              <span className={`block text-sm ${days <= SOON ? 'text-amber' : 'text-muted'}`}>{t.home.inDays(days)}</span>
+            </Row>
+          );
+        })}
+      </ul>
     </HomePart>
   );
 }
