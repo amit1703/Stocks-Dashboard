@@ -258,15 +258,6 @@ const en = {
     waiting: (count: number) => (count === 1 ? '1 video is waiting for its summary.' : `${count} videos are waiting for their summary.`),
     empty: 'Nothing was summarized yet.',
     moods: { bullish: 'Bullish', bearish: 'Bearish', mixed: 'Mixed', none: 'Did not say' } satisfies Record<Mood, string>,
-    /** The largest words of the screen: how many of the investors are of each mood, in pieces, because the moods are coloured. Nothing when no one has a mood. */
-    moodsTitle: (bullish: number, mixed: number, bearish: number, days: number): Piece[] => {
-      const parts: Piece[] = [
-        ...(bullish > 0 ? [{ text: `${bullish} bullish`, tone: 'up' as const }] : []), ...(mixed > 0 ? [{ text: `${mixed} mixed`, tone: 'mixed' as const }] : []),
-        ...(bearish > 0 ? [{ text: `${bearish} bearish`, tone: 'down' as const }] : []),
-      ];
-      if (parts.length === 0) return [];
-      return [...parts.flatMap((part, i) => (i === 0 ? [part] : [{ text: i === parts.length - 1 ? ' and ' : ', ' }, part])), { text: ` in the videos of the last ${days} days.` }];
-    },
     onMarket: 'On the market',
     together: 'The general picture',
     agree: 'Where they agree',
@@ -848,17 +839,6 @@ const he: Messages = {
     waiting: (count) => (count === 1 ? 'סרטון אחד מחכה לסיכום.' : `${count} סרטונים מחכים לסיכום.`),
     empty: 'עדיין אין סיכומים.',
     moods: { bullish: 'שורי', bearish: 'דובי', mixed: 'מעורב', none: 'אין אמירה ברורה' },
-    moodsTitle: (bullish, mixed, bearish, days) => {
-      const parts: Piece[] = [
-        ...(bullish > 0 ? [{ text: bullish === 1 ? 'אחד שורי' : `${bullish} שוריים`, tone: 'up' as const }] : []),
-        ...(mixed > 0 ? [{ text: mixed === 1 ? 'אחד מעורב' : `${mixed} מעורבים`, tone: 'mixed' as const }] : []),
-        ...(bearish > 0 ? [{ text: bearish === 1 ? 'אחד דובי' : `${bearish} דוביים`, tone: 'down' as const }] : []),
-      ];
-      if (parts.length === 0) return [];
-      // "ו" joins the word after it, and takes a hyphen before a number.
-      const and = (next: Piece) => (/^\d/.test(next.text) ? ' ו-' : ' ו');
-      return [...parts.flatMap((part, i) => (i === 0 ? [part] : [{ text: i === parts.length - 1 ? and(part) : ', ' }, part])), { text: ` בסרטונים של ${days} הימים האחרונים.` }];
-    },
     onMarket: 'על השוק',
     together: 'התמונה הכללית',
     agree: 'על מה מסכימים',

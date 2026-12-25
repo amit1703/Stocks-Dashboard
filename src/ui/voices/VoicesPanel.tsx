@@ -7,10 +7,10 @@ import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import { translateNote } from '@/src/i18n/notes';
 import { when } from '@/src/ui/news/Story';
-import { LoadingRows, LoadingTitle } from '@/src/ui/shell/LoadingRows';
+import { LoadingRows } from '@/src/ui/shell/LoadingRows';
 import { stockPath } from '@/src/ui/shell/paths';
-import { LABEL, Sentence, TITLE } from '@/src/ui/shell/type';
-import type { Added, Mood, Point, VideoLink, VoicePerson, VoicesPage } from '@/src/voices/types';
+import { LABEL, TITLE } from '@/src/ui/shell/type';
+import type { Added, Point, VideoLink, VoicePerson, VoicesPage } from '@/src/voices/types';
 import { AddLink, type AddKind } from './AddLink';
 import { Credit, MOOD_COLOR, Said, type Names } from './parts';
 import { FollowSwitch } from './FollowSwitch';
@@ -141,17 +141,14 @@ export function VoicesPanel(): JSX.Element {
   const picture = page?.picture;
   const stocks = page?.stocks ?? [];
   const nothing = page && !picture && stocks.length === 0;
-  const moodCount = (mood: Mood) => Object.values(picture?.people ?? {}).filter((person) => person.mood === mood).length;
-  const leaning = page ? t.moodsTitle(moodCount('bullish'), moodCount('mixed'), moodCount('bearish'), page.days) : [];
 
   return (
     <>
-      {/* With something to say, the name of the screen is small and the largest words are how the investors lean. */}
+      {/* The title is the name of the screen alone: who is bullish and who is not is in the table under it. */}
       <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-6">
         <p className={`flex flex-wrap gap-x-1.5 ${LABEL}`}>
-          {leaning.length > 0 && <span role="heading" aria-level={1}>{t.title}</span>}
           {page?.enabled && page.checkedAt && (
-            <span className="font-normal tracking-normal">{leaning.length > 0 && <span aria-hidden="true">· </span>}{t.checked(when(page.checkedAt, lang))}</span>
+            <span className="font-normal tracking-normal">{t.checked(when(page.checkedAt, lang))}</span>
           )}
         </p>
         {page?.enabled && (
@@ -177,15 +174,7 @@ export function VoicesPanel(): JSX.Element {
             : t.add.videoAdded(added.answer.name, added.answer.waiting > 0, added.answer.isNew === true)}
         </p>
       )}
-      {leaning.length > 0
-        ? <p className={`mt-1.5 max-w-[20em] ${TITLE} lg:text-[48px]`}><Sentence pieces={leaning} /></p>
-        : (
-          // Hidden while the first answer is on its way, so that one title does not replace another before the eyes.
-          <div className="relative mt-1.5">
-            {!page && !failed && <LoadingTitle />}
-            <h1 className={`${TITLE} lg:text-[48px] ${page || failed ? '' : 'invisible'}`}>{t.title}</h1>
-          </div>
-        )}
+      <h1 className={`mt-1.5 ${TITLE} lg:text-[48px]`}>{t.title}</h1>
       {page && <p className="mt-4 max-w-[60ch] text-[17px] text-muted">{t.intro(page.days)}</p>}
 
       {failed && <p role="alert" className="mt-8 text-warn">{t.failed}</p>}
