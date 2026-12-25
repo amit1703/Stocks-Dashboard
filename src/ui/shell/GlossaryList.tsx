@@ -1,7 +1,7 @@
 'use client';
 
 import type { JSX } from 'react';
-import { isTechnicalTerm, type GlossaryItem } from '@/src/explain/terms';
+import { partOf, type GlossaryItem, type GlossaryPart } from '@/src/explain/terms';
 import { useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 
@@ -9,10 +9,8 @@ export function GlossaryList({ entries }: { entries: GlossaryItem[] }): JSX.Elem
   const t = useMessages();
   const { nav } = t.technical.shell;
   if (entries.length === 0) return <p className="text-muted">{t.glossaryEmpty}</p>;
-  const parts = [
-    { id: 'fundamentals', title: nav.fundamentals, terms: entries.filter(({ id }) => !isTechnicalTerm(id)) },
-    { id: 'technical', title: nav.technical, terms: entries.filter(({ id }) => isTechnicalTerm(id)) },
-  ].filter(({ terms }) => terms.length > 0);
+  const titles: [GlossaryPart, string][] = [['fundamentals', nav.fundamentals], ['technical', nav.technical], ['market', t.glossaryMarket]];
+  const parts = titles.map(([part, title]) => ({ id: part, title, terms: entries.filter(({ id }) => partOf(id) === part) })).filter(({ terms }) => terms.length > 0);
   return parts.map(({ id: part, title, terms }) => (
     <section key={part} aria-labelledby={`part-${part}`} className="pt-4">
       <h2 id={`part-${part}`} className="text-2xl font-semibold tracking-tight">{title}</h2>

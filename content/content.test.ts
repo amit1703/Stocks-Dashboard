@@ -30,7 +30,8 @@ const REQUIRED_NOTES: Partial<Record<CardId, CompanyType[]>> = {
 };
 const REQUIRED_TERMS = ['YoY', 'QoQ', 'TTM', 'Revenue', 'Gross margin', 'Operating margin', 'Net margin', 'Net income',
   'EPS', 'Diluted', 'Free cash flow', 'Operating cash flow', 'Capex', 'R&D', 'Stock-based compensation', 'Dilution',
-  'Inventory', 'Debt', 'P/E', 'P/S', 'P/FCF', 'Fiscal year', 'Percentage point', 'GAAP', 'Stock split'];
+  'Inventory', 'Debt', 'P/E', 'P/S', 'P/FCF', 'Fiscal year', 'Percentage point', 'GAAP', 'Stock split', 'Market cap', 'Net cash',
+  'Strong company', 'SEC filing', 'VIX', 'Fear & Greed', 'AAII survey', 'S&P 500', 'Nasdaq', 'Macro', 'Bullish', 'Bearish'];
 
 describe.each(CARD_IDS)('content/cards/%s.json', (id) => {
   test('has the shape and lengths of CardContent', () => {

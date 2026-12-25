@@ -30,7 +30,7 @@ const TRAVEL = 'pointer-events-none absolute top-0 left-0 motion-reduce:transiti
 
 /**
  * The screens in the top bar, as words. The one that is open has a line under it, and the line travels to another
- * screen when it opens. A stock has its own buttons in StockScreens, and the glossary is in SiteFooter. On a phone
+ * screen when it opens. A stock has its own buttons in StockScreens, and the glossary is beside the language in TopBar. On a phone
  * the screens are in BottomBar instead.
  */
 export function NavLinks({ className = '' }: { className?: string }): JSX.Element {

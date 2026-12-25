@@ -45,6 +45,8 @@ const en = {
   appName: 'Stocks dashboard',
   appDescription: 'The reports, charts and news of US-listed companies, explained in plain English.',
   glossary: 'Glossary',
+  glossaryShort: 'Glossary',   // in the top bar
+  glossaryMarket: 'The market and opinions',
   glossaryEmpty: 'The glossary is being written.',
   inEnglish: 'In English:',
 
@@ -636,6 +638,8 @@ const he: Messages = {
   appName: 'דשבורד מניות',
   appDescription: 'דוחות, גרפים וחדשות של חברות שנסחרות בארה״ב, עם הסברים בשפה פשוטה.',
   glossary: 'מילון מונחים',
+  glossaryShort: 'מילון',
+  glossaryMarket: 'השוק והדעות',
   glossaryEmpty: 'המילון עדיין בכתיבה.',
   inEnglish: 'באנגלית:',
 

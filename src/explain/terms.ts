@@ -16,11 +16,15 @@ const GLOSSARY: Record<Lang, GlossaryItem[]> = {
   })),
 };
 
-// The terms of the Technical screen. All others belong to the reports of the companies.
+// The terms of the Technical screen, and those of the news and the investors. All others belong to the reports of the companies.
 const TECHNICAL = new Set([
-  'sma', 'ema', 'vwap', 'anchored-vwap', 'volume-profile', 'cci', 'atr', 'support', 'resistance', 'trend-line', 'channel', 'pivot', 'candle', 'volume',
+  'sma', 'ema', 'average-200', 'vwap', 'anchored-vwap', 'volume-profile', 'cci', 'overbought', 'oversold', 'momentum', 'atr', 'support', 'resistance',
+  'price-level', 'breakout', 'breakdown', 'trend-line', 'price-trend', 'channel', 'pivot', 'candle', 'volume', 'unusual-volume', 'range-52w',
 ]);
-export const isTechnicalTerm = (id: string): boolean => TECHNICAL.has(id);
+const MARKET = new Set(['sp500', 'nasdaq', 'vix', 'fear-greed', 'aaii', 'bullish', 'bearish', 'macro']);
+
+export type GlossaryPart = 'fundamentals' | 'technical' | 'market';
+export const partOf = (id: string): GlossaryPart => (TECHNICAL.has(id) ? 'technical' : MARKET.has(id) ? 'market' : 'fundamentals');
 
 export const getGlossary = (lang: Lang): GlossaryItem[] => GLOSSARY[lang];
 
