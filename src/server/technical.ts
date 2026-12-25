@@ -1,6 +1,7 @@
 import { SAMPLE_TICKERS } from '@/fixtures';
 import { sampleInteresting } from '@/fixtures/technical/sampleInteresting';
 import { sampleEarnings, sampleOpinion, samplePage } from '@/fixtures/technical/samplePage';
+import { companyName } from '@/src/companies/names';
 import type { Notice } from '@/src/contract/types';
 import type { Lang } from '@/src/i18n/lang';
 import { DEFAULT_MODEL, geminiClient, type Generate } from '@/src/news/gemini';
@@ -99,7 +100,7 @@ async function buildTechnicalPage(ticker: string, timeframe: Timeframe, settings
   const shown = hourly ?? daily;
   const chart = timeframe === '1d' ? analysis.chart : intradayChart(timeframe, shown.candles, analysis.anchors);
   return {
-    ticker: symbol, name: row?.name ?? symbol,
+    ticker: symbol, name: companyName(symbol, row?.name ?? symbol),
     currency: 'USD',   // the sources are asked for US listings
     timeframe, ...chart, levels: analysis.levels, hiddenLevels: analysis.hiddenLevels, readout: analysis.readout, settings,
     asOf: { t: chart.candles[chart.candles.length - 1].t, complete: isDone({ ...chart, fetchedAt: shown.fetchedAt }, timeframe) },

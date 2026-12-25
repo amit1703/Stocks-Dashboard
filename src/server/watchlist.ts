@@ -1,5 +1,6 @@
 import { loadSamplePage } from '@/fixtures';
 import { sampleCandles } from '@/fixtures/technical/sampleCandles';
+import { companyName } from '@/src/companies/names';
 import type { CompanyPageData, NextReport, WatchlistItem } from '@/src/contract/types';
 import { getCachedAnyAge } from '@/src/store/cache';
 import { findTicker } from '@/src/store/tickers';
@@ -26,7 +27,7 @@ function toItem(ticker: string, more: { name?: string; page?: CompanyPageData | 
   const { trend, ...price } = quote ?? { trend: [] };
   return {
     ticker,
-    name: page?.company.name ?? more.name ?? ticker,
+    name: companyName(ticker, more.name ?? page?.company.name ?? ticker),
     price: 'value' in price ? price : null,
     priceTrend: trend,
     nextReport,

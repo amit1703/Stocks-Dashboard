@@ -5,7 +5,7 @@
  */
 export const BIG_STOCKS: { ticker: string; name: string }[] = [
   { ticker: 'NVDA', name: 'NVIDIA' },
-  { ticker: 'AMD', name: 'AMD' },
+  { ticker: 'AMD', name: 'Advanced Micro Devices' },
   { ticker: 'AAPL', name: 'Apple' },
   { ticker: 'MSFT', name: 'Microsoft' },
   { ticker: 'GOOGL', name: 'Alphabet' },
@@ -14,7 +14,7 @@ export const BIG_STOCKS: { ticker: string; name: string }[] = [
   { ticker: 'TSLA', name: 'Tesla' },
   { ticker: 'AVGO', name: 'Broadcom' },
   { ticker: 'TSM', name: 'TSMC' },
-  { ticker: 'ASML', name: 'ASML' },
+  { ticker: 'ASML', name: 'ASML Holding' },
   { ticker: 'MU', name: 'Micron' },
   { ticker: 'INTC', name: 'Intel' },
   { ticker: 'QCOM', name: 'Qualcomm' },

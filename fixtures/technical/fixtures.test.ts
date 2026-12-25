@@ -38,7 +38,7 @@ describe('samplePage', () => {
   test.each(TIMEFRAMES)('%s satisfies the contract', (timeframe) => {
     const page = samplePage('nvda', timeframe);
     expect(technicalPageDataSchema.parse(page)).toEqual(page);
-    expect(page).toMatchObject({ ticker: 'NVDA', name: 'NVIDIA Corp', timeframe, source: 'sample' });
+    expect(page).toMatchObject({ ticker: 'NVDA', name: 'NVIDIA', timeframe, source: 'sample' });
     expect(page.candles.every((c) => c.l <= Math.min(c.o, c.c) && c.h >= Math.max(c.o, c.c))).toBe(true);
   });
 

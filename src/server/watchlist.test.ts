@@ -39,7 +39,7 @@ test('a refresh brings the price, its change and line, and the next report of ev
   const { deps } = await setup();
   const [nvda, amd] = await refreshWatchlist(deps);
   expect(nvda).toMatchObject({
-    ticker: 'NVDA', name: 'NVIDIA CORP', priceTrend: [100, 110], revenueGrowthYoY: null,
+    ticker: 'NVDA', name: 'NVIDIA', priceTrend: [100, 110], revenueGrowthYoY: null,
     price: { value: 110, change: expect.closeTo(0.1), asOf: '2026-12-24T00:00:00.000Z', source: 'yahoo' },
     nextReport: { date: '2027-02-24', estimated: true },   // not in the calendar, so a year after the last one
   });

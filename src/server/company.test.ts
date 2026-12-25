@@ -11,7 +11,7 @@ test('rejects an unknown ticker with CompanyNotFoundError', async () => {
 });
 
 test('searches by ticker prefix and by part of the name', async () => {
-  expect(await searchCompanies('nv')).toContainEqual({ ticker: 'NVDA', name: 'NVIDIA Corp' });
+  expect(await searchCompanies('nv')).toContainEqual({ ticker: 'NVDA', name: 'NVIDIA' });
   expect((await searchCompanies('semicond')).map((r) => r.ticker)).toEqual(['TSM']);
   expect(await searchCompanies('  ')).toEqual([]);
 });
@@ -23,6 +23,6 @@ test('watchlist starts with two companies, and adds and removes without duplicat
   await removeFromWatchlist('nvda');
   const list = await listWatchlist();
   expect(list.map((i) => i.ticker)).toEqual(['NBIS', 'AMD']);
-  expect(list[0]).toMatchObject({ name: 'Nebius Group N.V.', price: null });
+  expect(list[0]).toMatchObject({ name: 'Nebius', price: null });
   expect(list[0].revenueGrowthYoY).toBeGreaterThan(0);
 });

@@ -39,6 +39,8 @@ After a change to `.env.local`, stop it and start it again.
 
 The menu has Watchlist, Fundamentals, Technical, News and Glossary, and each always leads to the same place: Fundamentals to the strong companies and Technical to the interesting charts. The watchlist is the home page, under one line on how the S&P 500 and the Nasdaq moved. On the page of a stock, two buttons beside its name move between its fundamentals and its chart.
 
+Search finds a company by its ticker, by its name, and for the well-known ones also by its name in Hebrew. The Hebrew names are in `src/companies/otherNames.ts`. Every screen shows the same short name for a company: from the two lists of large companies, from `src/companies/names.ts`, or else the SEC's name without "Inc" and the like.
+
 ## Watchlist and prices
 
 The whole site has one price for a stock: the last close of its daily candles, from Yahoo Finance, which is the latest price while the market is open. The watchlist shows what is stored at once, and then loads prices that are too old, by the same rule as the Technical screen: at most every 15 minutes while the US market is open, and every 12 hours otherwise. The code is in `src/server/prices.ts`.

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { companyName } from '@/src/companies/names';
 import type { NewsItem } from './types';
 
 const recentSchema = z.object({ filings: z.object({ recent: z.object({
@@ -48,7 +49,7 @@ export function parseFilings(json: unknown, company: { ticker: string; cik: stri
     const url = `https://www.sec.gov/Archives/edgar/data/${Number(company.cik)}/${recent.accessionNumber[i].replaceAll('-', '')}/${recent.primaryDocument[i]}`;
     return [{
       id: url, source: 'sec' as const, kind: 'filing' as const, publisher: 'SEC',
-      title: `${company.name}: ${title}`, summary: '', url, publishedAt: new Date(time).toISOString(),
+      title: `${companyName(company.ticker, company.name)}: ${title}`, summary: '', url, publishedAt: new Date(time).toISOString(),
       topics: [], form, general: false, tickers: [{ ticker: company.ticker, named: true }],
     }];
   });

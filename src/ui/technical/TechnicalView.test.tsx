@@ -71,7 +71,7 @@ const pageRequests = () => requests.filter((r) => r.includes('?tf='));
 test('shows the stock, the warning about its prices, the chart and the figures', async () => {
   const { unmount } = render(<TechnicalView ticker="NVDA" timeframe="1d"><p>below the figures</p></TechnicalView>);
   expect(await screen.findByTestId('technical-chart')).toBeInTheDocument();
-  expect(screen.getByRole('heading', { level: 1, name: 'NVDA NVIDIA Corp' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1, name: 'NVDA NVIDIA' })).toBeInTheDocument();
   expect(screen.getByText('These are sample prices, not real ones.')).toBeInTheDocument();
   expect(screen.getByText('below the figures')).toBeInTheDocument();
   expect(pageRequests()).toEqual(['GET /api/technical/NVDA?tf=1d&strength=5&channel=120']);
@@ -190,7 +190,7 @@ test.each(['1d', '4h', '1h'] as const)('%s: in Hebrew no English is left, and th
   expect(await screen.findByTestId('technical-chart')).toHaveAttribute('dir', 'ltr');
   await screen.findByRole('button', { name: 'הוספה למעקב' });
   await userEvent.click(screen.getByRole('button', { name: /^שכבות/ }));
-  const allowed = /NVDA|NVIDIA Corp|Anchored|VWAP|EMA|CCI|[RS]\d|\d[KMBx]\b/g;
+  const allowed = /NVDA|NVIDIA|Anchored|VWAP|EMA|CCI|[RS]\d|\d[KMBx]\b/g;
   const texts = [...document.body.querySelectorAll('*')].flatMap((element) => [
     ...[...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent!),
     ...['aria-label', 'title', 'placeholder'].map((name) => element.getAttribute(name) ?? ''),
