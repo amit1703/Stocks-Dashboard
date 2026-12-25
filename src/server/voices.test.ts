@@ -31,7 +31,7 @@ function setup() {
     mood: 'bullish', macro: [], companies: [],
     stocks: [{ ticker: 'NVDA', name: 'NVIDIA', mood: 'bullish', text: text(video.slice(-2)), at: '1:00' }, { ticker: 'ZZZZ', name: 'None', mood: 'bullish', text: text('Not real'), at: '' }],
   } : { agree: [{ text: text('Together'), videos: (input as { videos: { number: number }[] }).videos.map(({ number }) => number) }], disagree: [], people: [] }));
-  const deps = { live: { db, now, hasSecContact: true } as unknown as LiveDeps, fetchText, generate, people: [NEIL, AMIT], rest: async () => {} } satisfies VoicesDeps;
+  const deps = { live: { db, now, hasSecContact: true } as unknown as LiveDeps, fetchText, generate, people: [NEIL, AMIT], videosADay: Infinity, rest: async () => {} } satisfies VoicesDeps;
   const run = async (force = false, over: Partial<VoicesDeps> = {}) => {
     await startVoices({ force }, { ...deps, ...over }).done;
     return readVoices({ ...deps, ...over });
@@ -92,8 +92,17 @@ test('videos of a break are caught up, up to ten days back', async () => {
   expect(watched()).toEqual([idOf(2)]);
 });
 
-test('many videos are spread over days, the newest first', async () => {
-  const { upload, run, watched, wait } = setup();
+test('without a limit all videos are summarized at once', async () => {
+  const { upload, run } = setup();
+  for (let n = 1; n <= 14; n++) upload(NEIL, n, `2026-12-24T${String(n).padStart(2, '0')}:00:00Z`);
+  const page = await run();
+  expect(page.waiting).toBe(0);
+  expect(page.note).toBeUndefined();
+});
+
+test('with a limit many videos are spread over days, the newest first', async () => {
+  const { upload, run: runWith, watched, wait } = setup();
+  const run = () => runWith(false, { videosADay: 12 });
   for (let n = 1; n <= 14; n++) upload(NEIL, n, `2026-12-24T${String(n).padStart(2, '0')}:00:00Z`);
   const first = await run();
   expect(first).toMatchObject({ waiting: 2, note: expect.stringContaining('tomorrow') });
