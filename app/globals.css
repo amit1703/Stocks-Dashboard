@@ -18,6 +18,9 @@
   --accent: #eceef1;
   --pos: #57b87b;
   --neg: #ec6a5e;
+  /* The candles, volume and levels of the technical chart are brighter than figures in the text. */
+  --candle-up: #0fd67c;
+  --candle-down: #ff4259;
   --warn: #ecd06f;
   color-scheme: dark;
 }

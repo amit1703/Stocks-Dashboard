@@ -51,7 +51,8 @@ export interface TechnicalPageData {
   candles: Candle[];                                  // oldest first: '1d' last 1,260; '4h' and '1h' all (about 2 years)
   lines: Partial<Record<LineId, LinePoint[]>>;        // each as long as candles, same t
   anchoredVwaps: AnchoredVwap[];                      // on '4h' and '1h', only anchors inside the hourly history
-  levels: Level[]; pivots: Pivot[];                   // pivots: '1d' only
+  levels: Level[]; hiddenLevels: Level[];             // hiddenLevels: found, and hidden by the owner
+  pivots: Pivot[];                   // pivots: '1d' only
   trendLines: TrendLine[]; channel: Channel | null;   // '1d' only
   readout: Readout;                                   // always from daily candles
   settings: TechSettings;

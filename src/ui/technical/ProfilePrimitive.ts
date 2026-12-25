@@ -1,8 +1,12 @@
-import type { IPrimitivePaneRenderer, IPrimitivePaneView, ISeriesPrimitive, SeriesAttachedParameter, Time } from 'lightweight-charts';
+import type {
+  IPrimitivePaneRenderer, IPrimitivePaneView, ISeriesPrimitive, PrimitiveHoveredItem, SeriesAttachedParameter, Time,
+} from 'lightweight-charts';
 import type { Candle } from '@/src/technical/types';
 import { volumeProfile, type ProfileRow } from './volumeProfile';
 
 const WIDTH = 0.2;   // of the pane, for the row with the most volume
+
+export const PROFILE_ID = 'volumeProfile';
 
 /** Volume by price for the candles on the screen, as bars from the right edge of the price pane, behind the candles. */
 export class ProfilePrimitive implements ISeriesPrimitive<Time> {
@@ -57,6 +61,16 @@ export class ProfilePrimitive implements ISeriesPrimitive<Time> {
 
   paneViews(): readonly IPrimitivePaneView[] {
     return this.views;
+  }
+
+  hitTest(x: number, y: number): PrimitiveHoveredItem | null {
+    const price = this.attachedTo?.series.coordinateToPrice(y) ?? null;
+    if (!this.attachedTo || price === null) return null;
+    const rows = this.rows();
+    const row = rows.find(({ low, high }) => price >= low && price <= high);
+    const { width } = this.attachedTo.chart.paneSize(0);
+    if (!row || width - x > (row.volume / Math.max(...rows.map(({ volume }) => volume))) * width * WIDTH) return null;
+    return { externalId: PROFILE_ID, zOrder: 'bottom', cursorStyle: 'pointer' };
   }
 
   /** No candles: nothing is drawn. */

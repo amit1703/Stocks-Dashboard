@@ -43,28 +43,35 @@ test('the chart shows the two nearest levels on each side, and all that the owne
     return { ...daily.levels[0], id: `${factor}`, kind, price, low: price, high: price, origin };
   };
   const levels = [at('resistance', 1.3, 'manual'), at('resistance', 1.2), at('resistance', 1.1), at('resistance', 1.05), at('support', 0.95), at('support', 0.9), at('support', 0.8)];
-  expect(buildChartModel({ ...daily, levels }, all).priceLines.map((l) => [l.title, l.line]))
+  expect(buildChartModel({ ...daily, levels }, all).levels.map((l) => [l.name, l.dashed]))
     .toEqual([['R4', true], ['R2', false], ['R1', false], ['S1', false], ['S2', false]]);
+  // Hiding the nearest support leaves its place empty: the third one does not come in.
+  const [hidden] = levels.splice(4, 1);
+  expect(buildChartModel({ ...daily, levels, hiddenLevels: [hidden] }, all).levels.map((l) => l.price / daily.readout.close))
+    .toEqual([1.3, 1.1, 1.05, 0.9].map((factor) => expect.closeTo(factor)));
 });
 
 test('an overlay that is off is not in the model', () => {
   expect(buildChartModel(daily, without('ema9')).lines.map((line) => line.id)).not.toContain('ema9');
   const model = buildChartModel(daily, without('levels', 'volume', 'channel', 'trendLines', 'pivots', 'anchoredVwap', 'volumeProfile'));
-  expect(model).toMatchObject({ priceLines: [], zones: [], volume: [], segments: [], markers: [], profile: [] });
+  expect(model).toMatchObject({ levels: [], volume: [], segments: [], markers: [], profile: [] });
   expect(model.lines.map((line) => line.id)).not.toContain('volumeAvg50');
   expect(model.candles).toHaveLength(daily.candles.length);
 });
 
 test('volume bars take the colour of their candle', () => {
   const { volume } = buildChartModel(daily, all);
-  expect(volume[daily.candles.findIndex((c) => c.c > c.o)].color).toContain('var(--pos)');
-  expect(volume[daily.candles.findIndex((c) => c.c < c.o)].color).toContain('var(--neg)');
+  expect(volume[daily.candles.findIndex((c) => c.c > c.o)].color).toContain('var(--candle-up)');
+  expect(volume[daily.candles.findIndex((c) => c.c < c.o)].color).toContain('var(--candle-down)');
 });
 
-test('each level has a price line with its short name and a zone', () => {
-  const { priceLines, zones } = buildChartModel(daily, all);
-  expect(priceLines.map(({ title, color }) => [title, color])).toEqual([['R1', 'var(--neg)'], ['S1', 'var(--pos)']]);
-  expect(zones.map(({ low, high }) => [low, high])).toEqual(daily.levels.map(({ low, high }) => [low, high]));
+test('each level is a line at its price with its short name, thicker when it is strong', () => {
+  const page = samplePage('NVDA', '1d');
+  page.levels[1].score = 3;
+  const { levels } = buildChartModel(page, all);
+  expect(levels.map(({ name, price, color, strong }) => [name, price, color, strong])).toEqual([
+    ['R1', page.levels[0].price, 'var(--candle-down)', false], ['S1', page.levels[1].price, 'var(--candle-up)', true],
+  ]);
 });
 
 test('the trend line, and the three lines of the channel, run between two points', () => {

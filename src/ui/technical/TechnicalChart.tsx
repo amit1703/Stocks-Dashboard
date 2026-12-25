@@ -2,18 +2,18 @@
 
 import {
   CandlestickSeries, createChart, createSeriesMarkers, HistogramSeries, LineSeries, LineStyle, TickMarkType,
-  type AutoscaleInfo, type IChartApi, type IPriceLine, type ISeriesApi, type ISeriesMarkersPluginApi, type MouseEventParams, type SeriesType,
+  type AutoscaleInfo, type IChartApi, type ISeriesApi, type ISeriesMarkersPluginApi, type MouseEventParams, type SeriesType,
   type Time, type UTCTimestamp,
 } from 'lightweight-charts';
 import { useEffect, useMemo, useRef, type JSX } from 'react';
 import type { Lang } from '@/src/i18n/lang';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
-import type { Candle, TechnicalPageData, Timeframe } from '@/src/technical/types';
+import type { Candle, LineId, TechnicalPageData, Timeframe } from '@/src/technical/types';
 import { buildChartModel, roomForLine, type ModelPoint, type Pane } from './chartModel';
-import type { OverlaySwitch } from './overlays';
-import { ProfilePrimitive } from './ProfilePrimitive';
+import { LINE_STYLE, type OverlaySwitch } from './overlays';
+import { LevelsPrimitive } from './LevelsPrimitive';
+import { PROFILE_ID, ProfilePrimitive } from './ProfilePrimitive';
 import { formatBarTime, formatTick } from './time';
-import { ZonesPrimitive } from './ZonesPrimitive';
 
 /** Most of the screen, so that the candles are large and the figures above them stay in view. */
 export const CHART_HEIGHT = 'h-[560px] md:h-[clamp(640px,82vh,1000px)]';
@@ -29,28 +29,42 @@ const TICK_UNITS: Record<TickMarkType, Parameters<typeof formatTick>[1]> = {
   [TickMarkType.Time]: 'time', [TickMarkType.TimeWithSeconds]: 'time',
 };
 
+/** Something on the chart that a click hides. id: of the level or the anchored VWAP. */
+export type ChartItem = { kind: 'overlay'; id: OverlaySwitch } | { kind: 'level' | 'anchor'; id: string };
+
 interface Drawn {
   chart: IChartApi;
   candles: ISeriesApi<'Candlestick'>;
-  zones: ZonesPrimitive;
+  levels: LevelsPrimitive;
   profile: ProfilePrimitive;
   pivots: ISeriesMarkersPluginApi<Time>;
   /** Everything a switch can remove. */
-  series: ISeriesApi<SeriesType>[];
-  priceLines: IPriceLine[];
+  series: Map<ISeriesApi<SeriesType>, ChartItem>;
 }
 
 /** The canvas runs left to right, which would put the day of a Hebrew date on its wrong side. */
 const inDirection = (text: string, lang: Lang) => (lang === 'he' ? `\u2067${text}\u2069` : text);
 
+/** How far from a line, in pixels, a click still meets it. A finger is less exact than a mouse. */
+const reach = () => (window.matchMedia?.('(pointer: coarse)').matches ? 9 : 4);
+
 const at = <T extends { time: number }>(points: T[]) => points as unknown as (Omit<T, 'time'> & { time: UTCTimestamp })[];
 const pointsOf = (points: ModelPoint[]) => at(points);
 
-export function TechnicalChart({ page, on, onCandleClick, onHover }: {
+/** A straight line with a point on each candle between its two ends, so that a tap anywhere on it finds a value. */
+function onEveryCandle([from, to]: ModelPoint[], candles: Candle[]): ModelPoint[] {
+  const [first, last] = [from, to].map(({ time }) => candles.findIndex((c) => c.t === time));
+  if (first < 0 || last <= first) return [from, to];
+  return candles.slice(first, last + 1).map(({ t }, i) => ({ time: t, value: from.value + ((to.value - from.value) * i) / (last - first) }));
+}
+
+export function TechnicalChart({ page, on, onCandleClick, onItemClick, onHover }: {
   page: TechnicalPageData;
   on: Set<OverlaySwitch>;
   /** point: where the candle was clicked, in pixels from the top left corner of the chart. */
   onCandleClick?: (candle: Candle, point: { x: number; y: number }) => void;
+  /** A click on a line, a level, a bar of volume and so on. Such a click is not a click on a candle. */
+  onItemClick?: (item: ChartItem) => void;
   onHover?: (candle: Candle | null) => void;
 }): JSX.Element {
   const lang = useLang();
@@ -61,9 +75,9 @@ export function TechnicalChart({ page, on, onCandleClick, onHover }: {
   const model = useMemo(() => buildChartModel(page, on), [page, on]);
 
   // The chart's own listeners are set once, and read the latest props from here.
-  const latest = useRef({ candles: new Map<number, Candle>(), onCandleClick, onHover });
+  const latest = useRef({ candles: new Map<number, Candle>(), onCandleClick, onItemClick, onHover });
   const byTime = useMemo(() => new Map(page.candles.map((c) => [c.t, c])), [page]);
-  useEffect(() => { latest.current = { candles: byTime, onCandleClick, onHover }; });
+  useEffect(() => { latest.current = { candles: byTime, onCandleClick, onItemClick, onHover }; });
 
   useEffect(() => {
     const element = container.current!;
@@ -76,7 +90,8 @@ export function TechnicalChart({ page, on, onCandleClick, onHover }: {
         attributionLogo: true, // The licence of the library asks for this link.
         panes: { separatorColor: token('--panel-border'), separatorHoverColor: token('--panel-border') },
       },
-      grid: { vertLines: { visible: false }, horzLines: { color: token('--grid') } },
+      // The grid is painted over the levels, so it is see-through: a level at a round price lies exactly under a grid line.
+      grid: { vertLines: { visible: false }, horzLines: { color: `${token('--text')}0c` } },
       rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.06 }, minimumWidth: PRICE_SCALE_WIDTH },
       timeScale: { borderVisible: false },
       crosshair: {
@@ -86,25 +101,69 @@ export function TechnicalChart({ page, on, onCandleClick, onHover }: {
       // On a phone a vertical swipe over the chart scrolls the page.
       handleScroll: { vertTouchDrag: false },
     });
-    const [up, down] = [token('--pos'), token('--neg')];
+    const [up, down] = [token('--candle-up'), token('--candle-down')];
     const candles = chart.addSeries(CandlestickSeries, {
       upColor: up, wickUpColor: up, downColor: down, wickDownColor: down, borderVisible: false, priceLineVisible: false,
     });
-    const zones = new ZonesPrimitive();
-    candles.attachPrimitive(zones);
     const profile = new ProfilePrimitive();
     candles.attachPrimitive(profile);
-    drawn.current = { chart, candles, zones, profile, pivots: createSeriesMarkers(candles, []), series: [], priceLines: [] };
+    const levels = new LevelsPrimitive(reach());
+    candles.attachPrimitive(levels);
+    drawn.current = { chart, candles, levels, profile, pivots: createSeriesMarkers(candles, []), series: new Map() };
 
     const candleAt = (event: MouseEventParams) => latest.current.candles.get(event.time as number) ?? null;
-    chart.subscribeCrosshairMove((event) => latest.current.onHover?.(candleAt(event)));
+    const itemAt = ({ hoveredInfo }: MouseEventParams): ChartItem | null => {
+      if (hoveredInfo?.objectId === PROFILE_ID) return { kind: 'overlay', id: 'volumeProfile' };
+      if (hoveredInfo?.sourceKind === 'series-primitive') {
+        return typeof hoveredInfo.objectId === 'string' && hoveredInfo.objectId !== '' ? { kind: 'level', id: hoveredInfo.objectId } : null;
+      }
+      return (hoveredInfo?.series && drawn.current?.series.get(hoveredInfo.series)) ?? null;
+    };
+    // The library looks for what is under a mouse. For a finger it repeats what the mouse, or the previous tap, was over,
+    // so a tap is matched here, in the same order.
+    let byTouch = false;
+    const onPress = (event: PointerEvent) => { byTouch = event.pointerType !== 'mouse'; };
+    element.addEventListener('pointerdown', onPress, { capture: true });
+    const tappedItem = ({ point, paneIndex, seriesData }: MouseEventParams): ChartItem | null => {
+      if (!point || !drawn.current) return null;
+      const inPrice = (paneIndex ?? 0) === 0;
+      const level = inPrice ? levels.hitTest(point.x, point.y) : null;
+      if (level?.zOrder === 'top') return { kind: 'level', id: level.externalId };
+      const bar = seriesData.get(candles) as { high: number; low: number } | undefined;
+      const [top, bottom] = [bar && candles.priceToCoordinate(bar.high), bar && candles.priceToCoordinate(bar.low)];
+      if (inPrice && top != null && bottom != null && point.y >= top && point.y <= bottom) return null;
+
+      let nearest: { item: ChartItem; distance: number } | null = null;
+      for (const [one, item] of drawn.current.series) {
+        const value = (seriesData.get(one) as { value?: number } | undefined)?.value;
+        const y = value === undefined ? null : one.priceToCoordinate(value);
+        if (one.getPane().paneIndex() !== (paneIndex ?? 0) || y === null) continue;
+        const distance = one.seriesType() === 'Histogram' ? Math.max(0, y - point.y) : Math.abs(y - point.y);
+        if (distance <= reach() && (!nearest || distance < nearest.distance)) nearest = { item, distance };
+      }
+      if (nearest && (!level || nearest.distance <= level.distance!)) return nearest.item;
+      if (level) return { kind: 'level', id: level.externalId };
+      return inPrice && profile.hitTest(point.x, point.y) ? { kind: 'overlay', id: 'volumeProfile' } : null;
+    };
+    chart.subscribeCrosshairMove((event) => {
+      const item = itemAt(event);
+      levels.setHovered(item?.kind === 'level' ? item.id : null);
+      if (item) chart.chartElement().style.cursor = 'pointer';   // the chart resets it before every move
+      latest.current.onHover?.(candleAt(event));
+    });
     chart.subscribeClick((event) => {
+      const item = byTouch ? tappedItem(event) : itemAt(event);
+      if (item) {
+        latest.current.onItemClick?.(item);
+        return;
+      }
       const candle = candleAt(event);
       if (!candle || !event.point) return;
       const above = chart.panes().slice(0, event.paneIndex ?? 0).reduce((sum, pane) => sum + pane.getHeight(), 0);
       latest.current.onCandleClick?.(candle, { x: event.point.x, y: event.point.y + above });
     });
     return () => {
+      element.removeEventListener('pointerdown', onPress, { capture: true });
       drawn.current = null;
       shown.current = { candles: null, view: '' };
       chart.remove();
@@ -113,7 +172,7 @@ export function TechnicalChart({ page, on, onCandleClick, onHover }: {
 
   useEffect(() => {
     if (!drawn.current) return;
-    const { chart, candles, zones, profile, pivots, series, priceLines } = drawn.current;
+    const { chart, candles, levels, profile, pivots, series } = drawn.current;
     const styles = getComputedStyle(container.current!);
     const color = (value: string) => value.replace(/var\((--[\w-]+)\)/, (_, name: string) => styles.getPropertyValue(name).trim());
 
@@ -125,8 +184,8 @@ export function TechnicalChart({ page, on, onCandleClick, onHover }: {
       },
     });
 
-    for (const one of series.splice(0)) chart.removeSeries(one);
-    for (const line of priceLines.splice(0)) candles.removePriceLine(line);
+    for (const one of series.keys()) chart.removeSeries(one);
+    series.clear();
     if (shown.current.candles !== page.candles) candles.setData(at(model.candles));
 
     const paneIds: Pane[] = ['price'];
@@ -144,13 +203,13 @@ export function TechnicalChart({ page, on, onCandleClick, onHover }: {
       );
       return room && { ...info, priceRange: { minValue: room.min, maxValue: room.max } };
     };
-    const quiet = { lastValueVisible: false, priceLineVisible: false };
+    const quiet = { lastValueVisible: false, priceLineVisible: false, hitTestTolerance: reach() };
 
     if (model.volume.length > 0) {
       const volume = chart.addSeries(HistogramSeries, { ...quiet, priceFormat: { type: 'volume' } }, paneIds.indexOf('volume'));
       volume.setData(at(model.volume.map((bar) => ({ ...bar, color: color(bar.color) }))));
       volume.priceScale().applyOptions({ scaleMargins: { top: 0.1, bottom: 0 } });
-      series.push(volume);
+      series.set(volume, { kind: 'overlay', id: 'volume' });
     }
     for (const line of model.lines) {
       const added = chart.addSeries(LineSeries, {
@@ -174,23 +233,21 @@ export function TechnicalChart({ page, on, onCandleClick, onHover }: {
           color: color(line.color), text: formatTick(line.anchor.anchorT, 'day', page.timeframe, lang),
         }]);
       }
-      series.push(added);
+      series.set(added, line.anchor ? { kind: 'anchor', id: line.id } : { kind: 'overlay', id: LINE_STYLE[line.id as LineId].overlay });
     }
     for (const segment of model.segments) {
       const added = chart.addSeries(LineSeries, {
         ...quiet, color: color(segment.color), lineWidth: 1, crosshairMarkerVisible: false,
         lineStyle: segment.dashed ? LineStyle.Dashed : LineStyle.Solid, autoscaleInfoProvider: withCandles,
       }, 0);
-      added.setData(pointsOf(segment.data));
-      series.push(added);
+      added.setData(pointsOf(onEveryCandle(segment.data, page.candles)));
+      series.set(added, { kind: 'overlay', id: segment.overlay });
     }
-    for (const line of model.priceLines) {
-      priceLines.push(candles.createPriceLine({
-        price: line.price, title: line.title, color: color(line.color), lineWidth: 1, axisLabelVisible: true, lineVisible: line.line,
-      }));
-    }
-    zones.setZones(model.zones.map((zone) => ({ ...zone, color: color(zone.color) })));
-    profile.setCandles(model.profile, { up: color('var(--pos)66'), down: color('var(--muted)66') });
+    levels.setLevels(
+      model.levels.map((level) => ({ ...level, color: color(level.color) })),
+      { background: color('var(--bg)'), font: `500 12px ${styles.fontFamily}` },
+    );
+    profile.setCandles(model.profile, { up: color('var(--candle-up)59'), down: color('var(--muted)66') });
     pivots.setMarkers(model.markers.map(({ time, side }) => ({
       time: time as UTCTimestamp, position: side === 'high' ? 'aboveBar' as const : 'belowBar' as const,
       shape: side === 'high' ? 'arrowDown' as const : 'arrowUp' as const, color: color('var(--text)'), size: 0.6,
