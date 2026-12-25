@@ -1,26 +1,46 @@
 import type { NextReport } from '@/src/contract/types';
+import { parseResultsTimes } from '@/src/news/filings';
 import type { ReportCalendar } from '@/src/sources/alphavantage/calendar';
 import { isSecNotFound } from '@/src/sources/sec';
-import { estimateNextReport, parseSubmissions, type CompanyRecord } from '@/src/sources/sec/results';
+import { estimateNextReport } from '@/src/sources/sec/results';
 import { getCachedAnyAge, putCached } from '@/src/store/cache';
 import type { TickerRow } from '@/src/store/tickers';
 import { newYorkTime } from '@/src/technical/candles';
 import { cached, DAY, HOUR, once } from './cached';
-import type { LiveDeps } from './live';
+import { unavailable, type LiveDeps } from './live';
 
 const RECORD = 'sec-company';
 const CALENDAR = 'report-calendar';
-const NO_RECORD: CompanyRecord = { sic: null, results: [] };
 
-/** The industry code of a company and the days of its past reports. Only extras depend on it, so a failure is no error. */
-export async function loadCompanyRecord({ cik }: TickerRow, deps: LiveDeps): Promise<CompanyRecord> {
+/** resultsAt: when the company filed its quarterly results, newest first. Foreign companies file none. */
+export interface CompanyRecord { sic: string | null; resultsAt: string[]; }
+const NO_RECORD: CompanyRecord = { sic: null, resultsAt: [] };
+
+function parseRecord(json: unknown): CompanyRecord {
+  const { sic, filings } = (json ?? {}) as { sic?: string; filings?: unknown };
+  return { sic: sic ?? null, resultsAt: filings ? parseResultsTimes(json) : [] };
+}
+
+const fetchRecord = ({ cik }: TickerRow, deps: LiveDeps) => once(deps.db, `${RECORD}/${cik}`, () =>
+  cached(deps, RECORD, cik, 12 * HOUR, async () => parseRecord(await deps.fetchSecJson(`https://data.sec.gov/submissions/CIK${cik}.json`))));
+
+/** What the SEC knows about a company, for extras that a page can do without: a failure is an empty record. */
+export async function loadCompanyRecord(row: TickerRow, deps: LiveDeps): Promise<CompanyRecord> {
   try {
-    const { body } = await once(deps.db, `${RECORD}/${cik}`, () => cached(deps, RECORD, cik, DAY,
-      async () => parseSubmissions(await deps.fetchSecJson(`https://data.sec.gov/submissions/CIK${cik}.json`))));
-    return body;
+    return (await fetchRecord(row, deps)).body;
   } catch (error) {
-    if (!isSecNotFound(error)) console.warn(`No company record for CIK ${cik}:`, error);
+    if (!isSecNotFound(error)) console.warn(`No company record for ${row.ticker}:`, error);
     return NO_RECORD;
+  }
+}
+
+/** When the company filed its quarterly results, newest first. Empty when it files none. */
+export async function loadResultsTimes(row: TickerRow, deps: LiveDeps): Promise<string[]> {
+  try {
+    return (await fetchRecord(row, deps)).body.resultsAt;
+  } catch (error) {
+    if (isSecNotFound(error)) return [];
+    throw unavailable(deps, error);
   }
 }
 
@@ -44,6 +64,7 @@ export function storedNextReport({ ticker, cik }: TickerRow, { db, now }: LiveDe
   const today = newYorkTime(now().getTime() / 1000).date;
   const known = getCachedAnyAge<ReportCalendar>(db, CALENDAR, 'all')?.body[ticker];
   if (known && known >= today) return { date: known, estimated: false };
-  const expected = estimateNextReport(getCachedAnyAge<CompanyRecord>(db, RECORD, cik)?.body.results ?? [], today);
+  const { resultsAt } = getCachedAnyAge<CompanyRecord>(db, RECORD, cik)?.body ?? NO_RECORD;
+  const expected = estimateNextReport(resultsAt.map((at) => newYorkTime(Date.parse(at) / 1000).date), today);
   return expected ? { date: expected, estimated: true } : null;
 }

@@ -1,4 +1,6 @@
+import { earningsCandles } from '@/src/technical/earnings';
 import type { AnchoredVwap, Candle, Level, LineId, LinePoint, TechnicalPageData } from '@/src/technical/types';
+import type { EarningsMark } from './EarningsPrimitive';
 import { LEVEL_COLORS, levelNames } from './levelNames';
 import type { LevelLine } from './LevelsPrimitive';
 import { LINE_STYLE, OVERLAY_COLORS, type OverlaySwitch } from './overlays';
@@ -21,18 +23,7 @@ export interface ChartModel {
   profile: Candle[];
   segments: { id: string; overlay: OverlaySwitch; color: string; dashed: boolean; data: ModelPoint[] }[];
   markers: { time: number; side: 'high' | 'low' }[];
-}
-
-interface Range { min: number; max: number; }
-
-/**
- * How much of a line the price scale makes room for. The candles keep at least half of the height: a 200-week average
- * far under the price would otherwise press them flat. null when the line is out of sight.
- */
-export function roomForLine(line: Range, candles: Range): Range | null {
-  const spare = (candles.max - candles.min) / 2;
-  const [min, max] = [Math.max(line.min, candles.min - spare), Math.min(line.max, candles.max + spare)];
-  return min <= max ? { min, max } : null;
+  earnings: EarningsMark[];
 }
 
 const LEVELS_PER_SIDE = 2;
@@ -61,7 +52,8 @@ function withoutGaps(points: LinePoint[]): ModelPoint[] {
 
 export const candleColor = ({ o, c }: Candle): string => (c >= o ? 'var(--candle-up)' : 'var(--candle-down)');
 
-export function buildChartModel(page: TechnicalPageData, on: Set<OverlaySwitch>): ChartModel {
+/** reportedAt: when the company reported its results, in unix seconds. */
+export function buildChartModel(page: TechnicalPageData, on: Set<OverlaySwitch>, reportedAt: number[] = []): ChartModel {
   const { candles, channel } = page;
   const times = new Set(candles.map((c) => c.t));
   const names = levelNames(page.levels);
@@ -102,5 +94,7 @@ export function buildChartModel(page: TechnicalPageData, on: Set<OverlaySwitch>)
     segments,
     profile: on.has('volumeProfile') ? candles : [],
     markers: on.has('pivots') ? page.pivots.filter((p) => times.has(p.t)).map((p) => ({ time: p.t, side: p.side })) : [],
+    earnings: on.has('earnings')
+      ? earningsCandles(reportedAt, candles, page.timeframe).map((time) => ({ time, low: candles.find((c) => c.t === time)!.l })) : [],
   };
 }

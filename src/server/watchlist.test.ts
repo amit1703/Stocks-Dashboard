@@ -19,8 +19,11 @@ async function setup(more: Partial<LiveDeps> = {}) {
     if (url.endsWith('company_tickers.json')) {
       return { 0: { cik_str: 1045810, ticker: 'NVDA', title: 'NVIDIA CORP' }, 1: { cik_str: 2488, ticker: 'AMD', title: 'ADVANCED MICRO DEVICES INC' } };
     }
-    const none = RESULTS.map(() => '');
-    return { sic: '3674', filings: { recent: { form: RESULTS.map(() => '8-K'), items: RESULTS.map(() => '2.02,9.01'), reportDate: RESULTS, filingDate: none } } };
+    const each = (value: string) => RESULTS.map(() => value);
+    return { sic: '3674', filings: { recent: {
+      form: each('8-K'), items: each('2.02,9.01'), accessionNumber: each('1'), primaryDocument: each('a'),
+      acceptanceDateTime: RESULTS.map((day) => `${day}T21:20:00.000Z`),
+    } } };
   });
   const deps: LiveDeps = {
     db: openDb(':memory:'), fetchSecJson: secFetch, hasSecContact: true, manual: { id: 'manual', fetchFacts: async () => [] },
@@ -51,18 +54,18 @@ test('the price is the one of the technical chart, and both share one request', 
   expect(fetchCandles.mock.calls.filter(([ticker]) => ticker === 'NVDA')).toHaveLength(1);
 });
 
-test('opening the list again soon asks for nothing, and later for prices only', async () => {
+test('opening the list again soon asks for nothing, and later for prices, but the calendar only once a day', async () => {
   const { deps, fetchCandles, reportCalendar, secFetch, wait, setClose } = await setup();
   await refreshWatchlist(deps);
   const secCalls = secFetch.mock.calls.length;
   await refreshWatchlist(deps);
   expect(fetchCandles).toHaveBeenCalledTimes(2);
+  expect(secFetch).toHaveBeenCalledTimes(secCalls);
   wait(13 * HOUR);
   setClose(120);
   expect((await refreshWatchlist(deps))[0].price!.value).toBe(120);
   expect(fetchCandles).toHaveBeenCalledTimes(4);
   expect(reportCalendar).toHaveBeenCalledTimes(1);
-  expect(secFetch).toHaveBeenCalledTimes(secCalls);
 });
 
 test('the stored list shows the last prices and fetches nothing', async () => {

@@ -167,6 +167,12 @@ function readoutOf(daily: Candle[], levels: Level[], channel: Channel): Readout 
   };
 }
 
+/** Invented reports: every 63rd session of the last year and a half, at 16:20 New York. */
+export function sampleEarnings(): number[] {
+  const daily = syntheticDaily();
+  return Array.from({ length: 6 }, (_, i) => daily[daily.length - 25 - i * 63].t + 21 * HOUR + 20 * 60);
+}
+
 // ---- the samples ---------------------------------------------------------------------------------
 
 /** The same invented prices for every ticker. A new object each time, so a test can change what it gets. */

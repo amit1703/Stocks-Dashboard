@@ -1,26 +1,3 @@
-import { z } from 'zod';
-
-const submissionsSchema = z.object({
-  sic: z.string().nullish(),
-  filings: z.object({
-    recent: z.object({ form: z.array(z.string()), items: z.array(z.string()), reportDate: z.array(z.string()), filingDate: z.array(z.string()) }),
-  }).optional(),
-});
-
-/** results: the days on which the company published results, newest first. */
-export interface CompanyRecord { sic: string | null; results: string[]; }
-
-const RESULTS_ITEM = '2.02'; // of an 8-K: "Results of Operations and Financial Condition"
-
-export function parseSubmissions(json: unknown): CompanyRecord {
-  const parsed = submissionsSchema.safeParse(json);
-  if (!parsed.success) return { sic: null, results: [] };
-  const { sic, filings } = parsed.data;
-  const { form, items, reportDate, filingDate } = filings?.recent ?? { form: [], items: [], reportDate: [], filingDate: [] };
-  const days = form.flatMap((name, i) => (name === '8-K' && items[i]?.split(',').includes(RESULTS_ITEM) ? [reportDate[i] || filingDate[i]] : []));
-  return { sic: sic || null, results: [...new Set(days)].sort().reverse() };
-}
-
 const DAY = 24 * 60 * 60 * 1000;
 const SAME_WEEKDAY_NEXT_YEAR = 364;
 const EARLY_FIGURES = 30;   // figures published this many days before a report belong to it

@@ -46,7 +46,7 @@ test('an unknown ticker is not found, and costs only the ticker list', async () 
   expect(secFetch).toHaveBeenCalledTimes(1);
 });
 
-test('SEC data is fetched once in 24 hours, and the price every 12 hours while the market is closed', async () => {
+test('SEC figures are fetched once in 24 hours, and the price every 12 hours while the market is closed', async () => {
   const { deps, secFetch, fetchCandles, wait } = setup();
   const page = await getCompanyPage('nvda', deps);
   expect(page.company).toMatchObject({ ticker: 'NVDA', name: 'NVIDIA CORP', cik: '0001045810', companyType: 'semiconductor' });
@@ -55,7 +55,7 @@ test('SEC data is fetched once in 24 hours, and the price every 12 hours while t
   wait(23 * HOUR);
   const again = await getCompanyPage('NVDA', deps);
   expect(again.quarterly).toEqual(page.quarterly);
-  expect(secFetch).toHaveBeenCalledTimes(3);
+  expect(secFetch).toHaveBeenCalledTimes(4);   // the list of filings, which is kept for 12 hours
   expect(fetchCandles).toHaveBeenCalledTimes(2);
   wait(10 * 60 * 1000);
   await getCompanyPage('NVDA', deps);

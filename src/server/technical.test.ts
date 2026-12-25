@@ -7,7 +7,7 @@ import { aggregateFourHour } from '@/src/technical/candles';
 import { interestingChartsSchema, technicalPageDataSchema } from '@/src/technical/schema';
 import { DEFAULT_SETTINGS, type Candle, type FetchInterval, type TechnicalPageData, type Timeframe } from '@/src/technical/types';
 import { UpstreamUnavailableError, type LiveDeps } from './live';
-import { addMark, getOpinion, getTechnicalPage, listInterestingCharts, listMarks, NoGeminiKeyError, removeMark, TechnicalNotFoundError } from './technical';
+import { addMark, getOpinion, getTechnicalPage, listEarnings, listInterestingCharts, listMarks, NoGeminiKeyError, removeMark, TechnicalNotFoundError } from './technical';
 
 const TICKERS = {
   0: { cik_str: 1045810, ticker: 'NVDA', title: 'NVIDIA CORP' },
@@ -265,4 +265,20 @@ test('a chart does not wait for an SEC that hangs', async () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+test('earnings come from the SEC once in 12 hours, and an SEC that does not answer is not a company without results', async () => {
+  const { deps, wait } = setup();
+  const recent = { accessionNumber: ['1'], primaryDocument: ['a'], acceptanceDateTime: ['2026-11-18T21:20:00.000Z'], form: ['8-K'], items: ['2.02'] };
+  const answer = deps.fetchSecJson;
+  const fetchSecJson = vi.fn(async (url: string) => (url.includes('/submissions/') ? { filings: { recent } } : answer(url)));
+  const live = { ...deps, fetchSecJson };
+  await expect(listEarnings('NVDA', deps)).rejects.toThrow(UpstreamUnavailableError);
+  expect(await listEarnings('nvda', live)).toEqual([Date.parse('2026-11-18T21:20:00Z') / 1000]);
+  await listEarnings('NVDA', live);
+  expect(fetchSecJson).toHaveBeenCalledExactlyOnceWith('https://data.sec.gov/submissions/CIK0001045810.json');
+  wait(13 * 60 * MINUTE);
+  await listEarnings('NVDA', live);
+  expect(fetchSecJson).toHaveBeenCalledTimes(2);
+  expect(await listEarnings('ZZZZ', live)).toEqual([]);
 });

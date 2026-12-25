@@ -72,7 +72,8 @@ const CALENDAR_PATIENCE = 4000;     // milliseconds
 const DATE = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
 export const formatDay = (iso: string) => DATE.format(new Date(iso));
 
-const unavailable = (deps: LiveDeps, cause: unknown) =>
+/** Nothing stored and no answer, with the reason when it is known. */
+export const unavailable = (deps: LiveDeps, cause: unknown) =>
   new UpstreamUnavailableError(deps.hasSecContact ? 'upstream_unavailable' : 'sec_contact_missing', cause);
 
 // ---- tickers -------------------------------------------------------------------------------------

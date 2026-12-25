@@ -1,6 +1,6 @@
 import { SAMPLE_TICKERS } from '@/fixtures';
 import { sampleInteresting } from '@/fixtures/technical/sampleInteresting';
-import { sampleOpinion, samplePage } from '@/fixtures/technical/samplePage';
+import { sampleEarnings, sampleOpinion, samplePage } from '@/fixtures/technical/samplePage';
 import type { Notice } from '@/src/contract/types';
 import type { Lang } from '@/src/i18n/lang';
 import { DEFAULT_MODEL, geminiClient, type Generate } from '@/src/news/gemini';
@@ -21,6 +21,7 @@ import {
 import { forEachLimited, once, withPatience } from './cached';
 import { ensureTickers, formatDay, isFixtureMode, liveDeps, UpstreamUnavailableError, type LiveDeps } from './live';
 import { candlesOf } from './prices';
+import { loadResultsTimes } from './reports';
 
 const LONG_AVERAGE = 200;   // days, and weeks
 const SCANNED_AT_ONCE = 4;  // requests to a price source at the same time
@@ -156,6 +157,17 @@ export async function listInterestingCharts(settings: TechSettings, given?: Live
     sources: [...new Set(all.map(({ source }) => source))],
     asOf: newest && { t: newest.candles.at(-1)!.t, complete: isDone(newest, '1d') },
   };
+}
+
+// ---- earnings ------------------------------------------------------------------------------------
+
+/** When the company reported its results, in unix seconds. Asked for apart from the page, so that no chart waits for the SEC. */
+export async function listEarnings(ticker: string, given?: LiveDeps): Promise<number[]> {
+  if (!given && isFixtureMode()) return sampleEarnings();
+  const deps = given ?? liveDeps();
+  await ensureTickers(deps);
+  const { row } = identify(ticker, deps);
+  return row ? (await loadResultsTimes(row, deps)).map((at) => Date.parse(at) / 1000) : [];
 }
 
 // ---- marks ---------------------------------------------------------------------------------------
