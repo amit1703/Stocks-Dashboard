@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { MESSAGES } from '@/src/i18n/messages';
 import userEvent from '@testing-library/user-event';
 import sample from '@/fixtures/voices.json';
@@ -121,7 +121,7 @@ function serve(routes: Record<string, () => Response>) {
 }
 const more: VoicesPage = { ...page, people: [...page.people, { id: 'UCnew', name: { en: 'New One', he: 'New One' }, channel: 'New One', url: 'https://www.youtube.com/channel/UCnew', following: false, videos: [] }] };
 
-test('a pasted channel is added to the screen, and its cost is told', async () => {
+test('a pasted channel is added to the screen, its cost is told, and the field closes', async () => {
   const mock = serve({ 'POST /api/voices/people': () => Response.json({ name: 'New One', waiting: 2, videosAMonth: 10, page: more }) });
   render(<LanguageProvider lang="he"><VoicesPanel /></LanguageProvider>);
   await userEvent.click(await screen.findByRole('button', { name: 'הוספת יוטיובר' }));
@@ -130,7 +130,7 @@ test('a pasted channel is added to the screen, and its cost is told', async () =
   await userEvent.type(field, 'https://www.youtube.com/@NewOne{Enter}');
   expect(await screen.findByText(/2 סרטונים מהימים האחרונים מסוכמים עכשיו.*בערך 10 סרטונים בחודש/)).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'New One' })).toBeInTheDocument();
-  expect(field).toHaveValue('');
+  expect(field).not.toBeInTheDocument();
   expect(JSON.parse(String(mock.mock.calls.at(-1)![1]!.body))).toEqual({ link: 'https://www.youtube.com/@NewOne' });
 });
 
@@ -140,6 +140,7 @@ test('a video of someone new tells that they are not followed', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Add a video' }));
   await userEvent.type(screen.getByRole('textbox'), 'https://youtu.be/0fmjqAjptKk{Enter}');
   expect(await screen.findByText(/New One is now in your list, without being followed/)).toBeInTheDocument();
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   expect(screen.getByRole('switch', { name: 'Follow New One' })).not.toBeChecked();
 });
 
@@ -192,3 +193,26 @@ test('a video that was added by hand shows its full date, and can be removed', a
   await userEvent.click(screen.getByText('Remove'));
   expect(mock.mock.calls.at(-1)).toMatchObject(['/api/voices/videos?id=old', { method: 'DELETE' }]);
 });
+
+test('the field for a link stays open when there is a problem, with the link in it', async () => {
+  serve({ 'POST /api/voices/videos': () => Response.json({ error: 'not_found' }, { status: 422 }) });
+  render(<VoicesPanel />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Add a video' }));
+  await userEvent.type(screen.getByRole('textbox'), 'https://youtu.be/0fmjqAjptKk{Enter}');
+  expect(await screen.findByRole('alert')).toHaveTextContent('YouTube has no such page');
+  expect(screen.getByRole('textbox')).toHaveValue('https://youtu.be/0fmjqAjptKk');
+});
+
+test('the confirmation goes when the summary is done', async () => {
+  let stored = page;
+  serve({
+    'GET /api/voices': () => Response.json(stored),
+    'POST /api/voices/videos': () => { stored = { ...page, working: true, waiting: 1 }; return Response.json({ name: 'Sample Channel A', waiting: 1, page: stored }); },
+  });
+  render(<VoicesPanel />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Add a video' }));
+  await userEvent.type(screen.getByRole('textbox'), 'https://youtu.be/0fmjqAjptKk{Enter}');
+  expect(await screen.findByText(/The video was added to Sample Channel A and is being summarized/)).toBeInTheDocument();
+  stored = page;
+  await waitFor(() => expect(screen.queryByText(/The video was added/)).not.toBeInTheDocument(), { timeout: 6000 });
+}, 10_000);

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type JSX, type ReactNode } from 'react';
+import { useEffect, useState, type JSX, type ReactNode } from 'react';
 import { formatDate, formatDay } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
@@ -10,7 +10,7 @@ import { when } from '@/src/ui/news/Story';
 import { LoadingRows, LoadingTitle } from '@/src/ui/shell/LoadingRows';
 import { stockPath } from '@/src/ui/shell/paths';
 import { LABEL, Sentence, TITLE } from '@/src/ui/shell/type';
-import type { Mood, Point, VoicePerson, VoicesPage } from '@/src/voices/types';
+import type { Added, Mood, Point, VoicePerson, VoicesPage } from '@/src/voices/types';
 import { AddLink, type AddKind } from './AddLink';
 import { Credit, MOOD_COLOR, Said, type Names } from './parts';
 import { FollowSwitch } from './FollowSwitch';
@@ -109,6 +109,10 @@ export function VoicesPanel(): JSX.Element {
   const t = messages.voices;
   const { page, failed, checkNow, show, remove, restore } = useVoices();
   const [adding, setAdding] = useState<AddKind | null>(null);
+  const [added, setAdded] = useState<{ kind: AddKind; answer: Added } | null>(null);
+  const working = page?.working ?? false;
+  // The confirmation says that something is being summarized, so it goes when that is done.
+  useEffect(() => { if (working) return () => setAdded(null); }, [working]);
   const [removed, setRemoved] = useState<VoicePerson | null>(null);
 
   const take: Remove = (what, id) => {
@@ -136,7 +140,7 @@ export function VoicesPanel(): JSX.Element {
         {page?.enabled && (
           <div className="flex flex-wrap gap-x-6">
             {(['person', 'video'] as const).map((kind) => (
-              <button key={kind} type="button" aria-expanded={adding === kind} onClick={() => setAdding(adding === kind ? null : kind)} className="min-h-10 cursor-pointer text-sm font-medium hover:text-soft">
+              <button key={kind} type="button" aria-expanded={adding === kind} onClick={() => { setAdding(adding === kind ? null : kind); setAdded(null); }} className="min-h-10 cursor-pointer text-sm font-medium hover:text-soft">
                 <span aria-hidden="true">+ </span>{t.add.open[kind]}
               </button>
             ))}
@@ -146,7 +150,16 @@ export function VoicesPanel(): JSX.Element {
           </div>
         )}
       </div>
-      {adding && <AddLink key={adding} kind={adding} onAdded={show} onClose={() => setAdding(null)} />}
+      {adding && (
+        <AddLink key={adding} kind={adding} onClose={() => setAdding(null)} onAdded={(answer) => { show(answer.page); setAdded({ kind: adding, answer }); setAdding(null); }} />
+      )}
+      {added && (
+        <p role="status" className="mt-4 mb-10 max-w-[44rem] border-y border-line py-4">
+          {added.kind === 'person'
+            ? t.add.personAdded(added.answer.name, added.answer.waiting, added.answer.videosAMonth ?? null)
+            : t.add.videoAdded(added.answer.name, added.answer.waiting > 0, added.answer.isNew === true)}
+        </p>
+      )}
       {leaning.length > 0
         ? <p className={`mt-1.5 max-w-[20em] ${TITLE} lg:text-[48px]`}><Sentence pieces={leaning} /></p>
         : (
