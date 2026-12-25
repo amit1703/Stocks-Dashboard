@@ -3,7 +3,8 @@ import type { NewsSourceId } from '@/src/news/types';
 import type { PointFlag } from '@/src/contract/types';
 import type { Concern, Obstacle } from '@/src/strength/strength';
 import type { SetupEvent, SetupGroup } from '@/src/technical/setups';
-import type { CandleSourceId, Stance, Timeframe, TrendState } from '@/src/technical/types';
+import { STRONG_VOLUME, type CandleSourceId, type Stance, type Timeframe, type TrendState } from '@/src/technical/types';
+import type { KeyLineRole } from '@/src/ui/technical/chartModel';
 import type { OverlaySwitch } from '@/src/ui/technical/overlays';
 import type { Mood } from '@/src/voices/types';
 import { isolate, isolateLatin, settingLine } from './bidi';
@@ -14,6 +15,17 @@ import type { Lang } from './lang';
 function sentence(facts: string[], and: string, capital = true): string {
   const text = facts.length > 1 ? `${facts.slice(0, -1).join(', ')}${and}${facts.at(-1)}` : facts.join('');
   return `${capital ? text.charAt(0).toUpperCase() + text.slice(1) : text}.`;
+}
+
+/** Trading days in words, as months where there are at least two. They are counted over a year at most. */
+function months(sessions: number): string {
+  const count = Math.round(sessions / 21);
+  return sessions >= 252 ? 'at least a year' : count >= 2 ? `${count} months` : `${sessions} trading days`;
+}
+
+function monthsInHebrew(sessions: number): string {
+  const count = Math.round(sessions / 21);
+  return sessions >= 252 ? 'שנה לפחות' : count > 2 ? `${count} חודשים` : count === 2 ? 'חודשיים' : `${sessions} ימי מסחר`;
 }
 
 /** The text of the interface. Explanations are in content/, and sentences about the figures in src/explain/phrases.ts. */
@@ -229,6 +241,9 @@ const en = {
         anchoredVwap: 'Anchored VWAP', levels: 'Support and resistance', trendLines: 'Trend lines', channel: 'Channel',
         pivots: 'Pivots', volume: 'Volume', cci20: 'CCI 20', earnings: 'Earnings reports',
       } satisfies Record<OverlaySwitch, string>,
+      keyLines: {
+        brokenResistance: 'Broken resistance', resistance: 'Resistance', support: 'Support', brokenSupport: 'Broken support',
+      } satisfies Record<KeyLineRole, string>,
       chartLabel: (ticker: string) => `Candle chart of ${ticker}`,
       clickHint: 'Click a line, a level or the volume to hide it. Click a candle to start an Anchored VWAP there.',
       nowHidden: (name: string) => `${name} is hidden`,
@@ -261,7 +276,7 @@ const en = {
       noLevel: 'none near the price',
 
       levelsTitle: 'Support and resistance',
-      levelsNote: 'The chart shows the two nearest on each side, and those you added. A thicker line has more touches, or more recent ones.',
+      levelsNote: 'The chart shows the two nearest on each side, those you added, and the line that the sentence above the chart is about. A thicker line has more touches, or more recent ones.',
       level: 'Level',
       fromPrice: 'From the price',
       touches: 'Touches',
@@ -299,33 +314,70 @@ const en = {
       backToList: 'Back to Technical',
       interesting: {
         title: 'Interesting charts',
-        intro: 'Large stocks whose daily chart shows something now. The dashed line is the level or the average that it is about. This describes what happened and is not advice.',
+        intro: 'Large stocks whose daily chart shows something now. The dashed line is the price or the average that it is about, and the dots are where the price touched it. The same line is on the chart that opens. This describes what happened and is not advice.',
         loading: 'Checking the charts of the large stocks. The first time in a day takes a little longer.',
         none: 'No chart stands out right now.',
         checked: (count: number) => (count === 1 ? '1 stock was checked.' : `${count} stocks were checked.`),
         missing: (tickers: string) => `No prices for: ${tickers}.`,
         oldPrices: (date: string) => `Prices from ${date}`,
-        smallChart: 'Closing prices of the last three months',
+        smallChart: 'Closing prices of the last six months',
         groups: {
-          breakout: 'Just broke out', nearBreakout: 'Close to a breakout', breakdown: 'Just broke down',
-          nearSupport: 'Close to support', unusual: 'Unusual activity',
+          breakout: 'Just broke out', nearBreakout: 'Close to a breakout', momentum: 'Strong momentum', average: 'Crossed the 200-day average',
+          nearSupport: 'Close to support', breakdown: 'Broke support', unusual: 'Unusual volume',
+        } satisfies Record<SetupGroup, string>,
+        /** What a stock must show to stand in the group. The numbers are those at the top of setups.ts. */
+        rules: {
+          breakout: 'In the last five trading days the price closed above a resistance that had held for at least three months, on high volume or with a sharp rise.',
+          nearBreakout: 'Rising, and at most one ordinary day of trading below a resistance that has held for at least three months.',
+          momentum: 'Up at least 20% in three months, and close to the high of the year.',
+          average: 'The price moved to the other side of the average, after about two months or more on one side.',
+          nearSupport: 'Falling, and at most one ordinary day of trading above a support that has held for at least three months.',
+          breakdown: 'In the last five trading days the price closed below a support that had held for at least three months, on high volume or with a sharp fall.',
+          unusual: 'At least twice the average of the last 50 days.',
         } satisfies Record<SetupGroup, string>,
         event: (event: SetupEvent, complete: boolean): string => {
           const price = (value: number) => formatValue(value, 'perShare', 'USD');
-          if (event.kind === 'volume') return `Volume was ${event.ratio.toFixed(1)} times its average${complete ? '' : ' on the last finished day'}.`;
+          const percent = (value: number) => `${Math.abs(value).toFixed(1)}%`;
+          if (event.kind === 'volume') {
+            return `Volume was ${event.ratio.toFixed(1)} times its average${complete ? '' : ' on the last finished day'}, as the price ${event.movePct >= 0 ? 'rose' : 'fell'} ${percent(event.movePct)}.`;
+          }
           if (event.kind === 'momentum') {
-            return `Unusually ${event.cci > 0 ? 'strong' : 'weak'} momentum: CCI at ${event.cci.toFixed(0)}${complete ? '' : ' on the last finished day'}.`;
+            const high = 'the highest close of the year';
+            return `Up ${event.risePct.toFixed(0)}% in three months, ${event.pctFromHigh > -0.05 ? `to ${high}` : `and ${percent(event.pctFromHigh)} below ${high}`}.`;
           }
           if (event.kind === 'near') {
-            const place = event.of === 'sma200d' ? 'its 200-day average' : event.side === 'below' ? 'resistance' : 'support';
-            return event.inside ? `Reached the ${event.side === 'below' ? 'resistance' : 'support'} zone around ${price(event.price)}.`
-              : `Close to ${place} at ${price(event.price)}, ${Math.abs(event.pctAway).toFixed(1)}% away.`;
+            return event.side === 'above' ? `${percent(event.pctAway)} below resistance at ${price(event.line.price)}, after rising ${percent(event.recentPct)} in five trading days.`
+              : `${percent(event.pctAway)} above support at ${price(event.line.price)}, after falling ${percent(event.recentPct)} in five trading days.`;
           }
           const up = event.direction === 'up';
           const when = event.daysAgo === 0 ? (complete ? 'on the last trading day' : 'today, with the session still open')
             : event.daysAgo === 1 ? '1 trading day ago' : `${event.daysAgo} trading days ago`;
-          if (event.of === 'level') return `Broke ${up ? 'above resistance' : 'below support'} at ${price(event.price)}${event.daysAgo === 0 ? '' : ','} ${when}.`;
-          return `${up ? 'Rose above' : 'Fell below'} its ${event.of === 'sma200d' ? '200-day' : '200-week'} average, now at ${price(event.price)}, ${when}.`;
+          if (event.kind === 'average') {
+            return `${up ? 'Rose above' : 'Fell below'} its 200-day average ${when}, after ${months(event.held)} ${up ? 'below' : 'above'} it. The average is now at ${price(event.price)}.`;
+          }
+          return `Broke ${up ? 'above resistance' : 'below support'} at ${price(event.line.price)}${event.daysAgo === 0 ? '' : ','} ${when}, and is now ${percent(event.pctAway)} ${up ? 'above' : 'below'} it.`;
+        },
+        /** The facts behind an event, or null when it says everything itself. */
+        why: (event: SetupEvent, day: (t: number) => string): string | null => {
+          if (event.kind === 'momentum') return 'The price is above its 200-day average, and the average is rising.';
+          if (event.kind !== 'break' && event.kind !== 'near') return null;
+          const { line } = event;
+          const ceiling = event.kind === 'break' ? event.direction === 'up' : event.side === 'above';
+          const beyond = ceiling ? 'above' : 'below';
+          const extreme = `the ${ceiling ? 'highest' : 'lowest'} price of the year`;
+          const [first, last] = [line.touches[0], line.touches[line.touches.length - 1]];
+          const facts = line.own ? ['You added this line.']
+            : line.touches.length === 1 ? [`It is ${extreme}, from ${day(first.t)}.`]
+              : [
+                `${ceiling ? 'Rises' : 'Falls'} stopped there ${line.touches.length} times between ${day(first.t)} and ${day(last.t)}, with no close ${beyond} it for ${months(line.held)}.`,
+                ...(line.yearExtreme ? [`It is also ${extreme}.`] : []),
+              ];
+          if (event.kind === 'near') facts.push(`A close ${beyond} it would be a ${ceiling ? 'breakout' : 'break of support'}.`);
+          else if (event.volume !== null) {
+            facts.push(event.volume >= STRONG_VOLUME ? `Volume on that day was ${event.volume.toFixed(1)} times its average.`
+              : `Volume on that day was not unusual, but the ${ceiling ? 'rise' : 'fall'} was sharp.`);
+          }
+          return facts.join(' ');
         },
       },
       parts: {
@@ -562,6 +614,9 @@ const he: Messages = {
         anchoredVwap: 'Anchored VWAP', levels: 'תמיכה והתנגדות', trendLines: 'קווי מגמה', channel: 'תעלה',
         pivots: 'נקודות מפנה', volume: 'נפח מסחר', cci20: 'CCI 20', earnings: 'ימי דוחות',
       },
+      keyLines: {
+        brokenResistance: 'ההתנגדות שנפרצה', resistance: 'התנגדות', support: 'תמיכה', brokenSupport: 'התמיכה שנשברה',
+      },
       chartLabel: (ticker) => `גרף נרות של ${ticker}`,
       clickHint: isolateLatin('לחיצה על קו, על רמה או על הנפח מסתירה אותם. לחיצה על נר מאפשרת להתחיל ממנו Anchored VWAP.'),
       nowHidden: (name) => isolateLatin(`הוסתר: ${name}`),
@@ -594,7 +649,7 @@ const he: Messages = {
       noLevel: 'אין קרוב למחיר',
 
       levelsTitle: 'תמיכה והתנגדות',
-      levelsNote: 'בגרף מופיעות שתי הרמות הקרובות בכל צד, והרמות שהוספת. קו עבה יותר מסמן יותר נגיעות, או נגיעות חדשות יותר.',
+      levelsNote: 'בגרף מופיעות שתי הרמות הקרובות בכל צד, הרמות שהוספת, והקו שעליו מדבר המשפט שמעל הגרף. קו עבה יותר מסמן יותר נגיעות, או נגיעות חדשות יותר.',
       level: 'רמה',
       fromPrice: 'מרחק מהמחיר',
       touches: 'נגיעות',
@@ -632,35 +687,68 @@ const he: Messages = {
       backToList: 'חזרה למסך הטכני',
       interesting: {
         title: 'גרפים מעניינים',
-        intro: 'מניות גדולות שקורה עכשיו משהו בגרף היומי שלהן. הקו המקווקו הוא הרמה או הממוצע שמדובר בהם. זה תיאור של מה שקרה, ולא המלצה.',
+        intro: 'מניות גדולות שקורה עכשיו משהו בגרף היומי שלהן. הקו המקווקו הוא המחיר או הממוצע שמדובר בו, והנקודות הן המקומות שבהם המחיר נגע בו. אותו קו מופיע גם בגרף שנפתח. זה תיאור של מה שקרה, ולא המלצה.',
         loading: 'בודק את הגרפים של המניות הגדולות. הבדיקה הראשונה ביום לוקחת קצת יותר זמן.',
         none: 'אין כרגע גרף שבולט במיוחד.',
         checked: (count) => (count === 1 ? 'נבדקה מניה אחת.' : `נבדקו ${count} מניות.`),
         missing: (tickers) => isolateLatin(`אין מחירים עבור: ${tickers}.`),
         oldPrices: (date) => `מחירים מ-${date}`,
-        smallChart: 'מחירי הסגירה בשלושת החודשים האחרונים',
+        smallChart: 'מחירי הסגירה בחצי השנה האחרונה',
         groups: {
-          breakout: 'פרצו עכשיו', nearBreakout: 'לקראת פריצה', breakdown: 'שברו כלפי מטה',
-          nearSupport: 'קרובות לתמיכה', unusual: 'תנועה חריגה',
+          breakout: 'פרצו עכשיו', nearBreakout: 'לקראת פריצה', momentum: 'מומנטום חזק', average: 'חצו את ממוצע 200 הימים',
+          nearSupport: 'קרובות לתמיכה', breakdown: 'שברו תמיכה', unusual: 'נפח מסחר חריג',
+        },
+        rules: {
+          breakout: 'בחמשת ימי המסחר האחרונים המחיר סגר מעל התנגדות שהחזיקה לפחות שלושה חודשים, בנפח גבוה או בעלייה חדה.',
+          nearBreakout: 'בעלייה, ובמרחק של יום מסחר רגיל אחד לכל היותר מתחת להתנגדות שמחזיקה לפחות שלושה חודשים.',
+          momentum: 'עלייה של לפחות 20% בשלושה חודשים, וקרוב לשיא השנה.',
+          average: 'המחיר עבר לצד השני של הממוצע, אחרי כחודשיים או יותר בצד אחד.',
+          nearSupport: 'בירידה, ובמרחק של יום מסחר רגיל אחד לכל היותר מעל תמיכה שמחזיקה לפחות שלושה חודשים.',
+          breakdown: 'בחמשת ימי המסחר האחרונים המחיר סגר מתחת לתמיכה שהחזיקה לפחות שלושה חודשים, בנפח גבוה או בירידה חדה.',
+          unusual: 'לפחות פי שניים מהממוצע של 50 הימים האחרונים.',
         },
         event: (event, complete) => {
           const price = (value: number) => isolate(formatValue(value, 'perShare', 'USD'));
-          const finished = complete ? '' : ' ביום המסחר האחרון שהסתיים';
-          if (event.kind === 'volume') return `נפח המסחר היה פי ${isolate(event.ratio.toFixed(1))} מהממוצע${finished}.`;
+          const percent = (value: number) => isolate(`${Math.abs(value).toFixed(1)}%`);
+          if (event.kind === 'volume') {
+            return `נפח המסחר היה פי ${isolate(event.ratio.toFixed(1))} מהממוצע${complete ? '' : ' ביום המסחר האחרון שהסתיים'}, והמחיר ${event.movePct >= 0 ? 'עלה' : 'ירד'} באותו יום ${percent(event.movePct)}.`;
+          }
           if (event.kind === 'momentum') {
-            return `מומנטום ${event.cci > 0 ? 'חזק' : 'חלש'} במיוחד: מדד ${isolate('CCI')} ב-${isolate(event.cci.toFixed(0))}${finished}.`;
+            const high = 'שיא הסגירות של השנה';
+            return `עלתה ${isolate(`${event.risePct.toFixed(0)}%`)} בשלושה חודשים, ונמצאת ${event.pctFromHigh > -0.05 ? `ב${high}` : `${percent(event.pctFromHigh)} מתחת ל${high}`}.`;
           }
           if (event.kind === 'near') {
-            const up = event.side === 'below';
-            if (event.inside) return `הגיעה לאזור ${up ? 'ההתנגדות' : 'התמיכה'} סביב ${price(event.price)}.`;
-            const place = event.of === 'sma200d' ? 'לממוצע 200 יום' : up ? 'להתנגדות' : 'לתמיכה';
-            return `קרובה ${place} ב-${price(event.price)}, במרחק של ${isolate(`${Math.abs(event.pctAway).toFixed(1)}%`)}.`;
+            return event.side === 'above' ? `נמצאת ${percent(event.pctAway)} מתחת להתנגדות ב-${price(event.line.price)}, אחרי עלייה של ${percent(event.recentPct)} בחמישה ימי מסחר.`
+              : `נמצאת ${percent(event.pctAway)} מעל התמיכה ב-${price(event.line.price)}, אחרי ירידה של ${percent(event.recentPct)} בחמישה ימי מסחר.`;
           }
           const up = event.direction === 'up';
-          const when = event.daysAgo === 0 ? (complete ? 'ביום המסחר האחרון' : 'היום, והמסחר עוד פתוח')
+          const when = event.daysAgo === 0 ? (complete ? 'ביום המסחר האחרון' : 'היום, כשהמסחר עוד פתוח')
             : event.daysAgo === 1 ? 'לפני יום מסחר אחד' : `לפני ${event.daysAgo} ימי מסחר`;
-          if (event.of === 'level') return `${up ? 'פרצה את ההתנגדות' : 'שברה את התמיכה'} ב-${price(event.price)} ${when}.`;
-          return `${up ? 'עלתה מעל ממוצע' : 'ירדה מתחת לממוצע'} ${event.of === 'sma200d' ? '200 יום' : '200 שבועות'}, שנמצא ב-${price(event.price)}, ${when}.`;
+          if (event.kind === 'average') {
+            return `${up ? 'עלתה מעל ממוצע' : 'ירדה מתחת לממוצע'} 200 הימים ${when}, אחרי ${monthsInHebrew(event.held)} ${up ? 'מתחתיו' : 'מעליו'}. הממוצע נמצא עכשיו ב-${price(event.price)}.`;
+          }
+          return `${up ? 'פרצה את ההתנגדות' : 'שברה את התמיכה'} ב-${price(event.line.price)} ${when}, ונמצאת עכשיו ${percent(event.pctAway)} ${up ? 'מעליה' : 'מתחתיה'}.`;
+        },
+        why: (event, day) => {
+          if (event.kind === 'momentum') return 'המחיר נמצא מעל ממוצע 200 הימים, והממוצע עולה.';
+          if (event.kind !== 'break' && event.kind !== 'near') return null;
+          const { line } = event;
+          const ceiling = event.kind === 'break' ? event.direction === 'up' : event.side === 'above';
+          const beyond = ceiling ? 'מעליה' : 'מתחתיה';
+          const extreme = `המחיר ${ceiling ? 'הגבוה' : 'הנמוך'} ביותר בשנה האחרונה`;
+          const [first, last] = [line.touches[0], line.touches[line.touches.length - 1]];
+          const facts = line.own ? ['זה קו שהוספת לגרף.']
+            : line.touches.length === 1 ? [`זה ${extreme}, מתאריך ${day(first.t)}.`]
+              : [
+                `${ceiling ? 'עליות' : 'ירידות'} נעצרו שם ${line.touches.length === 2 ? 'פעמיים' : `${line.touches.length} פעמים`}, בין ${day(first.t)} ל-${day(last.t)}, ובמשך ${monthsInHebrew(line.held)} לא הייתה סגירה ${beyond}.`,
+                ...(line.yearExtreme ? [`זה גם ${extreme}.`] : []),
+              ];
+          if (event.kind === 'near') facts.push(`סגירה ${beyond} תהיה ${ceiling ? 'פריצה' : 'שבירה'}.`);
+          else if (event.volume !== null) {
+            facts.push(event.volume >= STRONG_VOLUME ? `נפח המסחר באותו יום היה פי ${isolate(event.volume.toFixed(1))} מהממוצע.`
+              : `נפח המסחר באותו יום לא היה חריג, אבל ה${ceiling ? 'עלייה' : 'ירידה'} הייתה חדה.`);
+          }
+          return facts.join(' ');
         },
       },
       parts: {

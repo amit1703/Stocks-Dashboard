@@ -1,4 +1,6 @@
 import { samplePage } from '@/fixtures/technical/samplePage';
+import type { KeyLine, SetupEvent } from '@/src/technical/setups';
+import type { Level } from '@/src/technical/types';
 import { buildChartModel } from './chartModel';
 import { DEFAULT_ON, OVERLAY_IDS, overlaysFor, type OverlaySwitch } from './overlays';
 
@@ -107,4 +109,38 @@ test('results are marked under the candle of their day', () => {
   const reportedAt = [candle.t + 21 * 3600];
   expect(buildChartModel(daily, all, reportedAt).earnings).toEqual([{ time: candle.t, low: candle.l }]);
   expect(buildChartModel(daily, without('earnings'), reportedAt).earnings).toEqual([]);
+});
+
+describe('the lines of the setup', () => {
+  const at = (back: number) => daily.candles.at(-1 - back)!;
+  const line = (price: number, own = false): KeyLine =>
+    ({ price, touches: own ? [] : [{ t: at(90).t, price: price * 0.99 }, { t: at(40).t, price }], held: 120, yearExtreme: false, own });
+  const level = (price: number, rest: Partial<Level> = {}): Level => ({ ...daily.levels[0], id: `${price}`, price, low: price * 0.995, high: price * 1.005, ...rest });
+  const withSetup = (events: SetupEvent[], levels: Level[] = daily.levels) => ({ ...daily, levels, setup: { group: 'breakout' as const, events } });
+  const broke = (key: KeyLine): SetupEvent => ({ kind: 'break', direction: 'up', line: key, daysAgo: 2, pctAway: 1, volume: 2 });
+
+  test('a broken resistance is drawn with its touches and the day of the break, however far the other levels are', () => {
+    const model = buildChartModel(withSetup([broke(line(100))]), all);
+    expect(model.keyLines).toEqual([expect.objectContaining({ id: 'key-100', role: 'brokenResistance', price: 100, dashed: false })]);
+    expect(model.touches).toEqual([{ time: at(90).t, side: 'high' }, { time: at(40).t, side: 'high' }]);
+    expect(model.breaks).toEqual([{ time: at(2).t, direction: 'up' }]);
+  });
+
+  test('a support that the price comes near to has touches below, and no break', () => {
+    const model = buildChartModel(withSetup([{ kind: 'near', side: 'below', line: line(100), pctAway: -1, recentPct: -3 }]), all);
+    expect(model.keyLines).toEqual([expect.objectContaining({ role: 'support' })]);
+    expect(model.touches.map((touch) => touch.side)).toEqual(['low', 'low']);
+    expect(model.breaks).toEqual([]);
+  });
+
+  test('it takes the place of a level at the same price, and only of that one', () => {
+    const levels = [level(100), level(110), level(100, { id: 'mine', origin: 'manual' }), level(99.9, { id: 'near mine', origin: 'manual' })];
+    expect(buildChartModel(withSetup([broke(line(100))], levels), all).levels.map((one) => one.id)).toEqual(['110', 'near mine']);
+  });
+
+  test('it goes with the switch of the levels, and an intraday chart has only the line', () => {
+    expect(buildChartModel(withSetup([broke(line(100))]), without('levels'))).toMatchObject({ keyLines: [], touches: [], breaks: [] });
+    const hourly = buildChartModel({ ...samplePage('NVDA', '1h'), setup: withSetup([broke(line(100))]).setup }, all);
+    expect(hourly).toMatchObject({ keyLines: [{ price: 100 }], touches: [], breaks: [] });
+  });
 });

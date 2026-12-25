@@ -117,7 +117,7 @@ Every drawing follows a fixed rule. The rules are in `src/technical/`, and the d
 | --- | --- |
 | How levels are grouped, and how old touches count | `levels.ts` |
 | When a trend line counts as broken or touched | `trendlines.ts` |
-| What makes a chart interesting | `setups.ts` |
+| What counts as a breakout, close to one, strong momentum and so on | `setups.ts`, and the sentence under each group in `src/i18n/messages.ts` |
 | Colours, line widths, and what is shown at first | `src/ui/technical/overlays.ts` |
 | Rows of volume by price | `src/ui/technical/volumeProfile.ts` |
 | Lengths of the averages and of CCI | `assemble.ts` |

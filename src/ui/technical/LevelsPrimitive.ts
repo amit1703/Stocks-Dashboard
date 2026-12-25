@@ -3,7 +3,7 @@ import type {
 } from 'lightweight-charts';
 import { spreadLabels } from './spreadLabels';
 
-/** strong: drawn thicker. dashed: a level of the owner. */
+/** name: what the label says before the price. strong: drawn thicker. dashed: a level of the owner. */
 export interface LevelLine { id: string; name: string; price: number; color: string; strong: boolean; dashed: boolean; }
 interface Placed extends LevelLine { y: number; labelY: number; text: string; }
 

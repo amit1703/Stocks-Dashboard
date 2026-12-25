@@ -4,6 +4,7 @@ import {
   DEFAULT_SETTINGS, type AnchoredVwap, type Candle, type Channel, type Level, type LinePoint, type Opinion,
   type Pivot, type Readout, type TechnicalPageData, type Timeframe, type TrendLine,
 } from '@/src/technical/types';
+import { findSetup } from '@/src/technical/setups';
 import { syntheticDaily } from './synthetic';
 
 // PLACEHOLDERS. The candles are invented, and the overlays only have the right shape and a believable size: none follows
@@ -184,12 +185,13 @@ export function samplePage(ticker: string, timeframe: Timeframe): TechnicalPageD
   const pivots = pivotsOf(daily);
   const levels = levelsOf(daily, pivots);
   const channel = channelOf(daily);
+  const setup = findSetup(daily, { settings: DEFAULT_SETTINGS, marks: [], complete: true });
   return {
     ticker: ticker.toUpperCase(), name: companyName(ticker, loadSamplePage(ticker)?.company.name ?? ticker.toUpperCase()), currency: 'USD', timeframe,
     candles, lines: linesFor(daily, candles, timeframe), anchoredVwaps: anchorsFor(daily, candles, timeframe),
     levels, hiddenLevels: [], pivots: isDaily ? pivots : [],
     trendLines: isDaily ? [trendLineOf(daily)] : [], channel: isDaily ? channel : null,
-    readout: readoutOf(daily, levels, channel),
+    readout: readoutOf(daily, levels, channel), setup: setup && { group: setup.group, events: setup.events },
     settings: { ...DEFAULT_SETTINGS }, asOf: { t: candles[candles.length - 1].t, complete: true },
     source: 'sample', fetchedAt: '2026-12-24T21:30:00.000Z',
     notices: [{ level: 'warn', text: 'These are sample prices, not real ones.' }],

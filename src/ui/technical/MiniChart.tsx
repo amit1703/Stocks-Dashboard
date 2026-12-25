@@ -4,8 +4,13 @@ const WIDTH = 300;
 const HEIGHT = 90;
 const PAD = 5;
 
-/** Closing prices without scales, with a dashed line to compare them with. Time runs from left to right in every language. */
-export function MiniChart({ closes, guide, label }: { closes: number[]; guide: (number | null)[] | null; label: string }): JSX.Element | null {
+/**
+ * Closing prices without scales, with a dashed line to compare them with and a dot where the price touched it.
+ * Time runs from left to right in every language.
+ */
+export function MiniChart({ closes, guide, touches = [], label }: {
+  closes: number[]; guide: (number | null)[] | null; touches?: { i: number; price: number }[]; label: string;
+}): JSX.Element | null {
   if (closes.length < 2) return null;
   const values = [...closes, ...(guide ?? []).filter((value) => value !== null)];
   const min = Math.min(...values);
@@ -18,6 +23,10 @@ export function MiniChart({ closes, guide, label }: { closes: number[]; guide: (
     <svg role="img" aria-label={label} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className="block size-full">
       {guide && <polyline points={points(guide)} {...shared} stroke="var(--muted)" strokeWidth={1.5} strokeDasharray="5 4" />}
       <polyline points={points(closes)} {...shared} stroke="#338ced" strokeWidth={2} />
+      {/* Lines without length and with round ends: circles would be stretched with the picture. */}
+      {touches.map(({ i, price }) => (
+        <path key={i} d={`M${x(i).toFixed(1)} ${y(price).toFixed(1)}h0`} {...shared} stroke="var(--text)" strokeWidth={6} strokeLinecap="round" />
+      ))}
     </svg>
   );
 }

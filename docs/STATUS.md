@@ -33,7 +33,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 ## Not verified
 
 - **What Gemini writes about a video.** Google accepted the form of the request, but there was no valid key, so no real video was summarized. How well it tells the speakers of a podcast apart, the Hebrew, the time a video takes and the real limits of the free tier are unknown. `npm run voices-check` tries one video.
-- **The interesting charts on live prices.** The rules were run on two years of real IBM prices, and the screen was opened with sample prices only. How long 30 stocks take to load from Yahoo Finance is not known.
+- **The interesting charts on live prices.** The rules of `setups.ts` were run on real past prices of Apple, Microsoft, Google and IBM (up to 2013, and IBM up to 2026). About one stock in five stands out on a day, and one in forty as a breakout. The list and the charts it opens were looked at with some of those days. How long 30 stocks take to load from Yahoo Finance is not known.
 - **The Hebrew of the AI reading.** The prompt now asks for no Latin letters, and asks again when some are left. Not tried with the real Gemini since that change.
 - **Gemini's answers.** Summaries and translations are tested only on hand-written answers. With a wrong key, Google's real answer was received and explained on the page. The quality of the Hebrew, the time an answer takes and the limits of the free tier are unknown until a key is added.
 - Live answers from Finnhub's news. Prices no longer come from it.

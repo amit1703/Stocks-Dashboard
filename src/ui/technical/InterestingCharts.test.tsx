@@ -4,13 +4,18 @@ import { stripIsolates } from '@/src/i18n/bidi';
 import type { Lang } from '@/src/i18n/lang';
 import { LanguageProvider } from '@/src/i18n/LanguageProvider';
 import type { InterestingCharts as Found, InterestingStock } from '@/src/technical/interesting';
-import type { SetupEvent } from '@/src/technical/setups';
+import type { KeyLine, SetupEvent } from '@/src/technical/setups';
 import { InterestingCharts } from './InterestingCharts';
 
 const T = Date.UTC(2026, 11, 24) / 1000;
+const DAY = 86_400;
+const LINE: KeyLine = {
+  price: 210, held: 105, yearExtreme: false, own: false,
+  touches: [{ t: T - 120 * DAY, price: 209 }, { t: T - 80 * DAY, price: 210 }, { t: T - 30 * DAY, price: 208 }],
+};
 const NVDA: InterestingStock = {
-  ticker: 'NVDA', name: 'NVIDIA', group: 'breakout', close: 212.4, changePct: 3.14, closes: [200, 205, 212.4], guide: [210, 210, 210], oldPricesT: null,
-  events: [{ kind: 'break', of: 'level', direction: 'up', price: 210, daysAgo: 0 }],
+  ticker: 'NVDA', name: 'NVIDIA', group: 'breakout', close: 212.4, changePct: 3.14, closes: [200, 205, 212.4], guide: [210, 210, 210], touches: [{ i: 1, price: 209 }], oldPricesT: null,
+  events: [{ kind: 'break', direction: 'up', line: LINE, daysAgo: 0, pctAway: 1.14, volume: 1.84 }],
 };
 const found = (stocks: InterestingStock[], rest: Partial<Found> = {}): Found =>
   ({ stocks, scanned: 30, failed: [], sources: ['yahoo'], asOf: { t: T, complete: true }, ...rest });
@@ -30,8 +35,10 @@ test('a stock stands in its group with its price, a small chart and what happene
   expect(within(group).getByRole('button', { name: 'Remove NVDA from watchlist' })).toBeInTheDocument();
   expect(within(link).getByText('$212.40')).toBeInTheDocument();
   expect(within(link).getByText('+3.1%')).toHaveClass('text-pos');
-  expect(within(link).getByRole('img', { name: 'Closing prices of the last three months' })).toBeInTheDocument();
-  expect(within(link).getByText('Broke above resistance at $210.00 on the last trading day.')).toBeInTheDocument();
+  expect(within(link).getByRole('img', { name: 'Closing prices of the last six months' })).toBeInTheDocument();
+  expect(within(link).getByText('Broke above resistance at $210.00 on the last trading day, and is now 1.1% above it.')).toBeInTheDocument();
+  expect(within(link).getByText('Rises stopped there 3 times between Aug 26 and Nov 24, with no close above it for 5 months. Volume on that day was 1.8 times its average.')).toBeInTheDocument();
+  expect(within(group).getByText(/resistance that had held for at least three months/)).toBeInTheDocument();
   expect(screen.getAllByRole('region')).toHaveLength(1);
   expect(screen.getByText(/30 stocks were checked/)).toBeInTheDocument();
 });
@@ -45,27 +52,32 @@ test('it asks with the sensitivity that was chosen on the chart page', async () 
   expect(vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes('interesting'))).toHaveLength(1);
 });
 
+const once = LINE.touches.slice(0, 1);
 const SENTENCES: [SetupEvent, complete: boolean, en: string, he: string][] = [
-  [{ kind: 'break', of: 'level', direction: 'up', price: 210, daysAgo: 0 }, false,
-    'Broke above resistance at $210.00 today, with the session still open.', 'פרצה את ההתנגדות ב-$210.00 היום, והמסחר עוד פתוח.'],
-  [{ kind: 'break', of: 'level', direction: 'down', price: 190, daysAgo: 1 }, true,
-    'Broke below support at $190.00, 1 trading day ago.', 'שברה את התמיכה ב-$190.00 לפני יום מסחר אחד.'],
-  [{ kind: 'break', of: 'sma200d', direction: 'up', price: 180, daysAgo: 2 }, true,
-    'Rose above its 200-day average, now at $180.00, 2 trading days ago.', 'עלתה מעל ממוצע 200 יום, שנמצא ב-$180.00, לפני 2 ימי מסחר.'],
-  [{ kind: 'break', of: 'sma200w', direction: 'down', price: 180, daysAgo: 0 }, true,
-    'Fell below its 200-week average, now at $180.00, on the last trading day.', 'ירדה מתחת לממוצע 200 שבועות, שנמצא ב-$180.00, ביום המסחר האחרון.'],
-  [{ kind: 'near', of: 'level', side: 'below', price: 215, pctAway: 1.24, inside: false }, true,
-    'Close to resistance at $215.00, 1.2% away.', 'קרובה להתנגדות ב-$215.00, במרחק של 1.2%.'],
-  [{ kind: 'near', of: 'level', side: 'above', price: 205, pctAway: -3.5, inside: false }, true,
-    'Close to support at $205.00, 3.5% away.', 'קרובה לתמיכה ב-$205.00, במרחק של 3.5%.'],
-  [{ kind: 'near', of: 'level', side: 'below', price: 212, pctAway: -0.2, inside: true }, true,
-    'Reached the resistance zone around $212.00.', 'הגיעה לאזור ההתנגדות סביב $212.00.'],
-  [{ kind: 'near', of: 'sma200d', side: 'above', price: 210, pctAway: -1.1, inside: false }, true,
-    'Close to its 200-day average at $210.00, 1.1% away.', 'קרובה לממוצע 200 יום ב-$210.00, במרחק של 1.1%.'],
-  [{ kind: 'volume', ratio: 3.08 }, true, 'Volume was 3.1 times its average.', 'נפח המסחר היה פי 3.1 מהממוצע.'],
-  [{ kind: 'volume', ratio: 3.08 }, false, 'Volume was 3.1 times its average on the last finished day.', 'נפח המסחר היה פי 3.1 מהממוצע ביום המסחר האחרון שהסתיים.'],
-  [{ kind: 'momentum', cci: 238.4 }, true, 'Unusually strong momentum: CCI at 238.', 'מומנטום חזק במיוחד: מדד CCI ב-238.'],
-  [{ kind: 'momentum', cci: -238.4 }, true, 'Unusually weak momentum: CCI at -238.', 'מומנטום חלש במיוחד: מדד CCI ב--238.'],
+  [{ kind: 'break', direction: 'up', line: LINE, daysAgo: 0, pctAway: 1.14, volume: null }, false,
+    'Broke above resistance at $210.00 today, with the session still open, and is now 1.1% above it.Rises stopped there 3 times between Aug 26 and Nov 24, with no close above it for 5 months.',
+    'פרצה את ההתנגדות ב-$210.00 היום, כשהמסחר עוד פתוח, ונמצאת עכשיו 1.1% מעליה.עליות נעצרו שם 3 פעמים, בין 26 באוג׳ ל-24 בנוב׳, ובמשך 5 חודשים לא הייתה סגירה מעליה.'],
+  [{ kind: 'break', direction: 'down', line: { ...LINE, touches: LINE.touches.slice(1), held: 252, yearExtreme: true }, daysAgo: 1, pctAway: -2, volume: 1.1 }, true,
+    'Broke below support at $210.00, 1 trading day ago, and is now 2.0% below it.Falls stopped there 2 times between Oct 5 and Nov 24, with no close below it for at least a year. It is also the lowest price of the year. Volume on that day was not unusual, but the fall was sharp.',
+    'שברה את התמיכה ב-$210.00 לפני יום מסחר אחד, ונמצאת עכשיו 2.0% מתחתיה.ירידות נעצרו שם פעמיים, בין 5 באוק׳ ל-24 בנוב׳, ובמשך שנה לפחות לא הייתה סגירה מתחתיה. זה גם המחיר הנמוך ביותר בשנה האחרונה. נפח המסחר באותו יום לא היה חריג, אבל הירידה הייתה חדה.'],
+  [{ kind: 'near', side: 'above', line: { ...LINE, touches: once, yearExtreme: true }, pctAway: 1.24, recentPct: 3.5 }, true,
+    '1.2% below resistance at $210.00, after rising 3.5% in five trading days.It is the highest price of the year, from Aug 26. A close above it would be a breakout.',
+    'נמצאת 1.2% מתחת להתנגדות ב-$210.00, אחרי עלייה של 3.5% בחמישה ימי מסחר.זה המחיר הגבוה ביותר בשנה האחרונה, מתאריך 26 באוג׳. סגירה מעליה תהיה פריצה.'],
+  [{ kind: 'near', side: 'below', line: { ...LINE, touches: [], own: true }, pctAway: -1.24, recentPct: -3.5 }, true,
+    '1.2% above support at $210.00, after falling 3.5% in five trading days.You added this line. A close below it would be a break of support.',
+    'נמצאת 1.2% מעל התמיכה ב-$210.00, אחרי ירידה של 3.5% בחמישה ימי מסחר.זה קו שהוספת לגרף. סגירה מתחתיה תהיה שבירה.'],
+  [{ kind: 'average', direction: 'up', price: 180, daysAgo: 2, held: 63 }, true,
+    'Rose above its 200-day average 2 trading days ago, after 3 months below it. The average is now at $180.00.',
+    'עלתה מעל ממוצע 200 הימים לפני 2 ימי מסחר, אחרי 3 חודשים מתחתיו. הממוצע נמצא עכשיו ב-$180.00.'],
+  [{ kind: 'average', direction: 'down', price: 180, daysAgo: 0, held: 42 }, true,
+    'Fell below its 200-day average on the last trading day, after 2 months above it.', 'ירדה מתחת לממוצע 200 הימים ביום המסחר האחרון, אחרי חודשיים מעליו.'],
+  [{ kind: 'momentum', risePct: 27.6, pctFromHigh: -1.3 }, true,
+    'Up 28% in three months, and 1.3% below the highest close of the year.The price is above its 200-day average, and the average is rising.',
+    'עלתה 28% בשלושה חודשים, ונמצאת 1.3% מתחת לשיא הסגירות של השנה.המחיר נמצא מעל ממוצע 200 הימים, והממוצע עולה.'],
+  [{ kind: 'momentum', risePct: 27.6, pctFromHigh: 0 }, true, 'Up 28% in three months, to the highest close of the year.', 'עלתה 28% בשלושה חודשים, ונמצאת בשיא הסגירות של השנה.'],
+  [{ kind: 'volume', ratio: 3.08, movePct: 6.2 }, true, 'Volume was 3.1 times its average, as the price rose 6.2%.', 'נפח המסחר היה פי 3.1 מהממוצע, והמחיר עלה באותו יום 6.2%.'],
+  [{ kind: 'volume', ratio: 3.08, movePct: -6.2 }, false,
+    'Volume was 3.1 times its average on the last finished day, as the price fell 6.2%.', 'נפח המסחר היה פי 3.1 מהממוצע ביום המסחר האחרון שהסתיים, והמחיר ירד באותו יום 6.2%.'],
 ];
 test.each(SENTENCES)('%j, finished day %s', async (event, complete, en, he) => {
   serve(found([{ ...NVDA, events: [event] }], { asOf: { t: T, complete } }));
@@ -94,12 +106,12 @@ test('a scan without any prices, and a failed request, do not look like a quiet 
   }
 });
 
-test('the screen has no English left in Hebrew, other than names and CCI', async () => {
+test('the screen has no English left in Hebrew, other than names', async () => {
   const sample = sampleInteresting();
   serve(sample);
   const { container } = show('he');
   await screen.findAllByRole('link');
   const names = sample.stocks.flatMap((s) => [s.name, s.ticker]).sort((a, b) => b.length - a.length);
-  const left = names.reduce((text, name) => text.replaceAll(name, ''), container.textContent!).replaceAll('CCI', '');
+  const left = names.reduce((text, name) => text.replaceAll(name, ''), container.textContent!);
   expect(left).not.toMatch(/[A-Za-z]/);
 });
