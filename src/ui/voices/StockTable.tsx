@@ -54,7 +54,8 @@ export function StockTable({ page, names }: { page: VoicesPage; names: Names }):
   const [all, setAll] = useState(false);
   const speaks = ({ id }: VoicePerson) => (picture?.people[id]?.mood ?? 'none') !== 'none' || stocks.some(({ opinions }) => opinions.some(({ personId }) => personId === id));
   const people = page.people.filter(speaks);
-  const first = 'sticky start-0 bg-bg px-2 text-start md:px-4';
+  // It stays in place over the other columns, so it has a background of its own, which follows that of the row.
+  const first = 'sticky start-0 bg-bg px-2 text-start group-hover:bg-panel md:px-4';
 
   return (
     <>
@@ -90,7 +91,7 @@ export function StockTable({ page, names }: { page: VoicesPage; names: Names }):
               return (
                 <Fragment key={ticker}>
                   {/* The button is for the keyboard and for screen readers. Its press arrives here like one on the rest of the row. */}
-                  <tr onClick={() => setOpen(isOpen ? null : ticker)} className={`cursor-pointer hover:bg-panel ${isOpen ? '' : 'border-b border-line'}`}>
+                  <tr onClick={() => setOpen(isOpen ? null : ticker)} className={`group cursor-pointer hover:bg-panel ${isOpen ? '' : 'border-b border-line'}`}>
                     <th scope="row" className={`${first} font-normal`}>
                       <button type="button" aria-expanded={isOpen} className="block w-full cursor-pointer py-2.5 text-start">
                         <Ltr className="block text-[17px] leading-tight font-medium md:text-[19px] rtl:text-right">{ticker}</Ltr>

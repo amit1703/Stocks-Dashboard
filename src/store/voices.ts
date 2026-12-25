@@ -24,6 +24,11 @@ export const saveNotes = (db: Database, id: string, notes: VideoNotes): void => 
   db.prepare('UPDATE voice_videos SET notes = ? WHERE id = ?').run(JSON.stringify(notes), id);
 };
 
+/** Lets a video be watched anew. */
+export const forgetNotes = (db: Database, id: string): void => {
+  db.prepare('UPDATE voice_videos SET notes = NULL, failures = 0, tried_at = NULL WHERE id = ?').run(id);
+};
+
 export const recordFailure = (db: Database, id: string, now: Date): void => {
   db.prepare('UPDATE voice_videos SET failures = failures + 1, tried_at = ? WHERE id = ?').run(now.toISOString(), id);
 };
@@ -32,8 +37,6 @@ export const recordFailure = (db: Database, id: string, now: Date): void => {
 export const forgetFailures = (db: Database): void => { db.prepare('UPDATE voice_videos SET failures = 0, tried_at = NULL WHERE notes IS NULL').run(); };
 
 export const keepVideo = (db: Database, id: string): void => { db.prepare('INSERT OR IGNORE INTO voice_kept (video_id) VALUES (?)').run(id); };
-/** Its summary stays, so adding the video again costs nothing. */
-export const letVideoGo = (db: Database, id: string): void => { db.prepare('DELETE FROM voice_kept WHERE video_id = ?').run(id); };
 export const isKept = (db: Database, id: string): boolean => db.prepare('SELECT 1 FROM voice_kept WHERE video_id = ?').get(id) !== undefined;
 
 /** The channels that were added on the screen, in the order they were added. */

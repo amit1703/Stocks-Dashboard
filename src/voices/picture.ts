@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import type { Generate } from '@/src/news/gemini';
+import { GeminiError, NOT_HEBREW, type Generate } from '@/src/news/gemini';
 import { numbersIn } from '@/src/news/summarize';
 import { videoUrl } from './feed';
+import { hasHebrew, withHebrew } from './hebrew';
 import { PEOPLE, type Person } from './people';
 import type { Picture, Point, Video, VideoLink, VideoNotes } from './types';
 
@@ -72,6 +73,14 @@ export async function drawPicture(videos: ReadVideo[], now: Date, generate: Gene
     input: { today: now.toISOString().slice(0, 10), people: speaking.map(({ id, name }) => ({ id, ...name })), videos: input },
   }));
 
+  // One call for all the points whose Hebrew came in English.
+  const points = [answer.agree, answer.disagree, ...answer.people.flatMap(({ macro, companies }) => [macro, companies])].flat();
+  if (points.some(({ text }) => !hasHebrew(text))) {
+    const texts = await withHebrew(points.map(({ text }) => text), speaking, generate);
+    if (texts.every(({ he }) => he === '')) throw new GeminiError(NOT_HEBREW);
+    points.forEach((point, i) => { point.text = texts[i]; });
+  }
+
   /** A point is kept only with its videos, and when each of its figures appears in the notes of one of them. */
   const keep = (list: z.infer<typeof pointsSchema>, enough: (used: ReadVideo[]) => boolean): Point[] => list.flatMap(({ text: { en, he }, videos: numbers }) => {
     const chosen = [...new Set(numbers)].filter((number) => videos[number - 1]);
@@ -91,3 +100,7 @@ export async function drawPicture(videos: ReadVideo[], now: Date, generate: Gene
     })),
   };
 }
+
+/** Whether every point of a picture is in Hebrew too. One that was stored before this was checked may not be. */
+export const isInHebrew = ({ agree, disagree, people }: Picture): boolean =>
+  [agree, disagree, ...Object.values(people).flatMap(({ macro, companies }) => [macro, companies])].flat().every(({ text }) => hasHebrew(text));

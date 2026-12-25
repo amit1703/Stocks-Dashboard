@@ -1,6 +1,7 @@
 // @vitest-environment node
 import type { Prompt } from '@/src/news/gemini';
 import { feedUrl, parseVideoFeed, videoUrl } from './feed';
+import { hasHebrew, withHebrew } from './hebrew';
 import { PEOPLE } from './people';
 import { drawPicture, type ReadVideo } from './picture';
 import { secondsOf, watchVideo } from './watch';
@@ -38,18 +39,18 @@ test.each([['4:05', 245], ['1:02:03', 3723], ['00:00', 0], ['soon', null], ['4:7
 const text = (en: string) => ({ en, he: `עברית ${en}` });
 const video = { id: '0fmjqAjptKk', personId: 'neil', title: 'Title', publishedAt: '2026-12-24T19:00:25.000Z' };
 
-test('takes notes of a video, and drops what cannot be a US ticker, repeats and empty texts', async () => {
+test('takes notes of a video, and drops what cannot be a US ticker, repeats, empty texts and Hebrew that is not Hebrew', async () => {
   const stock = (ticker: string, en = 'Cheap') => ({ ticker, name: ticker, mood: 'bullish', text: text(en), at: '2:00' });
   const generate = vi.fn(async (prompt: Prompt) => {
     void prompt;
     return {
-      mood: 'bullish', macro: [{ text: text('Rates fall'), at: '1:00' }, { text: { en: 'Only English', he: '' }, at: '1:00' }], companies: [],
+      mood: 'bullish', macro: [{ text: text('Rates fall'), at: '1:00' }, { text: { en: 'Only English', he: 'Only English' }, at: '1:00' }, { text: { en: '', he: '' }, at: '1:00' }], companies: [],
       stocks: [stock('$nvda'), stock('NVDA', 'Again'), stock('BRK.B'), stock('005930.KS'), stock('')],
     };
   });
   const notes = await watchVideo(video, PEOPLE[0], generate);
   expect(generate.mock.calls[0][0]).toMatchObject({ video: 'https://www.youtube.com/watch?v=0fmjqAjptKk', system: expect.stringContaining('Neil Rozenbaum') });
-  expect(notes.macro).toEqual([{ text: text('Rates fall'), at: 60 }]);
+  expect(notes.macro).toEqual([{ text: text('Rates fall'), at: 60 }, { text: { en: 'Only English', he: '' }, at: 60 }]);
   expect(notes.stocks.map(({ ticker, text: { en } }) => [ticker, en])).toEqual([['NVDA', 'Cheap'], ['BRK-B', 'Cheap']]);
 });
 
@@ -77,4 +78,18 @@ test('the picture keeps only points with their videos, their figures, and enough
   expect(picture.agree.map((point) => [point.text.en, point.links.map(({ personId }) => personId)])).toEqual([['Both see lower rates', ['neil', 'nate-endicott']]]);
   expect(Object.keys(picture.people)).toEqual(['neil']);
   expect(picture.people.neil.macro.map((point) => point.text.en)).toEqual(['Down 2%']);
+});
+
+test.each([['המניה זולה', true], ['מחזיק את Nvidia ואת Palantir', true], ['The stock is cheap', false], ['', false]])('Hebrew: %s', (he, expected) => {
+  expect(hasHebrew({ en: 'x', he })).toBe(expected);
+});
+
+test('only texts whose Hebrew is missing are translated, and those still in English are asked for once more', async () => {
+  const answers = [[{ number: 2, he: 'ריבית יורדת' }, { number: 3, he: 'Still English' }], [{ number: 3, he: 'Still English' }]];
+  const generate = vi.fn(async (prompt: Prompt): Promise<unknown> => { void prompt; return { items: answers.shift() }; });
+  const texts = [{ en: 'Cheap', he: 'זול' }, { en: 'Rates fall', he: 'Rates fall' }, { en: 'Up', he: '' }];
+  expect(await withHebrew(texts, PEOPLE, generate)).toEqual([texts[0], { en: 'Rates fall', he: 'ריבית יורדת' }, { en: 'Up', he: '' }]);
+  expect(generate.mock.calls.map(([{ input }]) => (input as { items: unknown }).items)).toEqual([[{ number: 2, text: 'Rates fall' }, { number: 3, text: 'Up' }], [{ number: 3, text: 'Up' }]]);
+  await withHebrew([texts[0]], PEOPLE, generate);
+  expect(generate).toHaveBeenCalledTimes(2);
 });
