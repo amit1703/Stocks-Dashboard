@@ -25,7 +25,6 @@ export type Obstacle = { kind: 'failed' | 'missing'; check: Check } | { kind: 'o
 
 export interface Strength {
   period: string;                        // the latest one, 'Q3 FY27'
-  currency: string;
   revenueTrend: (number | null)[];       // oldest first
   growth: number | null;
   /** Operating margin of the last twelve months, or the net margin of a company that reports no operating profit. */
@@ -103,7 +102,7 @@ export function assessStrength(page: CompanyPageData, now: Date): Strength | nul
   if (isQuarterly && (cashFlows.at(-1) ?? 0) < 0) concerns.push('cashFlowTurned');
 
   return {
-    period: latest.label, currency: page.company.currency, revenueTrend: revenue.slice(-TREND_PERIODS),
+    period: latest.label, revenueTrend: revenue.slice(-TREND_PERIODS),
     growth, margin: { metric, value: margin }, freeCashFlow, netCash,
     reasons: obstacles.length === 0 ? reasons : [], concerns: obstacles.length === 0 ? concerns : [], obstacles,
   };

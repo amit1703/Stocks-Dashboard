@@ -82,7 +82,7 @@ test('figures that are too old are not judged', () => {
 });
 
 test('a company that reports once a year is judged by its years', () => {
-  expect(assessStrength(loadSamplePage('TSM')!, new Date('2025-06-01'))).toMatchObject({ obstacles: [], period: 'FY24', currency: 'TWD' });
+  expect(assessStrength(loadSamplePage('TSM')!, new Date('2025-06-01'))).toMatchObject({ obstacles: [], period: 'FY24' });
 });
 
 test('a fund without any figures is left out', () => {

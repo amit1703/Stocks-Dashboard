@@ -128,11 +128,11 @@ const en = {
   // Fundamentals without a stock.
   strong: {
     title: 'Strong tech and AI companies',
-    intro: 'Large technology and AI companies whose latest results show a healthy business, the fastest growing first. This describes the reports and is not advice. The share price is not part of the check.',
+    intro: 'Large technology and AI companies whose latest results show a healthy business, the fastest growing first. The bars and the percentage are revenue. This describes the reports and is not advice. The share price is not part of the check.',
     loading: 'Checking the reports of the large companies. The first time takes a little longer.',
     failed: 'The company data is not available right now. Try again in a moment.',
     none: 'No company passes all the checks right now.',
-    growth: 'Revenue growth YoY',
+    growth: 'in a year',
     revenueTrend: (period: string) => `Revenue over the last periods, up to ${period}`,
     why: (reasons: Reason[]) => sentence(reasons.map((reason) => ({
       marginUp: 'profitability is improving',
@@ -407,11 +407,11 @@ const he: Messages = {
 
   strong: {
     title: 'חברות טכנולוגיה ובינה מלאכותית חזקות',
-    intro: 'חברות גדולות שהתוצאות האחרונות שלהן מראות עסק במצב טוב, מהצמיחה המהירה לאיטית. זה תיאור של הדוחות, ולא המלצה. מחיר המניה לא נכלל בבדיקה.',
+    intro: 'חברות גדולות שהתוצאות האחרונות שלהן מראות עסק במצב טוב, מהצמיחה המהירה לאיטית. העמודות והאחוז הם של ההכנסות. זה תיאור של הדוחות, ולא המלצה. מחיר המניה לא נכלל בבדיקה.',
     loading: 'בודק את הדוחות של החברות הגדולות. הבדיקה הראשונה לוקחת קצת יותר זמן.',
     failed: 'נתוני החברות לא זמינים כרגע. אפשר לנסות שוב בעוד רגע.',
     none: 'אין כרגע חברה שעומדת בכל התנאים.',
-    growth: 'צמיחת הכנסות שנתית',
+    growth: 'צמיחה בשנה',
     revenueTrend: (period) => `ההכנסות בתקופות האחרונות, עד ${isolate(period)}`,
     why: (reasons) => sentence(reasons.map((reason) => ({
       marginUp: 'הרווחיות משתפרת',

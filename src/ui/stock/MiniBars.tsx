@@ -11,7 +11,7 @@ export function MiniBars({ values, label }: { values: (number | null)[]; label: 
   if (max <= 0) return null;
   const room = WIDTH / values.length;
   return (
-    <svg role="img" aria-label={label} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className="block h-20 w-full sm:h-28">
+    <svg role="img" aria-label={label} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className="block size-full">
       {values.map((value, i) => {
         const height = (Math.max(value ?? 0, 0) / max) * HEIGHT;
         return <rect key={i} x={(i + GAP / 2) * room} y={HEIGHT - height} width={room * (1 - GAP)} height={height} fill={seriesColor(0)} />;

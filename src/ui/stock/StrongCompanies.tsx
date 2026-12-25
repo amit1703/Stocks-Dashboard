@@ -2,45 +2,38 @@
 
 import Link from 'next/link';
 import { useEffect, useState, type JSX, type ReactNode } from 'react';
-import { formatChange, formatValue } from '@/src/contract/format';
+import { formatChange } from '@/src/contract/format';
 import { useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import type { CheckedCompany, StrongCompanies as Checked } from '@/src/strength/types';
 import { stockPath } from '@/src/ui/shell/paths';
 import { SetupNeeded } from '@/src/ui/shell/SetupNeeded';
-import { StockTile } from '@/src/ui/shell/StockTile';
+import { StockRow } from '@/src/ui/shell/StockRow';
 import { MiniBars } from './MiniBars';
-
-const Figure = ({ label, children }: { label: string; children: ReactNode }) => (
-  <span className="min-w-0">
-    <span className="block text-xs text-muted">{label}</span>
-    <span className="mt-0.5 block font-medium">{children}</span>
-  </span>
-);
 
 function CompanyItem({ company }: { company: CheckedCompany }): JSX.Element {
   const t = useMessages().strong;
-  const { ticker, name, period, currency, growth, margin, freeCashFlow, netCash, revenueTrend, reasons, concerns } = company;
+  const { ticker, name, period, growth, revenueTrend, reasons, concerns } = company;
   return (
-    <StockTile
+    <StockRow
       href={stockPath(ticker)} ticker={ticker} name={name}
+      chart={<MiniBars values={revenueTrend} label={t.revenueTrend(period)} />}
       figure={<Ltr className="text-pos">{formatChange(growth, 'pct')}</Ltr>}
-      note={<span className="text-muted">{t.growth}</span>}
+      figureNote={<span className="text-muted">{t.growth}</span>}
     >
-      <span className="my-4 block"><MiniBars values={revenueTrend} label={t.revenueTrend(period)} /></span>
       <span className="block">{t.why(reasons)}</span>
       {concerns.length > 0 && <span className="mt-1 block text-sm text-warn">{t.watch(concerns)}</span>}
-      <span className="mt-4 grid grid-cols-3 gap-4">
-        <Figure label={t.margins[margin.metric]}><Ltr>{formatValue(margin.value, 'percent')}</Ltr></Figure>
-        <Figure label={t.freeCashFlow}><Ltr>{formatValue(freeCashFlow, 'currency', currency)}</Ltr></Figure>
-        <Figure label={netCash !== null && netCash < 0 ? t.netDebt : t.netCash}>
-          {netCash === null ? <span className="font-normal text-muted">{t.noDebtFigure}</span>
-            : <Ltr>{formatValue(Math.abs(netCash), 'currency', currency)}</Ltr>}
-        </Figure>
-      </span>
-    </StockTile>
+    </StockRow>
   );
 }
+
+/** Text that is there for whoever asks, and stays out of the way of the list. */
+const Details = ({ title, children }: { title: string; children: ReactNode }) => (
+  <details>
+    <summary className="w-fit cursor-pointer py-2 text-muted hover:text-text">{title}</summary>
+    {children}
+  </details>
+);
 
 const frame = 'mx-auto max-w-[1760px] px-5 py-8 pb-24 sm:px-8 sm:py-12 xl:px-12';
 
@@ -78,27 +71,29 @@ export function StrongCompanies(): JSX.Element {
         <>
           {checked.strong.length === 0 && <p className="mt-10 text-lg">{t.none}</p>}
           {checked.strong.length > 0 && (
-            <ul className="mt-14 grid gap-x-16 gap-y-10 md:grid-cols-2 xl:grid-cols-3">
-              {checked.strong.map((company) => <li key={company.ticker} className="min-w-0"><CompanyItem company={company} /></li>)}
+            <ul className="-mx-4 mt-10">
+              {checked.strong.map((company) => <CompanyItem key={company.ticker} company={company} />)}
             </ul>
           )}
-          {checked.others.length > 0 && (
-            <section aria-labelledby="not-listed" className="mt-16">
-              <h2 id="not-listed" className="text-3xl font-semibold tracking-tight">{t.others}</h2>
-              <ul className="mt-6 grid gap-x-16 gap-y-2 md:grid-cols-2 xl:grid-cols-3">
-                {checked.others.map(({ ticker, name, obstacles }) => (
-                  <li key={ticker}>
-                    <Link href={stockPath(ticker)} className="-mx-4 block rounded-2xl px-4 py-2 hover:bg-panel">
-                      <Ltr className="block font-medium rtl:text-right">{name}</Ltr>
-                      <span className="block text-sm text-muted">{t.whyNot(obstacles)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          <p className="mt-14 max-w-[80ch] text-sm text-muted">
-            {t.rules} {t.checked(checked.strong.length + checked.others.length)}
+          <div className="mt-12 space-y-2">
+            {checked.others.length > 0 && (
+              <Details title={t.others(checked.others.length)}>
+                <ul className="-mx-4 mt-2 mb-6">
+                  {checked.others.map(({ ticker, name, obstacles }) => (
+                    <li key={ticker}>
+                      <Link href={stockPath(ticker)} className="flex flex-wrap gap-x-6 rounded-2xl px-4 py-2 hover:bg-panel">
+                        <Ltr className="w-44 font-medium rtl:text-right">{name}</Ltr>
+                        <span className="text-muted">{t.whyNot(obstacles)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </Details>
+            )}
+            <Details title={t.rulesTitle}><p className="mt-2 max-w-[80ch] text-muted">{t.rules}</p></Details>
+          </div>
+          <p className="mt-8 text-sm text-muted">
+            {t.checked(checked.strong.length + checked.others.length)}
             {checked.failed.length > 0 && <> {t.missing(checked.failed.join(', '))}</>}
           </p>
         </>

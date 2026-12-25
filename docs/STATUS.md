@@ -49,7 +49,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - **Quarters from Alpha Vantage have no EPS**, so P/E is empty for these companies. Its statements do not include EPS, and its separate earnings report gives adjusted EPS without a currency, which cannot stand next to the SEC's figures. Its share counts are shares outstanding, not diluted. The page says so.
 - **The watchlist** shows the price and growth from your last visit to each company, with the date of the price.
 - **The stock split warning** also appears where a company listed on the stock market and its share count jumped (SNOW, PLTR, CRWV). Nothing is wrong with the figures there.
-- **The strong companies** are found by fixed limits, so a company just under one is left out. Debt is taken as the reports name it: a company without a debt figure (PLTR, ANET) passes that check, and the page says that there is no figure. AppLovin is left out because it no longer reports capex, so it has no free cash flow figure.
+- **The strong companies** are found by fixed limits, so a company just under one is left out. Debt is taken as the reports name it: a company without a debt figure (PLTR, ANET) passes that check, and nothing is said about its debt. AppLovin is left out because it no longer reports capex, so it has no free cash flow figure.
 - **NVDA** did not report capex separately for the first three quarters of fiscal 2023, and **SNOW** its share count for Q1 of fiscal 2025. They show as missing.
 - **AMZN** has no R&D figure, because it reports "technology and infrastructure" instead.
 - **Banks and insurers** show only what fits: JPM has no revenue, margins or cash flow cards.
