@@ -12,6 +12,7 @@ import type { CandleSourceId, TechSettings } from '@/src/technical/types';
 import { forEachLimited, HOUR, MINUTE, withPatience } from './cached';
 import { isFixtureMode, liveDeps, type LiveDeps } from './live';
 import { candlesOf } from './prices';
+import { refreshStrongCompanies, storedStrength } from './strongCompanies';
 import { isDone } from './technical';
 
 const AT_ONCE = 4;                  // requests to the price source at the same time
@@ -97,7 +98,8 @@ function check({ db }: LiveDeps, { checked }: Scan, ticker: string, settings: Te
 /**
  * The stocks of the watchlist and the big stocks whose daily chart shows something now, by the lines that their own chart page draws. It answers with
  * the prices there are, and fetches the missing ones in the background: `waiting` says how many are still on their way. With storedOnly it fetches
- * nothing and answers at once; `waiting` then counts the stocks whose prices are missing or too old.
+ * nothing and answers at once; `waiting` then counts the stocks whose prices are missing or too old. The reports that say which companies are strong
+ * are never waited for.
  */
 export async function listInterestingCharts(settings: TechSettings, given?: LiveDeps, { storedOnly = false } = {}): Promise<InterestingCharts> {
   if (!given && isFixtureMode()) return sampleInteresting();
@@ -110,6 +112,9 @@ export async function listInterestingCharts(settings: TechSettings, given?: Live
     await withPatience(scan.running, PATIENCE);
   }
 
+  const isLoadingReports = storedOnly || refreshStrongCompanies(deps);
+  const { strong, unread } = storedStrength(deps);
+
   const known = stocks.flatMap((stock) => {
     const found = check(deps, scan, stock.ticker, settings);
     return found ? [{ ...stock, ...found }] : [];
@@ -119,12 +124,13 @@ export async function listInterestingCharts(settings: TechSettings, given?: Live
   return {
     stocks: known.flatMap(({ ticker, name, own, setup, lastT }): InterestingStock[] => {
       const isOld = scan.failedAt.has(ticker) || lastT < newest!.lastT;
-      return setup ? [{ ticker, name, ...setup, oldPricesT: isOld ? lastT : null, own }] : [];
+      return setup ? [{ ticker, name, ...setup, oldPricesT: isOld ? lastT : null, own, strong: strong.has(ticker) }] : [];
     }),
     ownScanned: known.filter(({ own }) => own).length,
     scanned: known.length,
     failed: stocks.map(({ ticker }) => ticker).filter((ticker) => scan.failedAt.has(ticker) && !withPrices.has(ticker)),
     waiting: scan.running || storedOnly ? dueStocks(stocks, deps, scan).length : 0,
+    strongWaiting: isLoadingReports && unread.length > 0,
     sources: [...new Set(known.map(({ source }) => source))],
     asOf: newest && { t: newest.lastT, complete: newest.complete },
   };
