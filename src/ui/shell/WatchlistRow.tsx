@@ -14,8 +14,14 @@ const ICON = 'flex size-10 shrink-0 cursor-pointer items-center justify-center r
 const changeColour = (change: number | null) => (!change ? 'text-muted' : change > 0 ? 'text-pos' : 'text-neg');
 
 /**
+ * The columns of a wide list: name, price line, price, change, next report, the two screens. None of them may depend on
+ * what one row holds, or the rows lose their common columns: the last is as wide as its two links, the same in every row.
+ */
+const COLUMNS = '@[68rem]:grid @[68rem]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_5.5rem_4rem_11.5rem_auto] @[68rem]:gap-x-10';
+
+/**
  * One company of the watchlist, between two thin lines. In a wide list it is one line, whose parts stand under those of
- * the row above: the name, the price line, the price and its change, the next report and the two screens. What stands
+ * the row above. What stands
  * out in the chart is under the name, because most stocks have nothing there and a column of its own would be empty.
  * In a narrow list, which depends on the list and not on the screen, the row is two lines.
  * pricesDay: the day of the newest price in the list, which the list shows once. setup: what stands out in its chart now.
@@ -30,8 +36,8 @@ export function WatchlistRow({ item, setup, pricesDay, onRemove, move }: {
   const { ticker, name, price, priceTrend, nextReport } = item;
   return (
     <li className="@container flex items-center gap-x-1 border-t border-line">
-      <div className="min-w-0 flex-1 py-4 @[68rem]:flex @[68rem]:items-center @[68rem]:gap-x-8 @[68rem]:py-5">
-        <div className="flex min-w-0 items-center gap-x-4 @[68rem]:flex-1 @[68rem]:gap-x-8">
+      <div className={`min-w-0 flex-1 py-4 @[68rem]:items-center @[68rem]:py-5 ${COLUMNS}`}>
+        <div className="flex min-w-0 items-center gap-x-4 @[68rem]:contents">
           <span className="min-w-0 flex-1">
             <span dir="ltr" className="block text-[19px] leading-tight font-medium @lg:text-[21px] rtl:text-right">{name}</span>
             <span className="mt-1 flex flex-wrap gap-x-3 text-[13px]">
@@ -39,14 +45,15 @@ export function WatchlistRow({ item, setup, pricesDay, onRemove, move }: {
               {setup && <Link href={setupPath(ticker)} className="font-medium text-setup hover:underline">{setupNames[setup]}</Link>}
             </span>
           </span>
-          <Sparkline values={priceTrend} label={t.priceTrend} tone={toneOf(price?.change)} className="h-9 w-20 @max-xs:hidden @lg:w-28 @[68rem]:w-36" />
-          <span className="shrink-0 text-end @[68rem]:flex @[68rem]:w-40 @[68rem]:items-baseline @[68rem]:justify-between">
+          {/* The place is kept for a stock without a price line too. */}
+          <span className="shrink-0 @max-xs:hidden"><Sparkline values={priceTrend} label={t.priceTrend} tone={toneOf(price?.change)} className="h-9 w-20 @lg:w-28 @[68rem]:w-full" /></span>
+          <span className="min-w-[4.75rem] shrink-0 text-end @[68rem]:contents">
             <span className="block text-[17px] leading-tight font-medium"><Ltr>{formatValue(price?.value ?? null, 'perShare', price?.currency)}</Ltr></span>
-            {price && <span className="block text-[15px] font-semibold @[68rem]:text-[17px]"><Ltr className={changeColour(price.change)}>{formatChange(price.change, 'pct')}</Ltr></span>}
+            <span className="block text-[15px] font-semibold @[68rem]:text-[17px]">{price && <Ltr className={changeColour(price.change)}>{formatChange(price.change, 'pct')}</Ltr>}</span>
             {price && price.asOf !== pricesDay && <span className="block text-xs text-muted @[68rem]:hidden">{t.priceFrom(formatDay(price.asOf, lang))}</span>}
           </span>
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 @[68rem]:mt-0 @[68rem]:w-[25rem] @[68rem]:flex-nowrap">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 @[68rem]:contents">
           <p className="min-w-0 text-sm text-muted">{nextReport && t.nextReport(formatDay(nextReport.date, lang), nextReport.estimated)}</p>
           <div className="ms-auto flex shrink-0 gap-x-5">
             {[{ screen: nav.fundamentals, href: stockPath(ticker) }, { screen: nav.technical, href: technicalPath(ticker) }].map(({ screen, href }) => (
