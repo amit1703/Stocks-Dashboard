@@ -180,18 +180,18 @@ test('without a key the videos are listed, and a note says what to add', async (
   expect(page.people[0].videos).toHaveLength(1);
 });
 
-test('the page of a stock shows up to three opinions of each person, also older ones, without asking Gemini', async () => {
+test('the page of a stock shows up to six opinions of each person, also older ones, without asking Gemini', async () => {
   const { deps, upload, run, generate, wait } = setup();
-  for (const n of [11, 12, 13, 14]) upload(NEIL, n, `2026-12-${n + 9}T00:00:00Z`);
-  upload(AMIT, 15, '2026-12-19T00:00:00Z');
+  for (const n of [11, 12, 13, 14, 15, 16, 17]) upload(NEIL, n, `2026-12-${n + 7}T00:00:00Z`);
+  upload(AMIT, 18, '2026-12-19T00:00:00Z');
   await run();
   const calls = generate.mock.calls.length;
   wait(20 * 24 * HOUR);
   const people = voicesOnStock('NVDA', deps);
-  expect(people.map(({ person, opinions }) => [person, opinions.map((o) => o.text.en)])).toEqual([[NEIL.id, ['14', '13', '12']], [AMIT.id, ['15']]]);
+  expect(people.map(({ person, latest, earlier }) => [person, latest?.text.en, earlier.map(({ text: { en } }) => en)])).toEqual([[NEIL.id, '17', ['16', '15', '14', '13', '12']], [AMIT.id, '18', []]]);
   expect(voicesOnStock('AMD', deps)).toEqual([]);
   expect(generate).toHaveBeenCalledTimes(calls);
-  wait(60 * 24 * HOUR);
+  wait(75 * 24 * HOUR);
   expect(voicesOnStock('NVDA', deps)).toEqual([]);
 });
 

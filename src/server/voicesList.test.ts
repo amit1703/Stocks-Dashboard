@@ -3,6 +3,7 @@ import type { Prompt } from '@/src/news/gemini';
 import { putCached } from '@/src/store/cache';
 import { openDb } from '@/src/store/db';
 import { replaceTickers } from '@/src/store/tickers';
+import { listVideos } from '@/src/store/voices';
 import { PEOPLE } from '@/src/voices/people';
 import type { Added } from '@/src/voices/types';
 import type { LiveDeps } from './live';
@@ -138,7 +139,7 @@ test('an old video is added under its investor, stays with time, and can be remo
   const later = await settle();
   expect(later.people[0].videos.map(({ id }) => id)).toEqual(['neil_oldest']);
   expect(later.stocks[0].opinions[0].text.en).toBe('neil_oldest');
-  expect(voicesOnStock('NVDA', deps)[0].opinions).toHaveLength(1);
+  expect(voicesOnStock('NVDA', deps)[0]).toMatchObject({ latest: { text: { en: 'neil_oldest' } }, earlier: [] });
 
   setVideoRemoved('neil_oldest', true, deps);
   expect((await settle()).people[0].videos).toEqual([]);
@@ -158,7 +159,7 @@ test('a removed video counts nowhere and is not found again, and its link has it
   const page = await settle();
   expect(page.stocks[0].opinions[0].text.en).toBe('neil_second');
   expect(page.picture!.people[NEIL.id].macro[0].links.map(({ title }) => title)).toEqual(['neil_second']);
-  expect(voicesOnStock('NVDA', deps)[0].opinions.map(({ text }) => text.en)).toEqual(['neil_second']);
+  expect(voicesOnStock('NVDA', deps)[0]).toMatchObject({ latest: { text: { en: 'neil_second' } }, earlier: [] });
 
   // Not by the check of the channel, and not by following them again.
   wait(1);
@@ -182,14 +183,39 @@ test('without the only video of someone nothing of them stays in the picture', a
   expect(Object.keys((await settle()).picture!.people)).toEqual([NEW]);
 });
 
-test('a video that counts only on the page of a stock is listed too, so it can be removed', async () => {
-  const { deps, settle, wait } = setup();
+test('a video counts for 30 days, is what was said earlier until 90, and is then deleted and never paid for again', async () => {
+  const { deps, db, settle, watched, wait } = setup();
+  await addVideo(link('neil_oldest'), deps);
   await settle();
-  wait(20);
-  expect((await settle()).people[0].videos.map(({ id }) => id)).toEqual(['neil_newest']);
-  expect(voicesOnStock('NVDA', deps)).toHaveLength(1);
-  setVideoRemoved('neil_newest', true, deps);
-  expect(voicesOnStock('NVDA', deps)).toEqual([]);
+  wait(27); // 29 days old
+  const page = await settle();
+  expect(page.people[0].videos.map(({ id }) => id)).toEqual(['neil_newest', 'neil_oldest']);
+  expect(page.stocks[0].opinions[0].text.en).toBe('neil_newest');
+  const onStock = () => voicesOnStock('NVDA', deps).map(({ latest, earlier }) => [latest?.text.en, earlier.map(({ text }) => text.en)]);
+  expect(onStock()).toEqual([['neil_newest', ['neil_oldest']]]);
+
+  wait(2);
+  await settle(); // YouTube still lists it
+  expect(readVoices(deps).people[0].videos.map(({ id }) => id)).toEqual(['neil_oldest']); // added by hand, so it stays
+  expect(onStock()).toEqual([['neil_oldest', ['neil_newest']]]); // what was added by hand still counts
+  setVideoRemoved('neil_oldest', true, deps);
+  expect(onStock()).toEqual([[undefined, ['neil_newest']]]);
+  setVideoRemoved('neil_oldest', false, deps);
+
+  const summaries = () => listVideos(db, new Date(0)).filter(({ notes }) => notes).map(({ id }) => id);
+  wait(58); // 89 days old
+  await settle();
+  expect(summaries()).toEqual(['neil_newest', 'neil_oldest']);
+  wait(2);
+  await settle();
+  await settle();
+  expect(summaries()).toEqual(['neil_oldest']);
+  expect(onStock()).toEqual([['neil_oldest', []]]);
+  expect(readVoices(deps).waiting).toBe(0);
+  await setFollowing(NEIL.id, false, {}, deps);
+  await setFollowing(NEIL.id, true, {}, deps);
+  await settle();
+  expect(watched().sort()).toEqual(['neil_newest', 'neil_oldest']);
 });
 
 test('the model is told that a video is older', async () => {
@@ -238,8 +264,9 @@ test('with the switch off nothing new is summarized, and what was said stays', a
   expect(off.people[0]).toMatchObject({ following: false, videos: [{ id: 'neil_newest' }] });
   expect(off.stocks[0].opinions).toHaveLength(1);
   wait(20);
-  expect((await settle()).people[0].videos.map(({ id }) => id)).toEqual(['neil_newest']); // still within reach
-  expect(readVoices(deps).stocks).toEqual([]);                                             // but no longer a view of these days
+  expect((await settle()).people[0].videos.map(({ id }) => id)).toEqual(['neil_newest']); // until its 30 days are over
+  wait(10);
+  expect(await settle()).toMatchObject({ stocks: [], waiting: 0 });
   expect(watched()).toEqual(['neil_newest']);
 });
 
@@ -260,5 +287,5 @@ test('an old video of someone new counts on the page of a stock too, with its ow
   await addVideo(link('new_0000000'), deps);
   const page = await settle();
   expect(page.stocks[0].opinions.map(({ personId }) => personId)).toContain(NEW);
-  expect(voicesOnStock('NVDA', deps).find(({ person }) => person === NEW)?.opinions[0]).toMatchObject({ mood: 'bullish', link: { publishedAt: '2026-07-28T10:00:00.000Z', kept: true } });
+  expect(voicesOnStock('NVDA', deps).find(({ person }) => person === NEW)?.latest).toMatchObject({ mood: 'bullish', link: { publishedAt: '2026-07-28T10:00:00.000Z', kept: true } });
 });
