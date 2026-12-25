@@ -213,7 +213,10 @@ const en = {
   marketTitle: 'The US market',
   marketIndexes: { sp500: 'S&P 500', nasdaq: 'Nasdaq' },
   marketFailed: 'The state of the market is not available right now.',
-  newsIntro: 'Your companies, the economy, politics and AI. Every line links to its source.',
+  /** The largest words of the news screen when there is no summary. isNew: counted since the last visit, and otherwise all that is shown. */
+  newsCount: (count: number, isNew: boolean): string => (isNew
+    ? count === 0 ? 'Nothing new since your last visit.' : count === 1 ? '1 new headline since your last visit.' : `${count} new headlines since your last visit.`
+    : count === 1 ? '1 headline from the last 7 days.' : `${count} headlines from the last 7 days.`),
   newsUpdated: (time: string) => `Updated ${time}`,
   updating: 'Updating…',
   refresh: 'Refresh',
@@ -746,7 +749,9 @@ const he: Messages = {
   marketTitle: 'השוק בארה״ב',
   marketIndexes: { sp500: 'S&P 500', nasdaq: 'נאסד״ק' },
   marketFailed: 'מצב השוק לא זמין כרגע.',
-  newsIntro: isolateLatin('החברות שבמעקב, הכלכלה, הפוליטיקה ו-AI. כל שורה מקשרת למקור שלה.'),
+  newsCount: (count, isNew) => (isNew
+    ? count === 0 ? 'אין כותרות חדשות מאז הביקור האחרון.' : count === 1 ? 'כותרת חדשה אחת מאז הביקור האחרון.' : `${count} כותרות חדשות מאז הביקור האחרון.`
+    : count === 1 ? 'כותרת אחת מ-7 הימים האחרונים.' : `${count} כותרות מ-7 הימים האחרונים.`),
   newsUpdated: (time) => `עודכן: ${time}`,
   updating: 'מעדכן…',
   refresh: 'רענון',

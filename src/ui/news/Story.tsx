@@ -35,15 +35,15 @@ export function Story({ story, translation, brief = false }: { story: NewsStory;
   const dir = translated ? 'rtl' : 'ltr';
   return (
     // A headline without a translation stays in English as published. The whole story then reads from the left on a Hebrew page.
-    <li dir={dir} className="py-4">
+    <li dir={dir} className="py-4.5">
       <a
         href={story.url} {...external} dir={dir} title={translation && story.title}
-        className="line-clamp-3 text-lg leading-snug font-medium hover:underline"
+        className="line-clamp-3 text-[19px] leading-snug font-medium hover:underline"
       >
         {translation ? isolateLatin(translation.title) : isFiling(story) ? translateFiling(story.title, lang) : story.title}
       </a>
-      {!brief && summary && <p dir={dir} className="mt-1 line-clamp-2 text-sm text-muted">{summary}</p>}
-      <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+      {!brief && summary && <p dir={dir} className="mt-1.5 line-clamp-2 text-[15px] text-muted">{summary}</p>}
+      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
         {story.tickers.map((ticker) => (
           <Link key={ticker} href={stockPath(ticker)} className="font-medium text-text hover:underline">{ticker}</Link>
         ))}
@@ -51,7 +51,7 @@ export function Story({ story, translation, brief = false }: { story: NewsStory;
         <time dateTime={story.publishedAt} dir={dirOf(lang)}>{when(story.publishedAt, lang)}</time>
       </p>
       {!brief && story.others.length > 0 && (
-        <details className="mt-1 text-sm text-muted">
+        <details className="mt-1.5 text-[13px] text-muted">
           <summary className="cursor-pointer hover:text-text"><bdi dir={dirOf(lang)}>{t.newsAlsoIn(story.others.length)}</bdi></summary>
           <ul className="mt-1 space-y-1 ps-4">
             {story.others.map((other) => (
