@@ -1,0 +1,168 @@
+// @vitest-environment node
+import { GeminiError, type Prompt } from '@/src/news/gemini';
+import { putCached } from '@/src/store/cache';
+import { openDb } from '@/src/store/db';
+import { replaceTickers } from '@/src/store/tickers';
+import { PEOPLE } from '@/src/voices/people';
+import type { LiveDeps } from './live';
+import { readVoices, startVoices, type VoicesDeps } from './voices';
+
+beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
+
+const HOUR = 60;
+const [NEIL, AMIT] = PEOPLE;
+const text = (en: string) => ({ en, he: `עברית ${en}` });
+const idOf = (n: number) => `video${String(n).padStart(6, '0')}`;
+
+function setup() {
+  let time = Date.parse('2026-12-25T10:00:00Z');
+  const db = openDb(':memory:');
+  const now = () => new Date(time);
+  replaceTickers(db, [{ ticker: 'NVDA', cik: '1', name: 'NVIDIA' }]);
+  putCached(db, 'sec-tickers', 'all', 1, now());
+  const uploads = new Map<string, { id: string; at: string }[]>();
+  const upload = (person: typeof NEIL, n: number, at = now().toISOString()) => {
+    uploads.set(person.channelId.slice(2), [{ id: idOf(n), at }, ...(uploads.get(person.channelId.slice(2)) ?? [])]);
+  };
+  const fetchText = vi.fn(async (url: string) => `<feed>${(uploads.get(url.split('UULF')[1]) ?? [])
+    .map(({ id, at }) => `<entry><yt:videoId>${id}</yt:videoId><title>Title ${id}</title><published>${at}</published></entry>`).join('')}</feed>`);
+  // Answers like the model: the same opinion for every video, and one point of agreement.
+  const generate = vi.fn(async ({ video, input }: Prompt): Promise<unknown> => (video ? {
+    mood: 'bullish', macro: [], companies: [],
+    stocks: [{ ticker: 'NVDA', name: 'NVIDIA', mood: 'bullish', text: text(video.slice(-2)), at: '1:00' }, { ticker: 'ZZZZ', name: 'None', mood: 'bullish', text: text('Not real'), at: '' }],
+  } : { agree: [{ text: text('Together'), videos: (input as { videos: { number: number }[] }).videos.map(({ number }) => number) }], disagree: [], people: [] }));
+  const deps = { live: { db, now, hasSecContact: true } as unknown as LiveDeps, fetchText, generate, people: [NEIL, AMIT], rest: async () => {} } satisfies VoicesDeps;
+  const run = async (force = false, over: Partial<VoicesDeps> = {}) => {
+    await startVoices({ force }, { ...deps, ...over }).done;
+    return readVoices({ ...deps, ...over });
+  };
+  const watched = () => generate.mock.calls.flatMap(([{ video }]) => (video ? [video.slice(-11)] : []));
+  return { deps, upload, run, generate, fetchText, watched, wait: (minutes: number) => { time += minutes * 60_000; } };
+}
+
+test('a new video is found by itself, and is watched only once', async () => {
+  const { upload, run, watched, wait, generate } = setup();
+  upload(NEIL, 1);
+  upload(AMIT, 2);
+  const first = await run();
+  expect(first).toMatchObject({ enabled: true, working: false, waiting: 0, picture: { agree: [{ text: { en: 'Together' } }] } });
+  expect(watched().sort()).toEqual([idOf(1), idOf(2)]);
+  wait(30);
+  await run();
+  expect(generate).toHaveBeenCalledTimes(3); // two videos and one picture
+  upload(NEIL, 3);
+  wait(30);
+  await run();
+  expect(watched().at(-1)).toBe(idOf(3));
+  expect(generate).toHaveBeenCalledTimes(5);
+});
+
+test('the channels are not asked again before half an hour, except by the button', async () => {
+  const { run, fetchText, wait } = setup();
+  await run();
+  wait(10);
+  await run();
+  expect(fetchText).toHaveBeenCalledTimes(2);
+  await run(true);
+  expect(fetchText).toHaveBeenCalledTimes(4);
+});
+
+test('two callers share one round', async () => {
+  const { deps, upload, watched } = setup();
+  upload(NEIL, 1);
+  await Promise.all([startVoices({}, deps).done, startVoices({}, deps).done]);
+  expect(watched()).toHaveLength(1);
+});
+
+test('a stock shows the newest opinion of each person, and only when the ticker exists', async () => {
+  const { upload, run } = setup();
+  upload(NEIL, 11, '2026-12-23T00:00:00Z');
+  upload(NEIL, 12, '2026-12-24T00:00:00Z');
+  upload(AMIT, 13, '2026-12-22T00:00:00Z');
+  const { stocks } = await run();
+  expect(stocks.map(({ ticker, opinions }) => [ticker, opinions.map((o) => [o.personId, o.text.en, o.link.url.endsWith('&t=60s')])]))
+    .toEqual([['NVDA', [[NEIL.id, '12', true], [AMIT.id, '13', true]]]]);
+});
+
+test('videos of a break are caught up, up to ten days back', async () => {
+  const { upload, run, watched } = setup();
+  upload(NEIL, 1, '2026-12-14T00:00:00Z');
+  upload(NEIL, 2, '2026-12-16T00:00:00Z');
+  expect((await run()).people[0].videos).toHaveLength(1);
+  expect(watched()).toEqual([idOf(2)]);
+});
+
+test('many videos are spread over days, the newest first', async () => {
+  const { upload, run, watched, wait } = setup();
+  for (let n = 1; n <= 14; n++) upload(NEIL, n, `2026-12-24T${String(n).padStart(2, '0')}:00:00Z`);
+  const first = await run();
+  expect(first).toMatchObject({ waiting: 2, note: expect.stringContaining('tomorrow') });
+  expect(first.picture).not.toBeNull();
+  expect(watched()[0]).toBe(idOf(14));
+  wait(12 * HOUR);
+  expect(await run()).toMatchObject({ waiting: 2 });
+  wait(13 * HOUR);
+  const last = await run();
+  expect(last.waiting).toBe(0);
+  expect(last.note).toBeUndefined();
+});
+
+test('when the limit of Gemini is used up it says so, waits, and goes on by itself', async () => {
+  const { upload, run, generate, wait } = setup();
+  upload(NEIL, 1);
+  generate.mockRejectedValueOnce(new GeminiError('The Gemini limit is used up for now. Try again later.'));
+  expect(await run()).toMatchObject({ waiting: 1, note: expect.stringContaining('limit') });
+  wait(10);
+  await run();
+  expect(generate).toHaveBeenCalledTimes(1);
+  wait(25);
+  const later = await run();
+  expect(later.waiting).toBe(0);
+  expect(later.note).toBeUndefined();
+});
+
+test('a video that fails does not hold up the others, and is tried again later and less often', async () => {
+  const { upload, run, generate, watched, wait } = setup();
+  upload(NEIL, 1, '2026-12-24T00:00:00Z');
+  upload(NEIL, 2, '2026-12-25T00:00:00Z');
+  const answer = generate.getMockImplementation()!;
+  generate.mockImplementation(async (prompt) => {
+    if (prompt.video?.endsWith(idOf(2))) throw new GeminiError('Gemini gave no usable answer.');
+    return answer(prompt);
+  });
+  expect(await run()).toMatchObject({ waiting: 1 });
+  const tries = () => watched().filter((id) => id === idOf(2)).length;
+  wait(31);
+  await run();
+  expect(tries()).toBe(2);
+  wait(31);
+  await run();
+  expect(tries()).toBe(2);
+  await run(true);
+  expect(tries()).toBe(3);
+});
+
+test('a refused key stops the round', async () => {
+  const { upload, run, generate } = setup();
+  upload(NEIL, 1);
+  upload(NEIL, 2);
+  generate.mockRejectedValue(new GeminiError('Gemini did not accept the key. Check GEMINI_API_KEY in .env.local.'));
+  expect(await run()).toMatchObject({ waiting: 2, note: expect.stringContaining('GEMINI_API_KEY') });
+  expect(generate).toHaveBeenCalledTimes(1);
+});
+
+test('a channel that does not answer is named as a problem, and the others go on', async () => {
+  const { upload, run, fetchText } = setup();
+  upload(AMIT, 2);
+  const answer = fetchText.getMockImplementation()!;
+  fetchText.mockImplementation(async (url) => { if (url === fetchText.mock.calls[0][0]) throw new Error('offline'); return answer(url); });
+  expect(await run()).toMatchObject({ waiting: 0, note: 'Some channels could not be checked.' });
+});
+
+test('without a key the videos are listed, and a note says what to add', async () => {
+  const { upload, run } = setup();
+  upload(NEIL, 1);
+  const page = await run(false, { generate: null });
+  expect(page).toMatchObject({ enabled: false, waiting: 1, note: expect.stringContaining('GEMINI_API_KEY') });
+  expect(page.people[0].videos).toHaveLength(1);
+});

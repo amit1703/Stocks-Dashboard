@@ -23,7 +23,7 @@ test('sends the key in a header, never in the address, and returns the JSON answ
 // The first body is what Google answered to a wrong key on December 24, 2026, shortened.
 test.each([
   [400, '{"error":{"code":400,"status":"INVALID_ARGUMENT","details":[{"reason":"API_KEY_INVALID"}]}}', /GEMINI_API_KEY/],
-  [403, '{}', /GEMINI_API_KEY/], [404, '{}', /GEMINI_MODEL/], [429, '{}', /limit/], [503, '', /reached/], [400, '{}', /usable/],
+  [403, '{}', /GEMINI_API_KEY/], [404, '{}', /GEMINI_MODEL/], [402, '{}', /credit/], [429, 'Your prepayment credits are depleted.', /credit/], [429, '{}', /limit/], [503, '', /reached/], [400, '{}', /usable/],
 ])('explains status %i', async (status, body, message) => {
   await expect(client(async () => new Response(body, { status })).generate(prompt)).rejects.toThrow(message);
 });
@@ -36,4 +36,12 @@ test('an answer that was cut off, blocked or is not JSON is not used', async () 
 
 test('without a network it says so', async () => {
   await expect(client(async () => { throw new TypeError('fetch failed'); }).generate(prompt)).rejects.toThrow('could not be reached');
+});
+
+test('a video is sent by its address, before the text, at a low resolution', async () => {
+  const { mock, generate } = client(async () => answer('{}'));
+  await generate({ ...prompt, video: 'https://www.youtube.com/watch?v=abc' });
+  const { contents, generationConfig } = JSON.parse(mock.mock.calls[0][1]!.body as string);
+  expect(contents[0].parts).toEqual([{ fileData: { fileUri: 'https://www.youtube.com/watch?v=abc' }, videoMetadata: { fps: 0.2 } }, { text: '{"stories":[]}' }]);
+  expect(generationConfig.mediaResolution).toBe('MEDIA_RESOLUTION_LOW');
 });

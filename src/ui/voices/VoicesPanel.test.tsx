@@ -1,0 +1,71 @@
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import sample from '@/fixtures/voices.json';
+import { LanguageProvider } from '@/src/i18n/LanguageProvider';
+import type { VoicesPage } from '@/src/voices/types';
+import { VoicesPanel } from './VoicesPanel';
+
+const page = sample as VoicesPage;
+const empty: VoicesPage = { ...page, picture: null, stocks: [], people: [], waiting: 0 };
+const answers = (...pages: VoicesPage[]) => {
+  const mock = vi.fn(async (...args: [string, RequestInit?]) => { void args; return Response.json(pages.length > 1 ? pages.shift() : pages[0]); });
+  vi.stubGlobal('fetch', mock);
+  return mock;
+};
+afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+
+test('shows the picture, and every opinion leads to its video and its stock', async () => {
+  answers(page);
+  render(<VoicesPanel />);
+  const together = await screen.findByRole('region', { name: 'The general picture' });
+  expect(within(together).getByText(/Spending on data centers/)).toBeInTheDocument();
+  const stocks = screen.getByRole('region', { name: 'Stocks they talk about' });
+  expect(within(stocks).getByRole('link', { name: /NVDA/ })).toHaveAttribute('href', '/stock/NVDA');
+  const credit = within(stocks).getAllByRole('link', { name: 'Watch Sample investor A: Sample video: chip stocks' })[0];
+  expect(credit).toHaveAttribute('href', expect.stringContaining('&t=312s'));
+  expect(credit).toHaveTextContent('Sample investor A, Dec 21');
+  expect(screen.getByText(/Written by AI/)).toBeInTheDocument();
+});
+
+test('is in Hebrew', async () => {
+  answers(page);
+  render(<LanguageProvider lang="he"><VoicesPanel /></LanguageProvider>);
+  expect(await screen.findByRole('heading', { name: 'התמונה הכללית' })).toBeInTheDocument();
+  expect(screen.getAllByText('שורי').length).toBeGreaterThan(0);
+  expect(screen.queryByText(/Spending on data centers/)).not.toBeInTheDocument();
+});
+
+test('follows the work until it is done', async () => {
+  vi.useFakeTimers();
+  const mock = answers(empty, { ...empty, working: true, waiting: 3 }, page);
+  render(<VoicesPanel />);
+  await act(() => vi.advanceTimersByTimeAsync(10));
+  expect(screen.getByText('Summarizing. 3 videos are waiting.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Checking…' })).toBeDisabled();
+  await act(() => vi.advanceTimersByTimeAsync(5100));
+  expect(screen.getByRole('region', { name: 'The general picture' })).toBeInTheDocument();
+  const calls = mock.mock.calls.length;
+  await act(() => vi.advanceTimersByTimeAsync(20_000));
+  expect(mock).toHaveBeenCalledTimes(calls);
+});
+
+test('the button does not wait for the next check', async () => {
+  const mock = answers(page);
+  render(<VoicesPanel />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Check now' }));
+  expect(mock.mock.calls.at(-1)![1]).toMatchObject({ method: 'POST', body: '{"force":true}' });
+});
+
+test('without a key it says what to add, and still lists the videos', async () => {
+  answers({ ...page, enabled: false, picture: null, stocks: [], note: 'Add GEMINI_API_KEY to .env.local to see what is said in the videos.' });
+  render(<VoicesPanel />);
+  expect(await screen.findByText(/Add GEMINI_API_KEY/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Check now' })).not.toBeInTheDocument();
+  expect(screen.getAllByText('2 videos')).toHaveLength(2);
+});
+
+test('says when it cannot be loaded', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 500 })));
+  render(<VoicesPanel />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
+});
