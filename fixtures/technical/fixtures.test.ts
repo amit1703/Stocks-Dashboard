@@ -72,5 +72,5 @@ test('the sample opinion satisfies the contract, and so do the sample stocks, wi
   expect(opinionSchema.parse(sampleOpinion)).toEqual(sampleOpinion);
   const found = sampleInteresting();
   expect(interestingChartsSchema.parse(found)).toEqual(found);
-  expect(new Set(found.stocks.map((stock) => stock.group))).toEqual(new Set(SETUP_GROUPS));
+  expect(new Set(found.stocks.map((stock) => stock.group))).toEqual(new Set(SETUP_GROUPS.filter((group) => group !== 'nearSupport')));
 });

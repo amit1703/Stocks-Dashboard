@@ -21,6 +21,7 @@ import { RulesPanel } from './RulesPanel';
 import { CHART_HEIGHT, TechnicalChart } from './TechnicalChart';
 import { addMark, fetchEarnings, fetchMarks, fetchTechnicalPage, removeMark, UnknownTickerError } from './technicalApi';
 import { formatBarTime } from './time';
+import { SetupStory } from './SetupStory';
 import { TimeframeTabs } from './TimeframeTabs';
 import { useHiding } from './useHiding';
 import { useMarkChange } from './useMarkChange';
@@ -126,6 +127,9 @@ export function TechnicalView({ ticker, timeframe, children }: {
             </div>
             {shown && <CandleFigures page={shown} candle={hovered} />}
           </div>
+          {shown?.setup && shown.setup.events.length > 0 && (
+            <p className="max-w-[110ch] text-sm"><SetupStory events={shown.setup.events} complete={shown.asOf.complete} inline /></p>
+          )}
           {changeFailed && <p role="alert" className="text-sm text-warn">{t.changeFailed}</p>}
 
           {state === 'failed' && (

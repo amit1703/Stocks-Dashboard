@@ -5,6 +5,7 @@ import { sampleEarnings, samplePage } from '@/fixtures/technical/samplePage';
 import { stripIsolates } from '@/src/i18n/bidi';
 import { LanguageProvider } from '@/src/i18n/LanguageProvider';
 import type { Lang } from '@/src/i18n/lang';
+import type { Setup } from '@/src/technical/setups';
 import type { Timeframe } from '@/src/technical/types';
 import { TechnicalView } from './TechnicalView';
 
@@ -44,12 +45,14 @@ vi.mock('next/navigation', () => ({
 }));
 
 let fail: Timeframe | null;
+let setup: Setup | null;
 let requests: string[];
 beforeEach(() => {
   library.series.length = 0;
   localStorage.clear();
   vi.clearAllMocks();
   fail = null;
+  setup = null;
   requests = [];
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     requests.push(`${init?.method ?? 'GET'} ${url}${init?.body ? ` ${init.body}` : ''}`);
@@ -58,7 +61,7 @@ beforeEach(() => {
     if (url.includes('/marks')) return Response.json(init?.method === 'POST' ? { id: 1 } : []);
     if (url.includes('ZZZZ')) return Response.json({}, { status: 404 });
     const timeframe = new URL(url, 'http://localhost').searchParams.get('tf') as Timeframe;
-    return timeframe === fail ? Response.json({}, { status: 503 }) : Response.json(samplePage('NVDA', timeframe));
+    return timeframe === fail ? Response.json({}, { status: 503 }) : Response.json({ ...samplePage('NVDA', timeframe), setup });
   }));
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -148,6 +151,25 @@ test('a click on a level hides it for good, and bringing it back removes that ma
   expect(requests).toContain(`POST /api/technical/NVDA/marks {"kind":"hiddenLevel","value":${support.price}}`);
   await waitFor(() => expect(requests).toContain('DELETE /api/technical/NVDA/marks?id=1'));
   expect(screen.queryByRole('button', { name: 'Bring back' })).not.toBeInTheDocument();
+});
+
+test('what stands out is said over the chart, and a click on its line hides both for good', async () => {
+  const { candles } = samplePage('NVDA', '1d');
+  const touches = [1150, 1200].map((i) => ({ t: candles[i].t, price: 150 }));
+  setup = { group: 'nearBreakout', events: [
+    { kind: 'near', side: 'above', line: { price: 150, touches, held: 100, yearExtreme: false, own: false }, pctAway: 1.2, recentPct: 4 },
+  ] };
+  render(<TechnicalView ticker="NVDA" timeframe="1d" />);
+  await screen.findByTestId('technical-chart');
+  expect(screen.getByText(/1.2% below resistance at \$150.00/)).toBeInTheDocument();
+  expect(screen.getByText(/Rises stopped there 2 times/)).toBeInTheDocument();
+  setup = null;
+  act(() => library.listeners.click!({
+    time: candles[1200].t, point: { x: 10, y: 10 }, paneIndex: 0, hoveredInfo: { sourceKind: 'series-primitive', objectId: 'key-150' },
+  }));
+  expect(await screen.findByText('Resistance $150.00 is hidden')).toBeInTheDocument();
+  expect(requests).toContain('POST /api/technical/NVDA/marks {"kind":"hiddenLevel","value":150}');
+  expect(screen.queryByText(/below resistance at/)).not.toBeInTheDocument();
 });
 
 test('the old chart stays, without a menu, until another timeframe has loaded', async () => {

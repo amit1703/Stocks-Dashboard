@@ -51,6 +51,18 @@ const readout = z.object({
   avwaps: z.array(z.object({ anchorT: time, pctAway: z.number() })),
 });
 
+const direction = z.enum(['up', 'down']);
+const sessions = z.number().int();
+const keyLine = z.object({ price: z.number(), touches: z.array(timePrice), held: sessions, yearExtreme: z.boolean(), own: z.boolean() });
+const setupEvent = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('break'), direction, line: keyLine, daysAgo: sessions, pctAway: z.number(), volume: nullableNumber }),
+  z.object({ kind: z.literal('near'), side: z.enum(['above', 'below']), line: keyLine, pctAway: z.number(), recentPct: z.number() }),
+  z.object({ kind: z.literal('average'), direction, price: z.number(), daysAgo: sessions, held: sessions }),
+  z.object({ kind: z.literal('momentum'), risePct: z.number(), pctFromHigh: z.number() }),
+  z.object({ kind: z.literal('volume'), ratio: z.number(), movePct: z.number() }),
+]);
+const setup = z.object({ group: z.enum(SETUP_GROUPS), events: z.array(setupEvent).min(1) });
+
 export const technicalPageDataSchema: z.ZodType<TechnicalPageData> = z.object({
   ticker: z.string().min(1), name: z.string().min(1), currency: z.string().min(1),
   timeframe: z.enum(['1d', '4h', '1h']),
@@ -59,7 +71,7 @@ export const technicalPageDataSchema: z.ZodType<TechnicalPageData> = z.object({
   anchoredVwaps: z.array(anchoredVwap),
   levels: z.array(level), hiddenLevels: z.array(level), pivots: z.array(pivot),
   trendLines: z.array(trendLine), channel: channel.nullable(),
-  readout,
+  readout, setup: setup.nullable(),
   settings: z.object({ pivotStrength: z.literal(PIVOT_STRENGTHS), channelBars: z.literal(CHANNEL_BARS) }),
   asOf: z.object({ t: time, complete: z.boolean() }),
   source: z.enum(['yahoo', 'twelvedata', 'sample']),
@@ -84,17 +96,11 @@ export const markSchema = z.object({
   id: z.number().int(), ticker: z.string().min(1), kind: z.enum(['anchor', 'level', 'hiddenLevel']), value: z.number(),
 }) satisfies z.ZodType<Mark>;
 
-const setupEvent = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('break'), of: z.enum(['level', 'sma200d', 'sma200w']), direction: z.enum(['up', 'down']), price: z.number(), daysAgo: z.number().int() }),
-  z.object({ kind: z.literal('near'), of: z.enum(['level', 'sma200d']), side: z.enum(['below', 'above']), price: z.number(), pctAway: z.number(), inside: z.boolean() }),
-  z.object({ kind: z.literal('volume'), ratio: z.number() }),
-  z.object({ kind: z.literal('momentum'), cci: z.number() }),
-]);
-
 export const interestingChartsSchema: z.ZodType<InterestingCharts> = z.object({
-  stocks: z.array(z.object({
-    ticker: z.string().min(1), name: z.string().min(1), group: z.enum(SETUP_GROUPS), events: z.array(setupEvent).min(1),
-    close: z.number(), changePct: nullableNumber, closes: z.array(z.number()), guide: z.array(nullableNumber).nullable(), oldPricesT: time.nullable(),
+  stocks: z.array(setup.extend({
+    ticker: z.string().min(1), name: z.string().min(1), close: z.number(), changePct: nullableNumber,
+    closes: z.array(z.number()), guide: z.array(nullableNumber).nullable(), touches: z.array(z.object({ i: z.number().int(), price: z.number() })),
+    oldPricesT: time.nullable(),
   })),
   scanned: z.number().int(), failed: z.array(z.string()), sources: z.array(z.enum(['yahoo', 'twelvedata', 'sample'])),
   asOf: z.object({ t: time, complete: z.boolean() }).nullable(),

@@ -95,13 +95,16 @@ async function buildTechnicalPage(ticker: string, timeframe: Timeframe, settings
   if (timeframe !== '1d' && !hourly) throw new CandlesUnavailableError(`No hourly prices for ${symbol}`);
 
   const marks = store.listMarks(deps.db, symbol);
-  const analysis = analyzeDaily(daily.candles, { settings, marks, complete: isDone(daily, '1d') });
+  const wanted = { settings, marks, complete: isDone(daily, '1d') };
+  const analysis = analyzeDaily(daily.candles, wanted);
+  const setup = findSetup(daily.candles, wanted);
   const shown = hourly ?? daily;
   const chart = timeframe === '1d' ? analysis.chart : intradayChart(timeframe, shown.candles, analysis.anchors);
   return {
     ticker: symbol, name: row?.name ?? symbol,
     currency: 'USD',   // the sources are asked for US listings
     timeframe, ...chart, levels: analysis.levels, hiddenLevels: analysis.hiddenLevels, readout: analysis.readout, settings,
+    setup: setup && { group: setup.group, events: setup.events },
     asOf: { t: chart.candles[chart.candles.length - 1].t, complete: isDone({ ...chart, fetchedAt: shown.fetchedAt }, timeframe) },
     source: shown.source, fetchedAt: shown.fetchedAt, notices: noticesFor(timeframe, daily, shown),
   };

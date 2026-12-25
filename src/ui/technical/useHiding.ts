@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatValue } from '@/src/contract/format';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import type { Mark, TechnicalPageData } from '@/src/technical/types';
+import { keyLineId, keyLinesOf } from './chartModel';
 import { levelNames } from './levelNames';
 import type { OverlaySwitch } from './overlays';
 import type { ChartItem } from './TechnicalChart';
@@ -33,6 +34,7 @@ export function useHiding({ page, marks, on, setOverlays, run }: {
     levels: page.levels.filter((level) => level.id !== gone),
     hiddenLevels: [...page.hiddenLevels, ...page.levels.filter((level) => level.id === gone && level.origin === 'auto')],
     anchoredVwaps: page.anchoredVwaps.filter((anchor) => anchor.id !== gone),
+    setup: page.setup && { ...page.setup, events: page.setup.events.filter((event) => !('line' in event) || keyLineId(event.line) !== gone) },
   }), [page, gone]);
 
   /** The change that hides a mark or a level, and the one that undoes it. */
@@ -53,7 +55,14 @@ export function useHiding({ page, marks, on, setOverlays, run }: {
       setOverlays([...on].filter((id) => id !== item.id));
       setLast({ item, hidden: { name: t.overlays[item.id], bringBack: () => {} } });
     } else if (item.kind === 'level') {
-      const level = page.levels.find((one) => one.id === item.id);
+      const key = keyLinesOf(page).find(({ line }) => keyLineId(line) === item.id);
+      if (key && !key.line.own) {
+        const { price } = key.line;
+        void hideSaved(item, `${t.keyLines[key.role]} ${formatValue(price, 'perShare', currency)}`,
+          () => addMark(ticker, 'hiddenLevel', price), (made) => removeMark(ticker, made!.id));
+        return;
+      }
+      const level = page.levels.find((one) => (key ? one.origin === 'manual' && one.price === key.line.price : one.id === item.id));
       if (!level) return;
       const name = `${levelNames(page.levels).get(level.id)} ${formatValue(level.price, 'perShare', currency)}`;
       const { markId } = level;

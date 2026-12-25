@@ -197,7 +197,7 @@ test('the scan keeps the big stocks that stand out, and counts the ones without 
   const found = interestingChartsSchema.parse(await listInterestingCharts(DEFAULT_SETTINGS, deps));
   expect(found).toMatchObject({ scanned: BIG_STOCKS.length - 1, failed: ['AMD'], sources: ['yahoo'], asOf: { t: DAILY.at(-1)!.t, complete: true } });
   expect(found.stocks).toEqual([expect.objectContaining({ ticker: 'NVDA', name: 'NVIDIA', close: DAILY.at(-1)!.c, oldPricesT: null })]);
-  expect(found.stocks[0].events).toContainEqual({ kind: 'volume', ratio: expect.any(Number) });
+  expect(found.stocks[0].events).toContainEqual({ kind: 'volume', ratio: expect.any(Number), movePct: expect.any(Number) });
 });
 
 test('the scan asks for a few stocks at a time, and for none again while its prices are fresh', async () => {
@@ -223,8 +223,18 @@ test('the scan uses the levels that the owner added', async () => {
   deps.candleSources = [{ id: 'yahoo', fetchCandles: async () => fromCloses(closes) }];
   await addMark('NVDA', 'level', 100.7, deps);
   const { stocks } = await listInterestingCharts(DEFAULT_SETTINGS, deps);
-  const breaks = stocks.filter(({ events }) => events.some((e) => e.kind === 'break' && e.of === 'level'));
+  const breaks = stocks.filter(({ events }) => events.some((e) => e.kind === 'break' && e.line.own));
   expect(breaks.map((stock) => stock.ticker)).toEqual(['NVDA']);
+});
+
+test('the chart page of a stock names the same line and the same reason as the list', async () => {
+  const { deps } = setup();
+  const closes = [...Array.from({ length: 161 }, (_, i) => 100 + 10 * Math.sin((2 * Math.PI * i) / 40)), 102, 104, 106, 108, 113];
+  deps.candleSources = [{ id: 'yahoo', fetchCandles: async () => fromCloses(closes) }];
+  const { stocks: [{ group, events }] } = await listInterestingCharts(DEFAULT_SETTINGS, deps);
+  const page = technicalPageDataSchema.parse(await getTechnicalPage('NVDA', '1d', DEFAULT_SETTINGS, deps));
+  expect(group).toBe('breakout');
+  expect(page.setup).toEqual({ group, events });
 });
 
 test('a stock whose stored prices could not be updated says from when they are', async () => {

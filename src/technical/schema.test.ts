@@ -15,6 +15,7 @@ const makePage = (): TechnicalPageData => ({
     high52w: { price: 13, pctAway: 8.3 }, low52w: { price: 9, pctAway: -25 },
     nearestSupport: null, nearestResistance: null, channelPosition: null, avwaps: [],
   },
+  setup: null,
   settings: DEFAULT_SETTINGS, asOf: { t: T + DAY, complete: true }, source: 'sample',
   fetchedAt: '2026-12-24T21:30:00.000Z', notices: [],
 });
