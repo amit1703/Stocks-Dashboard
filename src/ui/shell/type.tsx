@@ -7,7 +7,7 @@ export const TITLE = 'text-[31px] leading-[1.16] font-light tracking-[-0.015em] 
 /** A small title over a part of a page: it names the part and leaves the size to what is in it. */
 export const LABEL = 'text-[13px] font-semibold tracking-[0.05em] text-muted';
 
-const TONES = { up: 'font-medium text-pos', down: 'font-medium text-neg', name: 'font-medium text-text', setup: 'font-medium text-setup' };
+const TONES = { up: 'font-medium text-pos', down: 'font-medium text-neg', mixed: 'font-medium text-warn', name: 'font-medium text-text', setup: 'font-medium text-setup' };
 
 /** A sentence in pieces. Only what went up or down, a name, or what stands out in a chart is marked in it. */
 export const Sentence = ({ pieces }: { pieces: Piece[] }): JSX.Element => (

@@ -1,4 +1,5 @@
 import { act, render, screen, within } from '@testing-library/react';
+import { MESSAGES } from '@/src/i18n/messages';
 import userEvent from '@testing-library/user-event';
 import sample from '@/fixtures/voices.json';
 import { LanguageProvider } from '@/src/i18n/LanguageProvider';
@@ -14,11 +15,23 @@ const answers = (...pages: VoicesPage[]) => {
 };
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
+test.each([
+  ['en', [2, 1, 0], '2 bullish and 1 mixed in the videos of the last 10 days.'], ['en', [1, 1, 1], '1 bullish, 1 mixed and 1 bearish in the videos of the last 10 days.'],
+  ['he', [2, 1, 0], '2 שוריים ואחד מעורב בסרטונים של 10 הימים האחרונים.'], ['he', [1, 0, 3], 'אחד שורי ו-3 דוביים בסרטונים של 10 הימים האחרונים.'],
+  ['he', [0, 2, 0], '2 מעורבים בסרטונים של 10 הימים האחרונים.'], ['he', [0, 0, 0], ''],
+] as const)('the largest words in %s for %j', (lang, [bullish, mixed, bearish], sentence) => {
+  expect(MESSAGES[lang].voices.moodsTitle(bullish, mixed, bearish, 10).map(({ text }) => text).join('')).toBe(sentence);
+});
+
 test('shows the picture, and every opinion leads to its video and its stock', async () => {
   answers(page);
   render(<VoicesPanel />);
   const together = await screen.findByRole('region', { name: 'The general picture' });
   expect(within(together).getByText(/Spending on data centers/)).toBeInTheDocument();
+  // The name of the screen is its small title, and the largest words are how the investors lean.
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Investors');
+  expect(screen.getByText('2 bullish')).toHaveClass('text-pos');
+  expect(screen.getByText('1 mixed')).toHaveClass('text-warn');
   const stocks = screen.getByRole('region', { name: 'Stocks they talk about' });
   expect(within(stocks).getByRole('link', { name: /NVDA/ })).toHaveAttribute('href', '/stock/NVDA');
   const credit = within(stocks).getAllByRole('link', { name: 'Watch Sample investor A: Sample video: chip stocks' })[0];
