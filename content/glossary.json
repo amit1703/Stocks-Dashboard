@@ -150,6 +150,12 @@
     "long": "Debt includes loans and bonds the company has to repay. Part of it is due within a year and the rest later. Debt can pay for growth, but interest is owed even in a bad year."
   },
   {
+    "id": "net-cash",
+    "term": "Net cash",
+    "short": "Cash and short-term investments, minus debt.",
+    "long": "Net cash is what would be left if the company used its cash to repay all of its debt today. Above zero, the cash covers the debt. Below zero, the company owes more than it holds."
+  },
+  {
     "id": "convertible-debt",
     "term": "Convertible debt",
     "short": "A loan that can turn into company shares instead of being repaid in cash.",
@@ -192,6 +198,12 @@
     "long": "A P/FCF of 40 means investors pay $40 for each $1 of yearly free cash flow. It is based on cash and not on accounting profit. It is missing when free cash flow is zero or negative."
   },
   {
+    "id": "market-cap",
+    "term": "Market cap",
+    "short": "What all the shares of the company are worth together at the current price.",
+    "long": "Market cap is the share price multiplied by the number of shares. It shows the size of a company, which the price of one share does not. A $50 stock can belong to a larger company than a $500 stock."
+  },
+  {
     "id": "fiscal-year",
     "term": "Fiscal year",
     "short": "The 12 months a company uses for its reports, which may not match the calendar year.",
@@ -222,6 +234,18 @@
     "long": "The best-known hyperscalers are Amazon, Microsoft and Google. This site also uses the label for newer companies that rent out computing power for AI. They all spend heavily on capex."
   },
   {
+    "id": "strong-company",
+    "term": "Strong company",
+    "short": "A company whose latest reports pass the four checks of this site.",
+    "long": "The checks are growth, profitability, cash flow and debt. Revenue has to grow at least 10% in a year, and operating profit has to be at least 20% of revenue, or at least 10% and improving. Free cash flow has to be positive, and three years of it have to be enough for the debt that cash does not cover. The share price is not part of the checks."
+  },
+  {
+    "id": "sec-filing",
+    "term": "SEC filing",
+    "short": "An official document that a company files with the US securities regulator.",
+    "long": "The SEC is the authority that supervises the US stock market. A 10-Q is a quarterly report, a 10-K is an annual report, and an 8-K tells about one important event, such as new results. The figures of the companies on this site come from these filings."
+  },
+  {
     "id": "sma",
     "term": "SMA",
     "short": "Simple moving average: the plain average of the last closing prices.",
@@ -232,6 +256,12 @@
     "term": "EMA",
     "short": "Exponential moving average: an average that gives the newest prices more weight.",
     "long": "An exponential moving average mixes each new closing price into the previous value of the line. The newest prices count the most, and older ones fade away. It reacts to a change sooner than an SMA of the same length, and also to moves that turn out to mean little."
+  },
+  {
+    "id": "average-200",
+    "term": "200-day average",
+    "short": "The average closing price of the last 200 trading days, about ten months.",
+    "long": "It is an SMA that shows the long direction of the price. A price above a rising line is usually described as a long uptrend. The site points out a stock that crosses the line after about two months or more on one side."
   },
   {
     "id": "vwap",
@@ -258,6 +288,24 @@
     "long": "The CCI compares the distance of the price from its recent average with its usual distance. Above +100 the move up is unusually strong, and below −100 the move down is. In a strong trend it can stay there for weeks."
   },
   {
+    "id": "overbought",
+    "term": "Overbought",
+    "short": "The price rose unusually fast. On this site: CCI above +100.",
+    "long": "The word sounds like a warning, but it only says that the rise was stronger than usual. In a strong trend a stock can stay overbought for weeks and keep rising."
+  },
+  {
+    "id": "oversold",
+    "term": "Oversold",
+    "short": "The price fell unusually fast. On this site: CCI below −100.",
+    "long": "It is the opposite of overbought, and it only says that the fall was stronger than usual. A stock can stay oversold for weeks and keep falling."
+  },
+  {
+    "id": "momentum",
+    "term": "Momentum",
+    "short": "How strongly the price keeps moving in one direction.",
+    "long": "The CCI is one way to measure it. A strong rise on the list of charts means at least 20% in three months, close to the high of the year and above a rising 200-day average. Momentum can fade quickly."
+  },
+  {
     "id": "atr",
     "term": "ATR",
     "short": "Average true range: how far the stock usually moves in one day.",
@@ -276,10 +324,34 @@
     "long": "Resistance is a zone where the price stopped rising and turned down more than once. After the price passes it, the same zone often appears as support. It describes the past and promises nothing about the next time."
   },
   {
+    "id": "price-level",
+    "term": "Price level",
+    "short": "A price where the stock has turned before: a support or a resistance.",
+    "long": "Each time the price reached the level and turned counts as a touch. More touches, and more recent ones, make the line on the chart thicker. A weak level is old, or was not clearly tested twice in the last year, so it is listed and not drawn."
+  },
+  {
+    "id": "breakout",
+    "term": "Breakout",
+    "short": "A close above a resistance that held until now.",
+    "long": "This site counts a breakout when the resistance held for at least three months, and the price passed it on high volume or with a sharp rise. Close to a breakout means that the price is under the line by less than its usual daily move. Some breakouts fail, and the price falls back under the line."
+  },
+  {
+    "id": "breakdown",
+    "term": "Breakdown",
+    "short": "A close below a support that held until now.",
+    "long": "It is the opposite of a breakout, and the site uses the same rule: the support held for at least three months, and the price passed it on high volume or with a sharp fall. The support that broke often turns into a resistance. Here too the price sometimes returns."
+  },
+  {
     "id": "trend-line",
     "term": "Trend line",
     "short": "A straight line that joins rising lows or falling highs.",
     "long": "An uptrend line runs under the price and joins lows that keep rising. A downtrend line runs above it and joins highs that keep falling. The more often the price touched the line and turned, the more notable the line is."
+  },
+  {
+    "id": "price-trend",
+    "term": "Price trend",
+    "short": "The direction of the price: rising, falling or sideways.",
+    "long": "The site checks three lengths. The long trend compares the price with the 200-day average, the medium one looks at whether the latest highs and lows rise or fall, and the short one uses EMA 9 and EMA 21. They can differ, for example a short fall inside a long rise."
   },
   {
     "id": "channel",
@@ -304,5 +376,65 @@
     "term": "Volume",
     "short": "The number of shares traded in a period.",
     "long": "Volume counts every share that changed hands. It is compared with the usual volume of the same stock. A price move on high volume had more participants than the same move on low volume."
+  },
+  {
+    "id": "unusual-volume",
+    "term": "Unusual volume",
+    "short": "At least twice the average volume of the last 50 days.",
+    "long": "Volume of 2.0 times the average means that twice as many shares as usual were traded. It often comes with news or results. The volume alone does not say whether the price rose or fell."
+  },
+  {
+    "id": "range-52w",
+    "term": "52-week range",
+    "short": "The lowest and the highest price of the last year.",
+    "long": "It shows where the current price stands within its year. A price near the high means that the stock is close to its strongest point of the year, and near the low the opposite. It says nothing about the value of the company."
+  },
+  {
+    "id": "sp500",
+    "term": "S&P 500",
+    "short": "An index of about 500 of the largest US companies.",
+    "long": "A larger company has more weight in the index, so a few giants move it a lot. When people say that the market rose, they often mean this index."
+  },
+  {
+    "id": "nasdaq",
+    "term": "Nasdaq",
+    "short": "An index of the stocks traded on the Nasdaq exchange, many of them technology.",
+    "long": "The figure on this site is the Nasdaq Composite, which covers almost all the stocks of that exchange. Technology companies weigh a lot in it, so it often moves more than the S&P 500."
+  },
+  {
+    "id": "vix",
+    "term": "VIX",
+    "short": "The fear index: how large the moves are that traders expect in the S&P 500.",
+    "long": "It is calculated from the prices of options on the S&P 500, and looks about 30 days ahead. It rises when traders are afraid, usually while stocks fall. It speaks of the size of the moves and not of their direction."
+  },
+  {
+    "id": "fear-greed",
+    "term": "Fear & Greed",
+    "short": "An index by CNN of the mood of the market, from 0 (fear) to 100 (greed).",
+    "long": "It combines seven measures of the US market, and the VIX is one of them. A low number means that investors are afraid, and a high number that they are confident. It describes the mood now and does not predict what comes next."
+  },
+  {
+    "id": "aaii",
+    "term": "AAII survey",
+    "short": "A weekly survey that asks private investors where stocks will go in six months.",
+    "long": "AAII is an American association of individual investors. Its members answer whether they expect stocks to rise, fall or stay about the same. The survey shows what they feel, and not what will happen."
+  },
+  {
+    "id": "bullish",
+    "term": "Bullish",
+    "short": "Expects the price to rise.",
+    "long": "A bullish investor thinks that a stock, or the whole market, will go up. On the investors screen it is the opinion of the person in the video. It is not a fact and not a recommendation."
+  },
+  {
+    "id": "bearish",
+    "term": "Bearish",
+    "short": "Expects the price to fall.",
+    "long": "A bearish investor thinks that a stock, or the whole market, will go down. Someone can be bearish on the market and still bullish on one stock."
+  },
+  {
+    "id": "macro",
+    "term": "Macro",
+    "short": "The economy as a whole, and not one company.",
+    "long": "Macro news is about interest rates, inflation, jobs, trade and politics. It can move almost all stocks together, including companies whose own business did not change."
   }
 ]

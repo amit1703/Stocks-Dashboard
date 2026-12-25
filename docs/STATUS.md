@@ -17,7 +17,7 @@ Checked on December 24, 2026. Version 1 runs on live SEC data. No API keys were 
 - Nebius: nine quarters, from its results releases (Q3 2024 to Q3 2026), without any key.
 - The home page with a few lines of every other screen. Opened with sample data only, in both languages, at desktop and phone size.
 - The watchlist, which is kept in `data/app.db` on your computer.
-- The glossary.
+- The glossary, linked in the top bar beside the language. It has three parts: fundamentals, technical, and the market and opinions. A term that a screen shows by name belongs in `content/glossary.json` and `content/he/glossary.json`, and its part is set in `src/explain/terms.ts`.
 - Hebrew, with a right-to-left layout, from the button at the top of every page.
 - When the SEC cannot be reached, the page shows the stored figures and their date.
 

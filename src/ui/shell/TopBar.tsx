@@ -11,7 +11,7 @@ import { NavLinks } from './NavLinks';
 import { SearchBox } from './SearchBox';
 
 /**
- * The bars of every page. On a wide screen one quiet row: the mark, the screens, the search box and the language.
+ * The bars of every page. On a wide screen one quiet row: the mark, the screens, the search box, the glossary and the language.
  * Where the row is too narrow for the search box, a button opens it under the row. On a phone the screens leave
  * the row too, for a bar at the foot of the page.
  */
@@ -32,7 +32,7 @@ export function TopBar(): JSX.Element {
         <div className="mx-auto flex min-h-14 max-w-[1296px] flex-wrap items-center gap-x-2 px-5 py-1.5 sm:px-8 md:min-h-17 md:gap-x-7 md:gap-y-2 md:py-3 lg:gap-x-10 xl:px-12">
           <Link href="/" aria-label={t.appName} className="flex min-h-11 items-center hover:text-soft"><Mark /></Link>
           <NavLinks className="flex flex-wrap gap-x-5 text-[15px] max-md:hidden lg:gap-x-7" />
-          <search ref={search} className={`min-w-0 max-lg:order-last max-lg:basis-full max-md:pb-2 lg:ms-auto lg:w-72 ${searching ? '' : 'max-lg:hidden'}`}>
+          <search ref={search} className={`min-w-0 max-lg:order-last max-lg:basis-full max-md:pb-2 lg:ms-auto lg:w-56 xl:w-72 ${searching ? '' : 'max-lg:hidden'}`}>
             <SearchBox />
           </search>
           <button
@@ -41,7 +41,15 @@ export function TopBar(): JSX.Element {
           >
             <Icon name="search" />
           </button>
-          <LanguageButton className="shrink-0 cursor-pointer px-1.5 py-2 text-[13px] font-semibold tracking-[0.04em] text-muted hover:text-text max-md:min-h-11" />
+          <div className="flex shrink-0 items-center gap-x-2">
+            <Link
+              href="/glossary" aria-current={pathname === '/glossary' ? 'page' : undefined}
+              className="flex shrink-0 items-center px-1.5 py-2 text-[13px] font-semibold text-muted hover:text-text aria-[current=page]:text-text max-md:min-h-11"
+            >
+              {t.glossaryShort}
+            </Link>
+            <LanguageButton className="shrink-0 cursor-pointer px-1.5 py-2 text-[13px] font-semibold tracking-[0.04em] text-muted hover:text-text max-md:min-h-11" />
+          </div>
         </div>
       </header>
       <BottomBar className="md:hidden" />

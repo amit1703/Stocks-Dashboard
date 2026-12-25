@@ -3,7 +3,6 @@ import { dirOf } from '@/src/i18n/lang';
 import { LanguageProvider } from '@/src/i18n/LanguageProvider';
 import { MESSAGES } from '@/src/i18n/messages';
 import { getLang } from '@/src/i18n/server';
-import { SiteFooter } from '@/src/ui/shell/SiteFooter';
 import { TopBar } from '@/src/ui/shell/TopBar';
 import './globals.css';
 
@@ -16,11 +15,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const lang = await getLang();
   return (
     <html lang={lang} dir={dirOf(lang)} className="dark">
-      <body>
+      {/* On a phone the page ends above the bar of the screens. */}
+      <body className="pb-8 max-md:pb-28">
         <LanguageProvider lang={lang}>
           <TopBar />
           {children}
-          <SiteFooter />
         </LanguageProvider>
       </body>
     </html>

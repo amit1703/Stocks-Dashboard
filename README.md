@@ -40,7 +40,7 @@ The watchlist and everything that was loaded are in `data/app.db`. Styles are re
 
 ## Screens
 
-The menu has Home, Watchlist, Fundamentals, Technical, News and Investors, and each always leads to the same place: Fundamentals to the strong companies and Technical to the interesting charts. The glossary is at the foot of every page. On the page of a stock, two buttons beside its name move between its fundamentals and its chart.
+The menu has Home, Watchlist, Fundamentals, Technical, News and Investors, and each always leads to the same place: Fundamentals to the strong companies and Technical to the interesting charts. The glossary is at the top of every page, beside the language. On the page of a stock, two buttons beside its name move between its fundamentals and its chart.
 
 Search finds a company by its ticker, by its name, and for the well-known ones also by its name in Hebrew. The Hebrew names are in `src/companies/otherNames.ts`. Every screen shows the same short name for a company: from the two lists of large companies, from `src/companies/names.ts`, or else the SEC's name without "Inc" and the like.
 

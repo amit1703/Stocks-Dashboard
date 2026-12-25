@@ -16,7 +16,8 @@ const FOLDERS = ['technical', 'he/technical'];
 const ALL: OverlayId[] = ['sma200d', 'sma200w', 'ema21', 'ema9', 'volumeAvg50', 'cci20', 'volumeProfile',
   'anchoredVwap', 'levels', 'trendLines', 'channel', 'volume', 'earnings'];
 const NEW_TERMS = ['sma', 'ema', 'vwap', 'anchored-vwap', 'volume-profile', 'cci', 'atr', 'support', 'resistance', 'trend-line', 'channel',
-  'pivot', 'candle', 'volume'];
+  'pivot', 'candle', 'volume', 'price-level', 'price-trend', 'average-200', 'breakout', 'breakdown', 'momentum', 'overbought', 'oversold',
+  'unusual-volume', 'range-52w'];
 
 describe.each(FOLDERS)('content/%s', (folder) => {
   test('has one file for every overlay and no other', () => {
