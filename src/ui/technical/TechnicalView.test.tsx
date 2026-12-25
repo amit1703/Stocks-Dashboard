@@ -87,6 +87,11 @@ test('shows the stock, the warning about its prices, the chart and the figures',
   expect(screen.getByRole('heading', { level: 1, name: 'NVDA NVIDIA' })).toBeInTheDocument();
   expect(screen.getByText('These are sample prices, not real ones.')).toBeInTheDocument();
   expect(screen.getByText('below the figures')).toBeInTheDocument();
+  // The last close is in the title already, and the figures behind the picture open on request.
+  expect(screen.queryByTestId('candle-figures')).not.toBeInTheDocument();
+  const details = screen.getByText('Details: the figures behind the picture').closest('details')!;
+  expect(details).not.toHaveAttribute('open');
+  expect(within(details).getByText('EMA 9 against EMA 21')).toBeInTheDocument();
   expect(pageRequests()).toEqual(['GET /api/technical/NVDA?tf=1d&strength=5&channel=120']);
   unmount();
   expect(library.removed).toHaveBeenCalledOnce();
@@ -203,13 +208,15 @@ test('with the keyboard a candle is found, read out and chosen, and the focus co
   expect(requests).toContain(`POST /api/technical/NVDA/marks {"kind":"anchor","value":${t}}`);
 });
 
-test('leaving the chart with the keyboard brings back the figures of the last candle', async () => {
+test('leaving the chart with the keyboard takes the figures of the candle away', async () => {
   render(<TechnicalView ticker="NVDA" timeframe="1d" />);
   await chartReady();
   const chart = screen.getByRole('slider');
   act(() => chart.focus());
-  await userEvent.keyboard('{ArrowLeft}{ArrowLeft}{Tab}');
-  expect(screen.getByTestId('candle-figures')).toHaveTextContent('Dec 24, 2026');
+  await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+  expect(screen.getByTestId('candle-figures')).toBeInTheDocument();
+  await userEvent.keyboard('{Tab}');
+  expect(screen.queryByTestId('candle-figures')).not.toBeInTheDocument();
   expect(chart).toHaveAttribute('aria-valuetext', expect.stringContaining('Dec 24, 2026'));
 });
 
@@ -311,6 +318,8 @@ test('without a setup the chart opens with the state of the stock, and the choic
   const { unmount } = render(<TechnicalView ticker="NVDA" timeframe="1d" />);
   await chartReady();
   expect(screen.getByRole('heading', { name: 'The picture now' })).toBeInTheDocument();
+  expect(screen.getByText('Long trend')).toBeInTheDocument();
+  expect(screen.getByText('Short term')).toBeInTheDocument();
   expect(screen.getByText(/^A close above \$.* would (pass the nearest resistance|be a new high of the year)\./)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Quick look' })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.queryByRole('button', { name: /^Layers/ })).not.toBeInTheDocument();

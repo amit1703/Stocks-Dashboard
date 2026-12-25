@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import type { Lang } from '@/src/i18n/lang';
 import { GeminiError, type Generate, type Prompt } from '@/src/news/gemini';
+import { outlookOf, type Outlook } from './outlook';
 import type { Level, Opinion, Readout, TechnicalPageData, TrendLine } from './types';
 
-export const OPINION_VERSION = 2; // raise it when the prompt changes, to write the opinions again
+export const OPINION_VERSION = 3; // raise it when the prompt changes, to write the opinions again
 
 const BARS_IN_MONTH = 21;
 
@@ -12,6 +13,7 @@ export interface OpinionInput {
   ticker: string; name: string;
   asOf: string; // the session of the last bar, as 2026-12-24
   sessionComplete: boolean;
+  outlook: Outlook; // what the page already says about the chart, by fixed rules
   readout: Readout;
   levels: { kind: Level['kind']; price: number; touches: number; lastTouch: string }[]; // lastTouch: 'none' for a level without touches
   trendLines: { kind: TrendLine['kind']; valueNow: number; touches: number; slopePctPerMonth: number }[];
@@ -30,7 +32,7 @@ function rounded<T>(value: T): T {
 /** Takes a '1d' page: the other timeframes have no trend lines and no channel. */
 export function opinionInput({ ticker, name, asOf, readout, levels, trendLines, channel }: TechnicalPageData): OpinionInput {
   return rounded({
-    ticker, name, asOf: dayOf(asOf.t), sessionComplete: asOf.complete, readout,
+    ticker, name, asOf: dayOf(asOf.t), sessionComplete: asOf.complete, outlook: outlookOf(readout), readout,
     levels: levels.filter(({ weak }) => !weak).map(({ kind, price, touches }) => ({
       kind, price, touches: touches.length, lastTouch: touches.length > 0 ? dayOf(Math.max(...touches.map(({ t }) => t))) : 'none',
     })),
@@ -43,9 +45,10 @@ export function opinionInput({ ticker, name, asOf, readout, levels, trendLines, 
 
 const SYSTEM = 'You read the technical state of one US stock for its owner, who is learning technical analysis. '
   + 'You get figures computed from daily candles; you get no chart and no news. Use only these figures and never invent a number. '
-  + 'Say what the chart shows: the trend on three horizons, momentum, volume, the nearest support and resistance, and what would change this reading. '
-  + 'Give a stance of bullish, neutral or bearish for the technical picture only. Do not tell the reader to buy, sell or hold, and give no price target. '
-  + 'Each field is one or two plain sentences. If sessionComplete is false, say the day is not finished. ';
+  + 'The page already describes the chart in outlook, which follows fixed rules. Take it as given: do not repeat it, do not contradict it, and give no verdict of your own. '
+  + 'Say only what would change this picture: which one to three things in the figures, such as a close beyond a level or an average, or a turn in volume, '
+  + 'would make it better or worse, and what each would mean. Do not tell the reader to buy, sell or hold, and give no price target. '
+  + 'Write two or three plain sentences. If sessionComplete is false, say the day is not finished. ';
 const WRITE_IN: Record<Lang, string> = {
   en: 'Write in English.',
   // Hebrew runs right to left, and Latin words inside it make a sentence hard to follow.
@@ -56,21 +59,8 @@ const WRITE_IN: Record<Lang, string> = {
 };
 
 const text = z.string().trim().min(1);
-const answerSchema = z.object({
-  stance: z.enum(['bullish', 'neutral', 'bearish']),
-  summary: text, trend: text, momentum: text, volume: text, levels: text, watchFor: text,
-});
-
-const field = (description: string) => ({ type: 'string', description });
-const properties = {
-  stance: { type: 'string', enum: answerSchema.shape.stance.options },
-  summary: field('The whole picture in one sentence'),
-  trend: field('The short, medium and long trend'),
-  momentum: field('CCI and the 9-day EMA against the 21-day EMA'),
-  volume: field('Volume against its average'),
-  levels: field('The nearest support and resistance'),
-  watchFor: field('What would change this reading'),
-};
+const answerSchema = z.object({ watchFor: text });
+const properties = { watchFor: { type: 'string', description: 'What would change this picture' } };
 
 export function opinionPrompt(input: OpinionInput, lang: Lang): Prompt {
   const { avwaps, ...readout } = input.readout;
@@ -88,8 +78,6 @@ export function opinionPrompt(input: OpinionInput, lang: Lang): Prompt {
   };
 }
 
-const hasLatin = (texts: object) => /[A-Za-z]/.test(Object.entries(texts).filter(([key]) => key !== 'stance').map(([, value]) => value).join(' '));
-
 /**
  * Asks the model once, and once more when a Hebrew answer has Latin letters in it. Throws GeminiError, whose message can
  * be shown to the reader.
@@ -98,12 +86,12 @@ export async function writeOpinion(generate: Generate, input: OpinionInput, lang
   const prompt = opinionPrompt(input, lang);
   const answer = answerSchema.safeParse(await generate(prompt));
   if (!answer.success) throw new GeminiError('Gemini gave no usable answer.', { cause: answer.error });
-  let texts = answer.data;
-  if (lang === 'he' && hasLatin(texts)) {
+  let { watchFor } = answer.data;
+  if (lang === 'he' && /[A-Za-z]/.test(watchFor)) {
     const system = `${prompt.system} An earlier answer had Latin letters in it. Write every word in Hebrew letters.`;
     // The first answer is still a good one, so a second that fails does not take it away.
     const second = answerSchema.safeParse(await generate({ ...prompt, system }).catch(() => null));
-    if (second.success) texts = second.data;
+    if (second.success) ({ watchFor } = second.data);
   }
-  return { ...texts, lang, model, asOfT: Date.parse(input.asOf) / 1000, createdAt: now.toISOString() };
+  return { watchFor, lang, model, asOfT: Date.parse(input.asOf) / 1000, createdAt: now.toISOString() };
 }
