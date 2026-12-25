@@ -5,8 +5,9 @@ const HOUR = 60 * 60 * 1000;
 const BASE: Record<NewsKind, number> = { filing: 5, official: 40, article: 20 };
 const STOP = new Set('a an and are as at be by for from has have how in is it its of on or says that the this to was what why will with'.split(' '));
 // Wording typical of stock-picking columns and of articles made by a program, which report nothing new.
+// '5 cheap stocks' is a list, and 'S&P 500 falls as stocks slide' is not.
 const OPINION = new RegExp([
-  String.raw`\b(better .*(stock|buy)|stocks? (to|with) (buy|consider|watch|own|avoid|hold|sell|over \d)|(best|top)( [\w&-]+){0,4} (stocks?|picks?|etfs?)|\d+ ([\w&-]+ ){0,5}(stocks|etfs)|should you buy|is .* a buy|vs\.|millionaire|price prediction)`,
+  String.raw`\b(better .*(stock|buy)|stocks? (to|with) (buy|consider|watch|own|avoid|hold|sell|over \d)|(best|top)( [\w&-]+){0,4} (stocks?|picks?|etfs?)|(?<!s&p )\d+ ((?!(as|after|while|when|and) )[\w&-]+ ){0,5}(stocks|etfs)|should you buy|is .* a buy|vs\.|millionaire|price prediction)`,
   String.raw`\b(if you['’]d invested|here['’]s (why|what|how)|what you (need to|should) know|facts to (consider|know)|trending stock|(bull|bear) of the day|jim cramer|fair value|undervalued|overvalued)\b`,
   String.raw`\b((exceeds|beats|tops|lags) market returns|(outperform|lap|trail|outpace)(s|d|ed) (the )?(broader|stock) market|could (double|triple|soar)|according to wall street|is a buy|can['’]t-miss|will impact .* investors|market forecast to|stock and .* picks)\b`,
   String.raw`\?$`,

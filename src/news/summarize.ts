@@ -64,6 +64,7 @@ For each category write up to ${MAX_POINTS} points in ${LANGUAGE[lang]}, the mos
 - Write figures in digits, exactly as in the story. If a story reports an opinion, a forecast or a rumor, say so and say whose.
 - Do not recommend buying or selling, and do not predict prices.
 - Keep company names, product names and tickers in Latin letters.
+- Write VIX for the VIX, also when a story calls it the fear index or the fear gauge. It is not CNN's Fear & Greed index; name that one only when a story does.
 - Skip a story that only asks a question or promotes a stock.
 
 The category "all" is different: it is the wide picture of the market, not a list of headlines.
@@ -95,6 +96,11 @@ const figuresAreFrom = (text: string, stories: NewsStory[]) => {
   const known = new Set(stories.flatMap((story) => numbersIn(Object.values(textOf(story)).join(' ').replaceAll('-', ' '))));
   return numbersIn(text).every((figure) => known.has(figure));
 };
+
+/** The VIX and CNN's Fear & Greed are different numbers. A point may name the second only when one of its stories does. */
+const FEAR_GREED = /fear\s*(&|and)\s*greed|פחד\s*(ו|&\s*)ה?(חמדנות|תאוות)/i;
+const namesRightIndex = (text: string, stories: NewsStory[]) =>
+  !FEAR_GREED.test(text) || stories.some(({ title, summary }) => FEAR_GREED.test(`${title} ${summary}`));
 
 /** The model may still open with one company. Points about the market come first, and one about followed companies at most. */
 function wideFirst(points: NewsPoint[], stories: NewsStory[]): NewsPoint[] {
@@ -134,7 +140,7 @@ export async function writeSummary({ stories, categories }: SummaryPlan, lang: L
   for (const id of ids) {
     const points = (answer[id] ?? []).flatMap(({ text, stories: numbers }) => {
       const used = [...new Set(numbers)].filter((number) => categories[id]!.includes(number)).map((number) => stories[number - 1]);
-      return text.trim() && used.length > 0 && figuresAreFrom(text, used) ? [{ text: text.trim(), links: used.map(linkOf) }] : [];
+      return text.trim() && used.length > 0 && figuresAreFrom(text, used) && namesRightIndex(text, used) ? [{ text: text.trim(), links: used.map(linkOf) }] : [];
     });
     if (points.length > 0) result[id] = (id === 'all' ? wideFirst(points, stories) : points).slice(0, MAX_POINTS);
   }

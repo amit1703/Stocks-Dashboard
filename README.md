@@ -93,7 +93,7 @@ Up to five headlines about the company are at the bottom of this page. They come
 
 The sources are in `src/news/sources.ts`, the words that decide what counts as macro, policy or AI are in `src/news/topics.ts`, and the order of the stories is decided in `src/news/rank.ts`. Stock-picking columns, articles made by a program and crypto sites come after all other stories; the words and sites are at the top of that file. A filing stands beside the news of its day and not above it. Of Trump's posts, those about the economy, trade, technology or a company in your watchlist are shown; the words are in `src/news/posts.ts`.
 
-Under the summary of "All" is one row about the whole market: the last daily move of the S&P 500 and the Nasdaq, and the VIX, compared with its own last year. The prices come from Yahoo Finance by the same rule as all prices, and each figure has its day. The code is in `src/server/market.ts`. CNN's Fear & Greed and AAII's investor survey are only links, because CNN does not allow programs to collect its index and AAII's site refuses them.
+Under the summary of "All" is one row about the whole market: the last daily move of the S&P 500 and the Nasdaq, and the VIX, the volatility that traders expect, compared with its own last year. The prices come from Yahoo Finance by the same rule as all prices, and each figure has its day. The code is in `src/server/market.ts`. CNN's Fear & Greed and AAII's investor survey are only links, because CNN does not allow programs to collect its index and AAII's site refuses them.
 
 ### Summaries and translation
 

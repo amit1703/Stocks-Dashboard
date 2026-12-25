@@ -133,7 +133,7 @@ test('advice, crypto sites and automatic articles come after all real news, howe
   expect(new Set(titles.slice(0, 2))).toEqual(new Set(real.map(({ title }) => title)));
 });
 
-test.each(['S&P Cuts Nvidia’s Credit Rating Over Its Leadership', 'Regulator approves a stock split', 'Cathie Wood’s ARK Buys Archer Aviation Again', 'Bitcoin tops a record as the Fed holds rates'])('%s is news', (title) => {
+test.each(['S&P Cuts Nvidia’s Credit Rating Over Its Leadership', 'Regulator approves a stock split', 'Cathie Wood’s ARK Buys Archer Aviation Again', 'Bitcoin tops a record as the Fed holds rates', 'S&P 500 Falls as Stocks Slide on Tariffs', 'VIX Falls to 14 as Stocks Rise', 'S&P 500 stocks end the year higher'])('%s is news', (title) => {
   const [first] = rankStories([item({ title: 'Better AI stock: Nvidia vs. AMD' }), item({ title, publishedAt: '2026-12-20T12:00:00.000Z' })], ['NVDA'], null, now);
   expect(first.title).toBe(title);
 });
@@ -169,4 +169,15 @@ test("in 'all' a point about one company never opens the summary, and at most on
   const summary = await writeSummary(plan, 'en', async () => ({ all: points, stocks: points.slice(0, 2) }));
   expect(summary.all!.map(({ text }) => text)).toEqual(['Stocks Rise After Trade Truce', 'Nvidia signs a supply deal']);
   expect(summary.stocks).toHaveLength(2);
+});
+
+test("a point that calls the VIX Fear & Greed is dropped, unless its story is about that index", async () => {
+  const ranked = rankStories([
+    item({ title: 'VIX Falls to 14 as Stocks Rise', url: 'https://a.com/1', general: true, tickers: [] }),
+    item({ title: 'CNN Fear & Greed index climbs to 54 on Wall Street', url: 'https://a.com/2', general: true, tickers: [] }),
+  ], [], null, now);
+  const plan = planSummary(ranked, now);
+  const vix = plan.stories.findIndex(({ title }) => title.startsWith('VIX')) + 1;
+  const points = [{ text: 'Fear & Greed is at 14', stories: [vix] }, { text: 'מדד הפחד והחמדנות ב-14', stories: [vix] }, { text: 'The VIX is at 14', stories: [vix] }, { text: 'Fear and Greed is at 54', stories: [3 - vix] }];
+  expect((await writeSummary(plan, 'en', async () => ({ all: points }))).all!.map(({ text }) => text)).toEqual(['The VIX is at 14', 'Fear and Greed is at 54']);
 });

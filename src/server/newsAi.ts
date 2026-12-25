@@ -16,7 +16,7 @@ const PAUSE = 10 * 60 * 1000;  // after a failure, so that opening the page does
 const FIRST_BATCH = 10;        // stories translated first: what is on the screen
 const BATCH = 30;              // stories in each later translation request
 const TRANSLATED = 150;        // the top stories; the rest stay in English
-const VERSION = 3;             // raise it when the prompt changes, to write the summaries again
+const VERSION = 4;             // raise it when the prompt changes, to write the summaries again
 
 export interface NewsAiDeps { news: NewsDeps; generate: Generate | null; }
 export const aiDeps = (): NewsAiDeps => {
