@@ -6,19 +6,22 @@ import { formatChange, formatValue } from '@/src/contract/format';
 import { useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import type { CheckedCompany, StrongCompanies as Checked } from '@/src/strength/types';
+import { useInterestingCharts } from '@/src/ui/technical/useInterestingCharts';
 import { stockPath } from '@/src/ui/shell/paths';
 import { SetupNeeded } from '@/src/ui/shell/SetupNeeded';
 import { StockRow } from '@/src/ui/shell/StockRow';
 import { useWatchlist, type Watchlist } from '@/src/ui/shell/useWatchlist';
 import { MiniBars } from './MiniBars';
 
-function CompanyItem({ company, watchlist }: { company: CheckedCompany; watchlist: Watchlist }): JSX.Element {
+/** setup: what its chart shows now, in a few words. */
+function CompanyItem({ company, watchlist, setup }: { company: CheckedCompany; watchlist: Watchlist; setup?: string }): JSX.Element {
   const t = useMessages().strong;
-  const { ticker, name, period, growth, revenueTrend, margin, freeCashFlow, netCash, currency, concerns } = company;
+  const { ticker, name, period, growth, revenueTrend, margin, freeCashFlow, cash, netCash, currency, concerns } = company;
   const figures = [
-    { label: t.margins[margin.metric], value: formatValue(margin.value, 'percent') },
+    { label: t.margins[margin.metric], value: formatValue(margin.value, 'percent'), isOther: margin.metric !== 'operatingMargin' },
     { label: t.freeCashFlow, value: formatValue(freeCashFlow, 'currency', currency) },
-    { label: t.netCash, value: formatValue(netCash, 'currency', currency) },
+    netCash === null && cash !== null ? { label: t.cashOnly, value: formatValue(cash, 'currency', currency) }
+      : { label: t.netCash, value: formatValue(netCash, 'currency', currency) },
   ];
   return (
     <StockRow
@@ -28,13 +31,14 @@ function CompanyItem({ company, watchlist }: { company: CheckedCompany; watchlis
       figureNote={<span className="text-muted">{t.growth}</span>}
     >
       <span className="grid grid-cols-3 gap-x-4">
-        {figures.map(({ label, value }) => (
+        {figures.map(({ label, value, isOther }) => (
           <span key={label}>
             <span className="block text-lg leading-tight"><Ltr>{value}</Ltr></span>
-            <span className="block text-xs text-muted">{label}</span>
+            <span className={`block text-xs ${isOther ? 'text-warn' : 'text-muted'}`}>{label}</span>
           </span>
         ))}
       </span>
+      {setup && <span className="mt-2 block text-sm font-medium text-setup">{t.onChart(setup)}</span>}
       {concerns.length > 0 && <span className="mt-2 block text-sm text-muted">{t.watch(concerns)}</span>}
     </StockRow>
   );
@@ -52,8 +56,10 @@ const frame = 'mx-auto max-w-[1760px] px-5 py-8 pb-24 sm:px-8 sm:py-12 xl:px-12'
 
 /** Fundamentals without a stock: the large technology and AI companies whose latest results are strong. */
 export function StrongCompanies(): JSX.Element {
-  const t = useMessages().strong;
+  const { strong: t, technical: { chart: { setupNames } } } = useMessages();
   const watchlist = useWatchlist();
+  const { found: charts } = useInterestingCharts();
+  const setups = new Map(charts?.stocks.map(({ ticker, group }) => [ticker, setupNames[group]]));
   const [checked, setChecked] = useState<Checked | null>(null);
   const [problem, setProblem] = useState<'setup' | 'failed' | null>(null);
 
@@ -86,7 +92,7 @@ export function StrongCompanies(): JSX.Element {
           {checked.strong.length === 0 && <p className="mt-10 text-lg">{t.none}</p>}
           {checked.strong.length > 0 && (
             <ul className="-mx-4 mt-10">
-              {checked.strong.map((company) => <CompanyItem key={company.ticker} company={company} watchlist={watchlist} />)}
+              {checked.strong.map((company) => <CompanyItem key={company.ticker} company={company} watchlist={watchlist} setup={setups.get(company.ticker)} />)}
             </ul>
           )}
           <div className="mt-12 space-y-2">

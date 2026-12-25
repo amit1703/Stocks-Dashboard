@@ -11,6 +11,7 @@ export interface InterestingCharts {
   scanned: number;                                // all stocks with prices, whether anything stands out in them or not
   failed: string[];                               // tickers without prices
   waiting: number;                                // stocks whose prices are still being fetched; asking again shows more
+  strongChecked: number;                          // companies of the list of strong companies whose reports were read
   strongWaiting: boolean;                         // some reports were never read, and are being fetched; asking again can mark more as strong
   sources: CandleSourceId[];
   asOf: { t: number; complete: boolean } | null;  // the newest bar, null without any prices

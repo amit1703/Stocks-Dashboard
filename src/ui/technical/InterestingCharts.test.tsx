@@ -18,12 +18,69 @@ const NVDA: InterestingStock = {
   events: [{ kind: 'break', direction: 'up', line: LINE, daysAgo: 0, pctAway: 1.14, volume: 1.84 }],
 };
 const found = (stocks: InterestingStock[], rest: Partial<Found> = {}): Found =>
-  ({ stocks, ownScanned: 0, scanned: 30, failed: [], waiting: 0, strongWaiting: false, sources: ['yahoo'], asOf: { t: T, complete: true }, ...rest });
+  ({ stocks, ownScanned: 0, scanned: 30, failed: [], waiting: 0, strongChecked: 30, strongWaiting: false, sources: ['yahoo'], asOf: { t: T, complete: true }, ...rest });
 const serve = (body: unknown, status = 200) => vi.stubGlobal('fetch', vi.fn(async (url: string) =>
   (url === '/api/watchlist/tickers' ? Response.json(['NVDA']) : Response.json(body, { status }))));
 const show = (lang: Lang = 'en') => render(<LanguageProvider lang={lang}><InterestingCharts /></LanguageProvider>);
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.unstubAllGlobals());
+
+const rest = async () => (await screen.findByText(/^Other large stocks/)).closest('details')!;
+
+test('other large stocks are folded under one heading with their number', async () => {
+  serve(found([NVDA, { ...NVDA, ticker: 'V', name: 'Visa', group: 'momentum' }, { ...NVDA, ticker: 'AMD', name: 'Advanced Micro Devices', strong: true }]));
+  show();
+  const others = await rest();
+  expect(others.open).toBe(false);
+  expect(within(others).getByRole('heading', { level: 2 })).toHaveTextContent('Other large stocks (2)');
+  expect(within(others).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Just broke out', 'Strong rise']);
+  expect(within(others).queryByText('AMD')).not.toBeInTheDocument();
+});
+
+test('strong companies stand after the watchlist, and one that is in both is marked there', async () => {
+  serve(found([
+    NVDA, { ...NVDA, ticker: 'AMD', name: 'Advanced Micro Devices', strong: true, group: 'average' }, { ...NVDA, ticker: 'MU', name: 'Micron', strong: true },
+    { ...NVDA, ticker: 'PLTR', name: 'Palantir', own: true, strong: true }, { ...NVDA, ticker: 'SOFI', name: 'SoFi', own: true },
+  ], { ownScanned: 2 }));
+  show();
+  const [own, strong] = await screen.findAllByRole('region');
+  expect(own).toHaveAccessibleName('From your watchlist');
+  const [palantir, sofi] = within(own).getAllByRole('link');
+  expect(palantir).toHaveTextContent('Strong company');
+  expect(sofi).not.toHaveTextContent('Strong company');
+  expect(strong).toHaveAccessibleName('Strong companies');
+  expect(within(strong).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/technical/MU?view=setup', '/technical/AMD?view=setup']);
+  expect(within(strong).getByText('Crossed the 200-day average')).toBeInTheDocument();
+});
+
+test('without a strong company that stands out, it says whether the reports are still being read, or nothing when none were', async () => {
+  serve(found([NVDA], { strongChecked: 0, strongWaiting: true }));
+  const first = show();
+  expect(await screen.findByText(/Reading the reports/)).toBeInTheDocument();
+  first.unmount();
+  serve(found([NVDA]));
+  const second = show();
+  expect(await screen.findByText('No strong company stands out right now.')).toBeInTheDocument();
+  second.unmount();
+  serve(found([NVDA], { strongChecked: 0 }));
+  show();
+  await rest();
+  expect(screen.queryByRole('region', { name: 'Strong companies' })).not.toBeInTheDocument();
+});
+
+test('what is the same for every strong rise is said once, in the heading of the group', async () => {
+  serve(found([{ ...NVDA, group: 'momentum', events: [{ kind: 'momentum', risePct: 27.6, pctFromHigh: -1.3 }] }]));
+  show();
+  expect(within(await rest()).getByText(/above its 200-day average, which is rising/)).toBeInTheDocument();
+  expect(screen.getByRole('link')).not.toHaveTextContent('200-day average');
+});
+
+test('dates in two different years carry their year', async () => {
+  const touches = [{ t: Date.UTC(2025, 11, 31) / 1000, price: 209 }, { t: Date.UTC(2026, 11, 15) / 1000, price: 210 }];
+  serve(found([{ ...NVDA, events: [{ kind: 'break', direction: 'up', line: { ...LINE, touches, held: 248 }, daysAgo: 0, pctAway: 1, volume: null }] }]));
+  show();
+  expect(await screen.findByText(/between Dec 31, 2025 and Dec 15, 2026, with no close above it for a year\./)).toBeInTheDocument();
+});
 
 test('a stock stands in its group with its price, a small chart and what happened, and opens its chart', async () => {
   serve(found([NVDA]));
@@ -39,7 +96,7 @@ test('a stock stands in its group with its price, a small chart and what happene
   expect(within(link).getByText('Broke above resistance at $210.00 on the last trading day, and is now 1.1% above it.')).toBeInTheDocument();
   expect(within(link).getByText('Rises stopped there 3 times between Aug 26 and Nov 24, with no close above it for 5 months. Volume on that day was 1.8 times its average.')).toBeInTheDocument();
   expect(within(group).getByText(/resistance that had held for at least three months/)).toBeInTheDocument();
-  expect(screen.getAllByRole('region')).toHaveLength(1);
+  expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-labelledby'))).toEqual(['group-strong', 'group-breakout']);
   expect(screen.getByText(/30 stocks were checked/)).toBeInTheDocument();
 });
 
@@ -59,7 +116,7 @@ test('a stock of the watchlist stands first, with the name of its group, and onl
   const own = { ...NVDA, own: true };
   serve(found([{ ...NVDA, ticker: 'AMD', name: 'Advanced Micro Devices' }, own], { ownScanned: 2 }));
   show();
-  const [first, second] = await screen.findAllByRole('region');
+  const [first, , second] = await screen.findAllByRole('region');
   expect(first).toHaveAccessibleName('From your watchlist');
   expect(within(first).getByRole('link')).toHaveTextContent('NVIDIA');
   expect(within(first).getByText('Breakout')).toBeInTheDocument();
@@ -99,22 +156,22 @@ const SENTENCES: [SetupEvent, complete: boolean, en: string, he: string][] = [
     'Broke above resistance at $210.00 today, with the session still open, and is now 1.1% above it.Rises stopped there 3 times between Aug 26 and Nov 24, with no close above it for 5 months.',
     'פרצה את ההתנגדות ב-$210.00 היום, כשהמסחר עוד פתוח, ונמצאת עכשיו 1.1% מעליה.עליות נעצרו שם 3 פעמים, בין 26 באוג׳ ל-24 בנוב׳, ובמשך 5 חודשים לא הייתה סגירה מעליה.'],
   [{ kind: 'break', direction: 'down', line: { ...LINE, touches: LINE.touches.slice(1), held: 252, yearExtreme: true }, daysAgo: 1, pctAway: -2, volume: 1.1 }, true,
-    'Broke below support at $210.00, 1 trading day ago, and is now 2.0% below it.Falls stopped there 2 times between Oct 5 and Nov 24, with no close below it for at least a year. It is also the lowest price of the year. Volume on that day was not unusual, but the fall was sharp.',
-    'שברה את התמיכה ב-$210.00 לפני יום מסחר אחד, ונמצאת עכשיו 2.0% מתחתיה.ירידות נעצרו שם פעמיים, בין 5 באוק׳ ל-24 בנוב׳, ובמשך שנה לפחות לא הייתה סגירה מתחתיה. זה גם המחיר הנמוך ביותר בשנה האחרונה. נפח המסחר באותו יום לא היה חריג, אבל הירידה הייתה חדה.'],
+    'Broke below support at $210.00, 1 trading day ago, and is now 2.0% below it.Falls stopped there 2 times between Oct 5 and Nov 24, with no close below it for a year. The support was also the low of the year. Volume on that day was not unusual, but the fall was sharp.',
+    'שברה את התמיכה ב-$210.00 לפני יום מסחר אחד, ונמצאת עכשיו 2.0% מתחתיה.ירידות נעצרו שם פעמיים, בין 5 באוק׳ ל-24 בנוב׳, ובמשך שנה לא הייתה סגירה מתחתיה. התמיכה הייתה גם שפל השנה. נפח המסחר באותו יום לא היה חריג, אבל הירידה הייתה חדה.'],
   [{ kind: 'near', side: 'above', line: { ...LINE, touches: once, yearExtreme: true }, pctAway: 1.24, recentPct: 3.5 }, true,
-    '1.2% below resistance at $210.00, after rising 3.5% in five trading days.It is the highest price of the year, from Aug 26. A close above it would be a breakout.',
-    'נמצאת 1.2% מתחת להתנגדות ב-$210.00, אחרי עלייה של 3.5% בחמישה ימי מסחר.זה המחיר הגבוה ביותר בשנה האחרונה, מתאריך 26 באוג׳. סגירה מעליה תהיה פריצה.'],
+    '1.2% below resistance at $210.00, after rising 3.5% in five trading days.The resistance is the high of the year, from Aug 26. A close above it would be a breakout.',
+    'נמצאת 1.2% מתחת להתנגדות ב-$210.00, אחרי עלייה של 3.5% בחמישה ימי מסחר.ההתנגדות היא שיא השנה, מתאריך 26 באוג׳. סגירה מעליה תהיה פריצה.'],
   [{ kind: 'near', side: 'below', line: { ...LINE, touches: [], own: true }, pctAway: -1.24, recentPct: -3.5 }, true,
-    '1.2% above support at $210.00, after falling 3.5% in five trading days.You added this line. A close below it would be a break of support.',
-    'נמצאת 1.2% מעל התמיכה ב-$210.00, אחרי ירידה של 3.5% בחמישה ימי מסחר.זה קו שהוספת לגרף. סגירה מתחתיה תהיה שבירה.'],
+    '1.2% above support at $210.00, after falling 3.5% in five trading days.The support is a line you added. A close below it would be a break of support.',
+    'נמצאת 1.2% מעל התמיכה ב-$210.00, אחרי ירידה של 3.5% בחמישה ימי מסחר.התמיכה היא קו שהוספת לגרף. סגירה מתחתיה תהיה שבירה.'],
   [{ kind: 'average', direction: 'up', price: 180, daysAgo: 2, held: 63 }, true,
     'Rose above its 200-day average 2 trading days ago, after 3 months below it. The average is now at $180.00.',
     'עלתה מעל ממוצע 200 הימים לפני 2 ימי מסחר, אחרי 3 חודשים מתחתיו. הממוצע נמצא עכשיו ב-$180.00.'],
   [{ kind: 'average', direction: 'down', price: 180, daysAgo: 0, held: 42 }, true,
     'Fell below its 200-day average on the last trading day, after 2 months above it.', 'ירדה מתחת לממוצע 200 הימים ביום המסחר האחרון, אחרי חודשיים מעליו.'],
   [{ kind: 'momentum', risePct: 27.6, pctFromHigh: -1.3 }, true,
-    'Up 28% in three months, and 1.3% below the highest close of the year.The price is above its 200-day average, and the average is rising.',
-    'עלתה 28% בשלושה חודשים, ונמצאת 1.3% מתחת לשיא הסגירות של השנה.המחיר נמצא מעל ממוצע 200 הימים, והממוצע עולה.'],
+    'Up 28% in three months, and 1.3% below the highest close of the year.',
+    'עלתה 28% בשלושה חודשים, ונמצאת 1.3% מתחת לשיא הסגירות של השנה.'],
   [{ kind: 'momentum', risePct: 27.6, pctFromHigh: 0 }, true, 'Up 28% in three months, to the highest close of the year.', 'עלתה 28% בשלושה חודשים, ונמצאת בשיא הסגירות של השנה.'],
   [{ kind: 'volume', ratio: 3.08, movePct: 6.2 }, true, 'Volume was 3.1 times its average, as the price rose 6.2%.', 'נפח המסחר היה פי 3.1 מהממוצע, והמחיר עלה באותו יום 6.2%.'],
   [{ kind: 'volume', ratio: 3.08, movePct: -6.2 }, false,
