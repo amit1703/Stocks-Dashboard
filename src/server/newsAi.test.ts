@@ -124,7 +124,10 @@ test('the top headlines are translated first, and ones the model leaves out do n
   expect(first.more).toBe(true);
   expect(Object.keys((await updatePart('he', 'headlines', deps)).translations)).toHaveLength(40);
   generate.mockResolvedValue({ items: [] });
-  expect((await updatePart('he', 'headlines', deps)).more).toBe(false);
+  expect((await updatePart('he', 'headlines', deps)).more).toBe(true);
+  const last = await updatePart('he', 'headlines', deps);
+  expect(last.more).toBe(false);
+  expect(last.english).toHaveLength(10); // asked for twice, so they stay as published
 });
 
 test('headlines do not wait for a slow summary', async () => {
@@ -190,7 +193,36 @@ test('a summary that failed does not hold up the headlines, and pressing again d
   expect((await updatePart('he', 'summary', deps)).failed).toEqual({ summary: 'Gemini could not be reached.' });
   expect(Object.keys((await updatePart('he', 'headlines', deps)).translations)).toHaveLength(2);
   expect((await updatePart('he', 'summary', deps)).summary).toBeNull();
-  const again = await updatePart('he', 'summary', deps, true);
+  const again = await updatePart('he', 'summary', deps, { retry: true });
   expect(again.summary).not.toBeNull();
   expect(again.failed).toBeUndefined();
+});
+
+test('one headline that the model leaves in English does not hold up the others', async () => {
+  const { deps, generate } = setup(many());
+  const answer = generate.getMockImplementation()!;
+  const stubborn = readNews(deps.news).stories[0];
+  generate.mockImplementation(async (prompt) => {
+    const { items } = await answer(prompt) as { items: { number: number; title: string }[] };
+    return { items: items.map((one) => (one.title.endsWith(stubborn.title) ? { ...one, title: stubborn.title } : one)) };
+  });
+  let ai = await updatePart('he', 'headlines', deps);
+  for (let i = 0; i < 9 && ai.more; i++) ai = await updatePart('he', 'headlines', deps);
+  expect(Object.keys(ai.translations)).toHaveLength(49);
+  expect(ai).toMatchObject({ more: false, english: [stubborn.id] });
+});
+
+test('headlines far down are translated only when they are on the screen, and those of Finnhub are said to stay in English', async () => {
+  const far = Array.from({ length: 100 }, (_, i) => item(`n${i}`, { title: `Topic${i} word${i} thing${i}` }));
+  const { deps, generate } = setup([...far, item('private', { source: 'finnhub', title: 'From Finnhub' })]);
+  let ai = await updatePart('he', 'headlines', deps);
+  while (ai.more) ai = await updatePart('he', 'headlines', deps);
+  expect(Object.keys(ai.translations).length).toBeLessThanOrEqual(60);
+  expect(ai.english).toEqual(['private']);
+  const ids = far.map(({ id }) => id).filter((id) => !ai.translations[id]).slice(0, 5);
+  const calls = generate.mock.calls.length;
+  const shown = await updatePart('he', 'headlines', deps, { ids: [...ids, 'private', 'unknown'] });
+  ids.forEach((id) => expect(shown.translations[id]).toBeDefined());
+  expect(generate).toHaveBeenCalledTimes(calls + 1);
+  expect((generate.mock.calls.at(-1)![0].input as Input).items).toHaveLength(5);
 });

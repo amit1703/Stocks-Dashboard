@@ -25,9 +25,18 @@ const isFiling = (link: NewsLink) => link.publisher === 'SEC';
 const external = { target: '_blank', rel: 'noopener noreferrer' };
 
 export type Translations = NewsAi['translations'];
+/** Why a headline is in English on a Hebrew page: its translation is on its way, or it stays as it was published. */
+export type Untranslated = 'waiting' | 'english';
+
+/** What is said beside a headline without a translation. Nothing on an English page, or when a failure is already said above the list. */
+export function untranslatedReason(story: NewsStory, lang: Lang, ai: Pick<NewsAi, 'translations' | 'english'> | null | undefined, canWait: boolean): Untranslated | undefined {
+  if (lang === 'en' || !ai || story.kind === 'filing' || ai.translations[story.id]) return undefined;
+  if (ai.english?.includes(story.id)) return 'english';
+  return canWait ? 'waiting' : undefined;
+}
 
 /** On a wide screen the source and the time stand beside the headline, and not under it. brief: the headline and its source alone, in a narrow column. */
-export function Story({ story, translation, brief = false }: { story: NewsStory; translation?: Translations[string]; brief?: boolean }): JSX.Element {
+export function Story({ story, translation, untranslated, brief = false }: { story: NewsStory; translation?: Translations[string]; untranslated?: Untranslated; brief?: boolean }): JSX.Element {
   const lang = useLang();
   const t = useMessages();
   const translated = translation !== undefined || (lang === 'he' && isFiling(story));
@@ -51,6 +60,7 @@ export function Story({ story, translation, brief = false }: { story: NewsStory;
         ))}
         <Ltr>{story.publisher}</Ltr>
         <time dateTime={story.publishedAt} dir={dirOf(lang)}>{when(story.publishedAt, lang)}</time>
+        {untranslated && <bdi className="text-faint">{t.newsUntranslated[untranslated]}</bdi>}
       </p>
       {!brief && story.others.length > 0 && (
         <details className="mt-1.5 text-[13px] text-muted">

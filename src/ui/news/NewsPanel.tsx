@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type JSX } from 'react';
+import { useEffect, useState, type JSX } from 'react';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { translateNote } from '@/src/i18n/notes';
 import { CATEGORIES } from '@/src/news/categories';
@@ -9,23 +9,35 @@ import { LoadingRows, LoadingTitle } from '@/src/ui/shell/LoadingRows';
 import { LABEL, TITLE } from '@/src/ui/shell/type';
 import { MarketMood } from './MarketMood';
 import { NewsSummary } from './NewsSummary';
-import { Story, when, type Translations } from './Story';
+import { Story, untranslatedReason, when, type Translations, type Untranslated } from './Story';
 import { useNews } from './useNews';
 import { useNewsAi } from './useNewsAi';
 
 const SHORT = 10;
 const MORE = 20;
 
-function Section({ title, stories, translations }: { title: string; stories: NewsStory[]; translations: Translations }): JSX.Element | null {
+interface SectionProps {
+  title: string; stories: NewsStory[]; translations: Translations;
+  reasonOf: (story: NewsStory) => Untranslated | undefined;
+  /** Asks for the translation of headlines that are on the screen. */
+  translateShown?: (ids: string[]) => void;
+}
+
+function Section({ title, stories, translations, reasonOf, translateShown }: SectionProps): JSX.Element | null {
   const t = useMessages();
   const [shown, setShown] = useState(SHORT);
   const left = stories.length - shown;
+  const waiting = JSON.stringify(stories.slice(0, shown).filter((story) => reasonOf(story) === 'waiting').map(({ id }) => id));
+  useEffect(() => {
+    const ids = JSON.parse(waiting) as string[];
+    if (ids.length > 0) translateShown?.(ids);
+  }, [waiting, translateShown]);
   if (stories.length === 0) return null;
   return (
     <section aria-label={title} className="mt-10">
       <h2 className={`pb-3 ${LABEL}`}>{title} ({stories.length})</h2>
       <ul className="divide-y divide-line border-y border-line">
-        {stories.slice(0, shown).map((story) => <Story key={story.id} story={story} translation={translations[story.id]} />)}
+        {stories.slice(0, shown).map((story) => <Story key={story.id} story={story} translation={translations[story.id]} untranslated={reasonOf(story)} />)}
       </ul>
       {stories.length > SHORT && (
         <button type="button" onClick={() => setShown(left > 0 ? shown + MORE : SHORT)} className="mt-1 cursor-pointer py-2 text-sm text-muted hover:text-text">
@@ -54,7 +66,7 @@ export function NewsPanel({ initialFilter = 'all' }: { initialFilter?: NewsCateg
   const [filter, setFilter] = useState<NewsCategory>(initialFilter);
   const [original, setOriginal] = useState(false);
   const { feed, loading, failed, refresh } = useNews();
-  const { ai, summarizing, translating, broken, retry } = useNewsAi(lang, loading);
+  const { ai, summarizing, translating, broken, retry, translateShown } = useNewsAi(lang, loading);
 
   const { keep } = CATEGORIES.find(({ id }) => id === filter)!;
   const stories = feed?.stories.filter(keep) ?? [];
@@ -69,6 +81,8 @@ export function NewsPanel({ initialFilter = 'all' }: { initialFilter?: NewsCateg
   const problemOf = (part: NewsAiPart, busy: boolean) => (busy || loading ? undefined : ai?.failed?.[part] && translateNote(ai.failed[part], lang));
   const summaryProblem = problemOf('summary', summarizing);
   const headlinesProblem = problemOf('headlines', translating);
+  const reasonOf = (story: NewsStory) => (original ? undefined : untranslatedReason(story, lang, ai?.enabled ? ai : null, !broken && !ai?.failed?.headlines));
+  const list = { translations, reasonOf, translateShown };
   const fresh = stories.filter((story) => story.isNew);
 
   return (
@@ -120,9 +134,9 @@ export function NewsPanel({ initialFilter = 'all' }: { initialFilter?: NewsCateg
         )}
         {/* A new filter starts with short lists again. */}
         <div key={filter}>
-          <Section translations={translations} title={t.newsNew} stories={fresh} />
-          <Section translations={translations} title={feed?.newSince ? t.newsEarlier : t.newsLatest} stories={stories.filter((story) => !story.isNew)} />
-          <Section translations={translations} title={t.newsFilings} stories={filings} />
+          <Section {...list} title={t.newsNew} stories={fresh} />
+          <Section {...list} title={feed?.newSince ? t.newsEarlier : t.newsLatest} stories={stories.filter((story) => !story.isNew)} />
+          <Section {...list} title={t.newsFilings} stories={filings} />
         </div>
         {(problems.length > 0 || ai?.note) && (
           <ul className="mt-8 space-y-2 text-[13px] whitespace-pre-line text-faint">

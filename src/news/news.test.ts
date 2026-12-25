@@ -181,3 +181,8 @@ test("a point that calls the VIX Fear & Greed is dropped, unless its story is ab
   const points = [{ text: 'Fear & Greed is at 14', stories: [vix] }, { text: 'מדד הפחד והחמדנות ב-14', stories: [vix] }, { text: 'The VIX is at 14', stories: [vix] }, { text: 'Fear and Greed is at 54', stories: [3 - vix] }];
   expect((await writeSummary(plan, 'en', async () => ({ all: points }))).all!.map(({ text }) => text)).toEqual(['The VIX is at 14', 'Fear and Greed is at 54']);
 });
+
+test('of two equal articles about one story, the one that may be translated leads', () => {
+  const [story] = rankStories([item({ id: 'f', source: 'finnhub', title: 'Nvidia signs a supply deal' }), item({ id: 'y', title: 'Nvidia signs a supply deal' })], ['NVDA'], null, now);
+  expect(story.id).toBe('y');
+});

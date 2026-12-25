@@ -85,3 +85,16 @@ test('a failed translation leaves the headlines as published, and is not repeate
   expect(news.translations).toEqual({});
   expect(generate).toHaveBeenCalledTimes(1);
 });
+
+test('says which headlines stay in English, and why others still wait', async () => {
+  const { deps, publish, generate } = setup({ finnhubKey: 'k' });
+  publish(['Nebius hires new chief', 1]);
+  generate.mockResolvedValue({ items: [] });
+  const kept = await getCompanyNews('NBIS', 'he', { translate: true }, deps);
+  expect(generate).toHaveBeenCalledTimes(2);
+  expect(kept.english).toHaveLength(2); // the one of Finnhub, and the one the model twice left out
+  const other = setup();
+  other.publish(['Nebius hires new chief', 1]);
+  other.generate.mockRejectedValue(new Error('offline'));
+  expect(await getCompanyNews('NBIS', 'he', { translate: true }, other.deps)).toMatchObject({ translations: {}, failed: 'Gemini gave no usable answer.' });
+});

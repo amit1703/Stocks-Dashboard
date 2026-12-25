@@ -49,7 +49,7 @@ Search finds a company by its ticker, by its name, and for the well-known ones a
 The home page is a short picture of the other screens, and each part leads to its own. It opens with a greeting by the time of day and a line about your watchlist and its next report, made from the figures by fixed rules in `src/ui/home/today.ts`. Under it: how the S&P 500 and the Nasdaq moved, the three stocks of your watchlist that moved most on the last trading day, up to three charts that stand out, where the investors you follow agree and differ, and three headlines. The charts are only of your watchlist and of the strong companies. Reports of the coming two weeks get a part of their own. The code is in `src/ui/home/`.
 
 - Every part shows at once what is stored, and loads on its own, so a slow source holds up only its own part.
-- Opening it sends nothing to Gemini. The opinions are the ones that the Investors screen had written. In Hebrew, headlines that were already translated come first; new ones are translated when `/news` is opened.
+- Opening it sends almost nothing to Gemini. The opinions are the ones that the Investors screen had written. In Hebrew, headlines that were already translated come first, and only when there are fewer than three are the missing ones translated.
 - Company filings and stock-picking columns are left out of the headlines here. They are on `/news`.
 
 ## Watchlist and prices
@@ -105,7 +105,7 @@ With `GEMINI_API_KEY`, each filter of the news gets a short summary, and on Hebr
 - Results are stored in `data/app.db`. A summary is written again only when its stories change, and a headline is translated once.
 - The titles, descriptions, publishers and dates of public news are sent to Google, with the tickers of your watchlist that each story mentions. On the free tier Google uses what it receives to improve its products; on the paid tier it does not. Articles from Finnhub are not sent, because its terms do not allow it, so they are not in the summary and stay in English.
 - The headlines at the top of the screen are translated first, 10 of them, and the rest follow in batches of 30. Once Hebrew has been used, new headlines are translated when they arrive, also while the page is in English.
-- The 150 most important stories are translated. Under "Also in", titles stay in English. The original headline is one press away.
+- The 60 most important stories are translated ahead, and any other when it comes on the screen, so what nobody looks at costs nothing. Until then it says that it is waiting. Articles from Finnhub, and a headline that Gemini twice did not translate, stay as published and say so. Under "Also in", titles stay in English. The original headline is one press away.
 - The headlines on the page of a stock are translated when it is opened in Hebrew, at most five at a time.
 - After an error, for example when the limit is used up, the page says why, and the next attempt is 10 minutes later, or at once with "Try again". The summary and the headlines wait separately.
 - A Hebrew answer that comes in English is asked for once more, and English is never stored as Hebrew.
