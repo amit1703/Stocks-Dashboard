@@ -472,7 +472,12 @@ const en = {
       backToList: 'Back to Technical',
       interesting: {
         title: 'Interesting charts',
-        intro: 'Stocks whose daily chart shows something now: first your watchlist, then the companies with strong reports, and then other large stocks. The dashed line is the price or the average that it is about, and the dots are where the price touched it. The same line is on the chart that opens. This describes what happened and is not advice.',
+        /** The title of the screen once charts were found, in pieces, because their number is coloured. own: how many are of the watchlist. */
+        found: (count: number, own: number): Piece[] => [
+          { text: count === 1 ? '1 chart' : `${count} charts`, tone: 'setup' }, { text: count === 1 ? ' stands out now' : ' stand out now' },
+          { text: own === 0 ? '.' : own < count ? `, ${own} of them in your watchlist.` : count === 1 ? ', in your watchlist.' : ', all in your watchlist.' },
+        ],
+        intro: 'The dashed line is the price or the average that it is about, and the dots are where the price touched it. The same line is on the chart that opens. This describes what happened and is not advice.',
         loading: 'Checking the charts of your watchlist and of the large stocks…',
         progress: (done: number, all: number) => `Checked ${done} of ${all} stocks. The list grows as the prices arrive.`,
         none: 'No chart stands out right now.',
@@ -995,7 +1000,11 @@ const he: Messages = {
       backToList: 'חזרה למסך הטכני',
       interesting: {
         title: 'גרפים מעניינים',
-        intro: 'מניות שקורה עכשיו משהו בגרף היומי שלהן: קודם רשימת המעקב שלך, אחריה חברות עם דוחות חזקים, ובסוף שאר המניות הגדולות. הקו המקווקו הוא המחיר או הממוצע שמדובר בו, והנקודות הן המקומות שבהם המחיר נגע בו. אותו קו מופיע גם בגרף שנפתח. זה תיאור של מה שקרה, ולא המלצה.',
+        found: (count, own) => [
+          { text: count === 1 ? 'גרף אחד' : `${count} גרפים`, tone: 'setup' }, { text: count === 1 ? ' בולט עכשיו' : ' בולטים עכשיו' },
+          { text: own === 0 ? '.' : own < count ? `, ${own === 1 ? 'אחד' : own} מהם ברשימה שלך.` : count === 1 ? ', והוא ברשימה שלך.' : ', כולם ברשימה שלך.' },
+        ],
+        intro: 'הקו המקווקו הוא המחיר או הממוצע שמדובר בו, והנקודות הן המקומות שבהם המחיר נגע בו. אותו קו מופיע גם בגרף שנפתח. זה תיאור של מה שקרה, ולא המלצה.',
         loading: 'בודק את הגרפים של רשימת המעקב ושל המניות הגדולות…',
         progress: (done, all) => `נבדקו ${done} מתוך ${all} מניות. הרשימה מתארכת ככל שהמחירים מגיעים.`,
         none: 'אין כרגע גרף שבולט במיוחד.',

@@ -8,6 +8,7 @@ import { inSetupOrder, type InterestingStock } from '@/src/technical/interesting
 import { SETUP_GROUPS } from '@/src/technical/setups';
 import { setupPath } from '@/src/ui/shell/paths';
 import { StockRow } from '@/src/ui/shell/StockRow';
+import { LABEL, Sentence, TITLE } from '@/src/ui/shell/type';
 import { useWatchlist, type Watchlist } from '@/src/ui/shell/useWatchlist';
 import { changeColor } from './changeColor';
 import { MiniChart } from './MiniChart';
@@ -56,20 +57,24 @@ export function InterestingCharts(): JSX.Element {
   const others = ordered.filter((stock) => !stock.own && !stock.strong);
   return (
     <>
-      <h1 className="text-5xl font-semibold tracking-tight sm:text-6xl">{t.title}</h1>
-      <p className="mt-3 max-w-[60ch] text-muted">{t.intro}</p>
+      {/* The name of the screen is small, and the largest words say how many charts stand out. */}
+      <p className={LABEL}>{t.title}</p>
+      {/* Hidden while the first answer is on its way, so that one title does not replace another before the eyes. */}
+      <h1 className={`mt-2.5 max-w-[22em] ${TITLE} lg:text-[48px] ${found || failed ? '' : 'invisible'}`}>
+        {all.length > 0 ? <Sentence pieces={t.found(all.length, own.length)} /> : found && asOf && waiting === 0 ? t.none : t.title}
+      </h1>
+      <p className="mt-4 max-w-[70ch] text-muted">{t.intro}</p>
       {!failed && (!found || waiting > 0) && (
         <p role="status" className="mt-10 text-muted">{found ? t.progress(found.scanned, found.scanned + waiting) : t.loading}</p>
       )}
       {((failed && !found) || (found && !asOf && waiting === 0)) && <p role="alert" className="mt-10 text-warn">{chart.failed}</p>}
       {found && asOf && (
         <>
-          {all.length === 0 && waiting === 0 && <p className="mt-10 text-lg">{t.none}</p>}
           {all.length > 0 && ownScanned > 0 && (
             <section aria-labelledby="group-own" className="mt-12">
-              <h2 id="group-own" className="text-2xl font-semibold tracking-tight">{t.own}</h2>
+              <h2 id="group-own" className={LABEL}>{t.own}</h2>
               {own.length === 0 ? waiting === 0 && <p className="mt-1 text-muted">{t.noneOwn}</p> : (
-                <ul className="-mx-4 mt-3">
+                <ul className="mt-3 border-b border-line">
                   {own.map((stock) => <StockItem key={stock.ticker} stock={stock} complete={asOf.complete} watchlist={watchlist} group={chart.setupNames[stock.group]} isMarked={stock.strong} />)}
                 </ul>
               )}
@@ -77,11 +82,11 @@ export function InterestingCharts(): JSX.Element {
           )}
           {all.length > 0 && (strongChecked > 0 || strongWaiting) && (
             <section aria-labelledby="group-strong" className="mt-12">
-              <h2 id="group-strong" className="text-2xl font-semibold tracking-tight">{t.strong}</h2>
+              <h2 id="group-strong" className={LABEL}>{t.strong}</h2>
               <p className="mt-1 max-w-[70ch] text-sm text-muted">{t.strongRule}</p>
               {strongWaiting && <p role="status" className="mt-2 text-muted">{t.readingReports}</p>}
               {strong.length === 0 ? !strongWaiting && waiting === 0 && <p className="mt-2 text-muted">{t.noneStrong(own.some((stock) => stock.strong))}</p> : (
-                <ul className="-mx-4 mt-3">
+                <ul className="mt-3 border-b border-line">
                   {strong.map((stock) => <StockItem key={stock.ticker} stock={stock} complete={asOf.complete} watchlist={watchlist} group={chart.setupNames[stock.group]} />)}
                 </ul>
               )}
@@ -89,16 +94,16 @@ export function InterestingCharts(): JSX.Element {
           )}
           {others.length > 0 && (
             <details className="mt-12">
-              <summary className="w-fit cursor-pointer py-1 text-2xl hover:text-muted">
-                <h2 className="ms-1 inline font-semibold tracking-tight">{t.others(others.length)}</h2>
+              <summary className="w-fit cursor-pointer py-2 text-muted hover:text-text">
+                <h2 className="ms-1 inline">{t.others(others.length)}</h2>
               </summary>
               {SETUP_GROUPS.map((group) => {
                 const stocks = others.filter((stock) => stock.group === group);
                 return stocks.length > 0 && (
                   <section key={group} aria-labelledby={`group-${group}`} className="mt-8">
-                    <h3 id={`group-${group}`} className="text-xl font-semibold tracking-tight">{t.groups[group]}</h3>
+                    <h3 id={`group-${group}`} className="text-lg font-medium">{t.groups[group]}</h3>
                     <p className="mt-1 max-w-[70ch] text-sm text-muted">{t.rules[group]}</p>
-                    <ul className="-mx-4 mt-3">
+                    <ul className="mt-3 border-b border-line">
                       {stocks.map((stock) => <StockItem key={stock.ticker} stock={stock} complete={asOf.complete} watchlist={watchlist} />)}
                     </ul>
                   </section>
@@ -106,7 +111,7 @@ export function InterestingCharts(): JSX.Element {
               })}
             </details>
           )}
-          <p className="mt-14 text-sm text-muted">
+          <p className="mt-14 text-[13px] text-faint">
             {t.checked(found.scanned)}{' '}
             {found.failed.length > 0 && <>{found.failed.length > NAMED ? t.missingMany(found.failed.length) : t.missing(found.failed.join(', '))}{' '}</>}
             {chart.source(found.sources.map((source) => chart.sources[source]).join(', '), formatBarDate(asOf.t, '1d', lang))}

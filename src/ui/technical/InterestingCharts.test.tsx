@@ -3,6 +3,7 @@ import { sampleInteresting } from '@/fixtures/technical/sampleInteresting';
 import { stripIsolates } from '@/src/i18n/bidi';
 import type { Lang } from '@/src/i18n/lang';
 import { LanguageProvider } from '@/src/i18n/LanguageProvider';
+import { MESSAGES } from '@/src/i18n/messages';
 import type { InterestingCharts as Found, InterestingStock } from '@/src/technical/interesting';
 import type { KeyLine, SetupEvent } from '@/src/technical/setups';
 import { InterestingCharts } from './InterestingCharts';
@@ -26,6 +27,29 @@ beforeEach(() => localStorage.clear());
 afterEach(() => vi.unstubAllGlobals());
 
 const rest = async () => (await screen.findByText(/^Other large stocks/)).closest('details')!;
+
+test('the largest words say how many charts stand out and how many of them are of the watchlist, and the name of the screen is small above them', async () => {
+  serve(found([{ ...NVDA, own: true }, { ...NVDA, ticker: 'V', name: 'Visa' }, { ...NVDA, ticker: 'AMD', name: 'Advanced Micro Devices', strong: true }], { ownScanned: 1 }));
+  show();
+  await rest();
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('3 charts stand out now, 1 of them in your watchlist.');
+  expect(screen.getByText('3 charts')).toHaveClass('text-setup');
+  expect(screen.getByText('Interesting charts')).not.toBe(screen.getByRole('heading', { level: 1 }));
+});
+
+test('a quiet day is said in the title', async () => {
+  serve(found([]));
+  show();
+  expect(await screen.findByRole('heading', { level: 1, name: 'No chart stands out right now.' })).toBeInTheDocument();
+});
+
+test.each([
+  ['en', 1, 0, '1 chart stands out now.'], ['en', 1, 1, '1 chart stands out now, in your watchlist.'], ['en', 4, 4, '4 charts stand out now, all in your watchlist.'],
+  ['he', 6, 4, '6 גרפים בולטים עכשיו, 4 מהם ברשימה שלך.'], ['he', 3, 1, '3 גרפים בולטים עכשיו, אחד מהם ברשימה שלך.'],
+  ['he', 1, 1, 'גרף אחד בולט עכשיו, והוא ברשימה שלך.'], ['he', 2, 2, '2 גרפים בולטים עכשיו, כולם ברשימה שלך.'], ['he', 2, 0, '2 גרפים בולטים עכשיו.'],
+] as const)('the title in %s for %i charts, %i of the watchlist', (lang, count, own, sentence) => {
+  expect(MESSAGES[lang].technical.shell.interesting.found(count, own).map(({ text }) => text).join('')).toBe(sentence);
+});
 
 test('other large stocks are folded under one heading with their number', async () => {
   serve(found([NVDA, { ...NVDA, ticker: 'V', name: 'Visa', group: 'momentum' }, { ...NVDA, ticker: 'AMD', name: 'Advanced Micro Devices', strong: true }]));
