@@ -5,6 +5,7 @@ import type { Database } from '@/src/store/db';
 import { listMarks } from '@/src/store/marks';
 import { findTicker } from '@/src/store/tickers';
 import { listTickers } from '@/src/store/watchlist';
+import { TECH_COMPANIES } from '@/src/strength/techCompanies';
 import { BIG_STOCKS } from '@/src/technical/bigStocks';
 import type { InterestingCharts, InterestingStock } from '@/src/technical/interesting';
 import { findSetup, type SetupChart } from '@/src/technical/setups';
@@ -130,6 +131,7 @@ export async function listInterestingCharts(settings: TechSettings, given?: Live
     scanned: known.length,
     failed: stocks.map(({ ticker }) => ticker).filter((ticker) => scan.failedAt.has(ticker) && !withPrices.has(ticker)),
     waiting: scan.running || storedOnly ? dueStocks(stocks, deps, scan).length : 0,
+    strongChecked: TECH_COMPANIES.length - unread.length,
     strongWaiting: isLoadingReports && unread.length > 0,
     sources: [...new Set(known.map(({ source }) => source))],
     asOf: newest && { t: newest.lastT, complete: newest.complete },

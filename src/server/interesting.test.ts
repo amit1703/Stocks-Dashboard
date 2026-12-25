@@ -63,10 +63,10 @@ test('a company with strong reports is marked, also when it is in the watchlist,
   deps.fetchSecJson = () => new Promise(() => {});
   for (const ticker of ['NVDA', 'MSFT', 'SNOW']) putCached(deps.db, 'page', ticker, loadSamplePage(ticker), deps.now());
   addTicker(deps.db, 'NVDA');
-  const { stocks, strongWaiting } = await list();
+  const { stocks, strongChecked, strongWaiting } = await list();
   expect(stocks.map(({ ticker, own, strong }) => [ticker, own, strong]).sort()).toEqual(
     [['MSFT', false, true], ['NVDA', true, true], ['SNOW', false, false], ['V', false, false]]);
-  expect(strongWaiting).toBe(true);
+  expect([strongChecked, strongWaiting]).toEqual([3, true]);
   expect((await list({ storedOnly: true })).strongWaiting).toBe(true);
 });
 

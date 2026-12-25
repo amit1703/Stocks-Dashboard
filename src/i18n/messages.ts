@@ -26,12 +26,12 @@ function sentence(facts: string[], and: string, capital = true): string {
 /** Trading days in words, as months where there are at least two. They are counted over a year at most. */
 function months(sessions: number): string {
   const count = Math.round(sessions / 21);
-  return sessions >= 252 ? 'at least a year' : count >= 2 ? `${count} months` : `${sessions} trading days`;
+  return count >= 12 ? 'a year' : count >= 2 ? `${count} months` : `${sessions} trading days`;
 }
 
 function monthsInHebrew(sessions: number): string {
   const count = Math.round(sessions / 21);
-  return sessions >= 252 ? 'שנה לפחות' : count > 2 ? `${count} חודשים` : count === 2 ? 'חודשיים' : `${sessions} ימי מסחר`;
+  return count >= 12 ? 'שנה' : count > 2 ? `${count} חודשים` : count === 2 ? 'חודשיים' : `${sessions} ימי מסחר`;
 }
 
 /** How far the price is from something, in words. Under a twentieth of a percent it would read as 0.0%. */
@@ -266,9 +266,11 @@ const en = {
     none: 'No company passes all the checks right now.',
     growth: 'revenue growth in a year',
     revenueTrend: (period: string) => `Revenue over the last periods, up to ${period}`,
-    margins: { operatingMargin: 'Operating margin', netMargin: 'Net margin' },
+    margins: { operatingMargin: 'Operating margin', netMargin: 'Net margin, not operating' },
     freeCashFlow: 'Free cash flow',
     netCash: 'Cash minus debt',
+    cashOnly: 'Cash, no reported debt',
+    onChart: (setup: string) => `On the chart: ${setup}`,
     watch: (concerns: Concern[]) => concerns.map((concern) => ({
       growsSlower: 'Growth is slowing', marginDown: 'Margin is down', cashFlowTurned: 'Cash flow was negative last quarter',
     } satisfies Record<Concern, string>)[concern]).join(' · '),
@@ -308,7 +310,7 @@ const en = {
         brokenResistance: 'Broken resistance', resistance: 'Resistance', support: 'Support', brokenSupport: 'Broken support',
       } satisfies Record<KeyLineRole, string>,
       setupNames: {
-        breakout: 'Breakout', nearBreakout: 'Close to a breakout', momentum: 'Strong momentum', average: 'Crossed the 200-day average',
+        breakout: 'Breakout', nearBreakout: 'Close to a breakout', momentum: 'Strong rise', average: 'Crossed the 200-day average',
         nearSupport: 'Close to support', breakdown: 'Broke support', unusual: 'Unusual volume',
       } satisfies Record<SetupGroup, string>,
       /** A few words at the candle where it happened. */
@@ -434,28 +436,34 @@ const en = {
       backToList: 'Back to Technical',
       interesting: {
         title: 'Interesting charts',
-        intro: 'Stocks of your watchlist, and other large stocks, whose daily chart shows something now. The dashed line is the price or the average that it is about, and the dots are where the price touched it. The same line is on the chart that opens. This describes what happened and is not advice.',
+        intro: 'Stocks whose daily chart shows something now: first your watchlist, then the companies with strong reports, and then other large stocks. The dashed line is the price or the average that it is about, and the dots are where the price touched it. The same line is on the chart that opens. This describes what happened and is not advice.',
         loading: 'Checking the charts of your watchlist and of the large stocks…',
         progress: (done: number, all: number) => `Checked ${done} of ${all} stocks. The list grows as the prices arrive.`,
         none: 'No chart stands out right now.',
         own: 'From your watchlist',
         noneOwn: 'None of your stocks stands out right now.',
+        strong: 'Strong companies',
+        strongRule: 'Companies from the list of strong companies in Fundamentals, chosen by their reports.',
+        noneStrong: (inOwn: boolean) => `No ${inOwn ? 'other ' : ''}strong company stands out right now.`,
+        readingReports: 'Reading the reports of the large companies, to see which of them are strong…',
+        strongMark: 'Strong company',
+        others: (count: number) => `Other large stocks (${count})`,
         checked: (count: number) => (count === 1 ? '1 stock was checked.' : `${count} stocks were checked.`),
         missing: (tickers: string) => `No prices for: ${tickers}.`,
         missingMany: (count: number) => `No prices for ${count} stocks.`,
         oldPrices: (date: string) => `Prices from ${date}`,
         smallChart: 'Closing prices of the last six months',
         groups: {
-          breakout: 'Just broke out', nearBreakout: 'Close to a breakout', momentum: 'Strong momentum', average: 'Crossed the 200-day average',
+          breakout: 'Just broke out', nearBreakout: 'Close to a breakout', momentum: 'Strong rise', average: 'Crossed the 200-day average',
           nearSupport: 'Close to support', breakdown: 'Broke support', unusual: 'Unusual volume',
         } satisfies Record<SetupGroup, string>,
         /** What a stock must show to stand in the group. The numbers are those at the top of setups.ts. */
         rules: {
           breakout: 'In the last five trading days the price closed above a resistance that had held for at least three months, on high volume or with a sharp rise.',
-          nearBreakout: 'Rising, and at most one ordinary day of trading below a resistance that has held for at least three months.',
-          momentum: 'Up at least 20% in three months, and close to the high of the year.',
+          nearBreakout: 'Rising, and close to a resistance that has held for at least three months: the distance is smaller than what this stock moves on an ordinary day. The distance in percent is beside each stock.',
+          momentum: 'Up at least 20% in three months, close to the high of the year, and above its 200-day average, which is rising.',
           average: 'The price moved to the other side of the average, after about two months or more on one side.',
-          nearSupport: 'Falling, and at most one ordinary day of trading above a support that has held for at least three months.',
+          nearSupport: 'Falling, and close to a support that has held for at least three months: the distance is smaller than what this stock moves on an ordinary day. The distance in percent is beside each stock.',
           breakdown: 'In the last five trading days the price closed below a support that had held for at least three months, on high volume or with a sharp fall.',
           unusual: 'At least twice the average of the last 50 days.',
         } satisfies Record<SetupGroup, string>,
@@ -482,19 +490,21 @@ const en = {
           return `Broke ${up ? 'above resistance' : 'below support'} at ${price(event.line.price)}${event.daysAgo === 0 ? '' : ','} ${when}, and is now ${percent(event.pctAway)} ${up ? 'above' : 'below'} it.`;
         },
         /** The facts behind an event, or null when it says everything itself. */
-        why: (event: SetupEvent, day: (t: number) => string): string | null => {
+        why: (event: SetupEvent, days: (...times: number[]) => string[]): string | null => {
           if (event.kind === 'momentum') return 'The price is above its 200-day average, and the average is rising.';
           if (event.kind !== 'break' && event.kind !== 'near') return null;
           const { line } = event;
           const ceiling = event.kind === 'break' ? event.direction === 'up' : event.side === 'above';
           const beyond = ceiling ? 'above' : 'below';
-          const extreme = `the ${ceiling ? 'highest' : 'lowest'} price of the year`;
-          const [first, last] = [line.touches[0], line.touches[line.touches.length - 1]];
-          const facts = line.own ? ['You added this line.']
-            : line.touches.length === 1 ? [`It is ${extreme}, from ${day(first.t)}.`]
+          const name = `The ${ceiling ? 'resistance' : 'support'}`;
+          const was = event.kind === 'break' ? 'was' : 'is';
+          const extreme = `the ${ceiling ? 'high' : 'low'} of the year`;
+          const [first, last] = days(...[...line.touches.slice(0, 1), ...line.touches.slice(-1)].map(({ t }) => t));
+          const facts = line.own ? [`${name} ${was} a line you added.`]
+            : line.touches.length === 1 ? [`${name} ${was} ${extreme}, from ${first}.`]
               : [
-                `${ceiling ? 'Rises' : 'Falls'} stopped there ${line.touches.length} times between ${day(first.t)} and ${day(last.t)}, with no close ${beyond} it for ${months(line.held)}.`,
-                ...(line.yearExtreme ? [`It is also ${extreme}.`] : []),
+                `${ceiling ? 'Rises' : 'Falls'} stopped there ${line.touches.length} times between ${first} and ${last}, with no close ${beyond} it for ${months(line.held)}.`,
+                ...(line.yearExtreme ? [`${name} ${was} also ${extreme}.`] : []),
               ];
           if (event.kind === 'near') facts.push(`A close ${beyond} it would be a ${ceiling ? 'breakout' : 'break of support'}.`);
           else if (event.volume !== null) {
@@ -749,9 +759,11 @@ const he: Messages = {
     none: 'אין כרגע חברה שעומדת בכל התנאים.',
     growth: 'צמיחת הכנסות בשנה',
     revenueTrend: (period) => `ההכנסות בתקופות האחרונות, עד ${periodLabel(period, 'he')}`,
-    margins: { operatingMargin: 'שולי רווח תפעולי', netMargin: 'שולי רווח נקי' },
+    margins: { operatingMargin: 'שולי רווח תפעולי', netMargin: 'שולי רווח נקי, לא תפעולי' },
     freeCashFlow: 'תזרים חופשי',
     netCash: 'מזומן פחות חוב',
+    cashOnly: 'מזומן, בלי חוב מדווח',
+    onChart: (setup) => `בגרף: ${setup}`,
     watch: (concerns) => concerns.map((concern) => ({
       growsSlower: 'הצמיחה מאטה', marginDown: 'שולי הרווח ירדו', cashFlowTurned: 'התזרים היה שלילי ברבעון האחרון',
     })[concern]).join(' · '),
@@ -791,7 +803,7 @@ const he: Messages = {
         brokenResistance: 'ההתנגדות שנפרצה', resistance: 'התנגדות', support: 'תמיכה', brokenSupport: 'התמיכה שנשברה',
       },
       setupNames: {
-        breakout: 'פריצה', nearBreakout: 'לקראת פריצה', momentum: 'מומנטום חזק', average: 'חציית ממוצע 200 הימים',
+        breakout: 'פריצה', nearBreakout: 'לקראת פריצה', momentum: 'עלייה חזקה', average: 'חציית ממוצע 200 הימים',
         nearSupport: 'קרובה לתמיכה', breakdown: 'שבירת תמיכה', unusual: 'נפח מסחר חריג',
       },
       setupMark: (event) => {
@@ -913,27 +925,33 @@ const he: Messages = {
       backToList: 'חזרה למסך הטכני',
       interesting: {
         title: 'גרפים מעניינים',
-        intro: 'מניות מרשימת המעקב שלך, ומניות גדולות נוספות, שקורה עכשיו משהו בגרף היומי שלהן. הקו המקווקו הוא המחיר או הממוצע שמדובר בו, והנקודות הן המקומות שבהם המחיר נגע בו. אותו קו מופיע גם בגרף שנפתח. זה תיאור של מה שקרה, ולא המלצה.',
+        intro: 'מניות שקורה עכשיו משהו בגרף היומי שלהן: קודם רשימת המעקב שלך, אחריה חברות עם דוחות חזקים, ובסוף שאר המניות הגדולות. הקו המקווקו הוא המחיר או הממוצע שמדובר בו, והנקודות הן המקומות שבהם המחיר נגע בו. אותו קו מופיע גם בגרף שנפתח. זה תיאור של מה שקרה, ולא המלצה.',
         loading: 'בודק את הגרפים של רשימת המעקב ושל המניות הגדולות…',
         progress: (done, all) => `נבדקו ${done} מתוך ${all} מניות. הרשימה מתארכת ככל שהמחירים מגיעים.`,
         none: 'אין כרגע גרף שבולט במיוחד.',
         own: 'מרשימת המעקב שלך',
         noneOwn: 'אף אחת מהמניות שלך לא בולטת כרגע.',
+        strong: 'חברות חזקות',
+        strongRule: 'חברות מרשימת החברות החזקות במסך הפונדמנטלי, שנבחרו לפי הדוחות שלהן.',
+        noneStrong: (inOwn) => `אין כרגע חברה חזקה ${inOwn ? 'נוספת ' : ''}שהגרף שלה בולט.`,
+        readingReports: 'קורא את הדוחות של החברות הגדולות, כדי לדעת אילו מהן חזקות…',
+        strongMark: 'חברה חזקה',
+        others: (count) => `שאר המניות הגדולות (${count})`,
         checked: (count) => (count === 1 ? 'נבדקה מניה אחת.' : `נבדקו ${count} מניות.`),
         missing: (tickers) => isolateLatin(`אין מחירים עבור: ${tickers}.`),
         missingMany: (count) => `אין מחירים ל-${count} מניות.`,
         oldPrices: (date) => `מחירים מ-${date}`,
         smallChart: 'מחירי הסגירה בחצי השנה האחרונה',
         groups: {
-          breakout: 'פרצו עכשיו', nearBreakout: 'לקראת פריצה', momentum: 'מומנטום חזק', average: 'חצו את ממוצע 200 הימים',
+          breakout: 'פרצו עכשיו', nearBreakout: 'לקראת פריצה', momentum: 'עלייה חזקה', average: 'חצו את ממוצע 200 הימים',
           nearSupport: 'קרובות לתמיכה', breakdown: 'שברו תמיכה', unusual: 'נפח מסחר חריג',
         },
         rules: {
           breakout: 'בחמשת ימי המסחר האחרונים המחיר סגר מעל התנגדות שהחזיקה לפחות שלושה חודשים, בנפח גבוה או בעלייה חדה.',
-          nearBreakout: 'בעלייה, ובמרחק של יום מסחר רגיל אחד לכל היותר מתחת להתנגדות שמחזיקה לפחות שלושה חודשים.',
-          momentum: 'עלייה של לפחות 20% בשלושה חודשים, וקרוב לשיא השנה.',
+          nearBreakout: 'בעלייה, וקרובות להתנגדות שמחזיקה לפחות שלושה חודשים: המרחק קטן מהתנועה של יום רגיל במניה הזאת. המרחק באחוזים כתוב ליד כל מניה.',
+          momentum: 'עלייה של לפחות 20% בשלושה חודשים, קרוב לשיא השנה ומעל ממוצע 200 הימים, שנמצא בעלייה.',
           average: 'המחיר עבר לצד השני של הממוצע, אחרי כחודשיים או יותר בצד אחד.',
-          nearSupport: 'בירידה, ובמרחק של יום מסחר רגיל אחד לכל היותר מעל תמיכה שמחזיקה לפחות שלושה חודשים.',
+          nearSupport: 'בירידה, וקרובות לתמיכה שמחזיקה לפחות שלושה חודשים: המרחק קטן מהתנועה של יום רגיל במניה הזאת. המרחק באחוזים כתוב ליד כל מניה.',
           breakdown: 'בחמשת ימי המסחר האחרונים המחיר סגר מתחת לתמיכה שהחזיקה לפחות שלושה חודשים, בנפח גבוה או בירידה חדה.',
           unusual: 'לפחות פי שניים מהממוצע של 50 הימים האחרונים.',
         },
@@ -959,19 +977,21 @@ const he: Messages = {
           }
           return `${up ? 'פרצה את ההתנגדות' : 'שברה את התמיכה'} ב-${price(event.line.price)} ${when}, ונמצאת עכשיו ${percent(event.pctAway)} ${up ? 'מעליה' : 'מתחתיה'}.`;
         },
-        why: (event, day) => {
+        why: (event, days) => {
           if (event.kind === 'momentum') return 'המחיר נמצא מעל ממוצע 200 הימים, והממוצע עולה.';
           if (event.kind !== 'break' && event.kind !== 'near') return null;
           const { line } = event;
           const ceiling = event.kind === 'break' ? event.direction === 'up' : event.side === 'above';
           const beyond = ceiling ? 'מעליה' : 'מתחתיה';
-          const extreme = `המחיר ${ceiling ? 'הגבוה' : 'הנמוך'} ביותר בשנה האחרונה`;
-          const [first, last] = [line.touches[0], line.touches[line.touches.length - 1]];
-          const facts = line.own ? ['זה קו שהוספת לגרף.']
-            : line.touches.length === 1 ? [`זה ${extreme}, מתאריך ${day(first.t)}.`]
+          const name = ceiling ? 'ההתנגדות' : 'התמיכה';
+          const was = event.kind === 'break' ? 'הייתה' : 'היא';
+          const extreme = ceiling ? 'שיא השנה' : 'שפל השנה';
+          const [first, last] = days(...[...line.touches.slice(0, 1), ...line.touches.slice(-1)].map(({ t }) => t));
+          const facts = line.own ? [`${name} ${was} קו שהוספת לגרף.`]
+            : line.touches.length === 1 ? [`${name} ${was} ${extreme}, מתאריך ${first}.`]
               : [
-                `${ceiling ? 'עליות' : 'ירידות'} נעצרו שם ${line.touches.length === 2 ? 'פעמיים' : `${line.touches.length} פעמים`}, בין ${day(first.t)} ל-${day(last.t)}, ובמשך ${monthsInHebrew(line.held)} לא הייתה סגירה ${beyond}.`,
-                ...(line.yearExtreme ? [`זה גם ${extreme}.`] : []),
+                `${ceiling ? 'עליות' : 'ירידות'} נעצרו שם ${line.touches.length === 2 ? 'פעמיים' : `${line.touches.length} פעמים`}, בין ${first} ל-${last}, ובמשך ${monthsInHebrew(line.held)} לא הייתה סגירה ${beyond}.`,
+                ...(line.yearExtreme ? [`${name} ${was} גם ${extreme}.`] : []),
               ];
           if (event.kind === 'near') facts.push(`סגירה ${beyond} תהיה ${ceiling ? 'פריצה' : 'שבירה'}.`);
           else if (event.volume !== null) {
