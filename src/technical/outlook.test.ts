@@ -11,14 +11,14 @@ const year = (close: number, high: number, low: number): Partial<Readout> => ({
 });
 
 test('the trend is the long one, and the medium one while there is no 200-day average', () => {
-  expect(outlook({ trend: { short: 'down', medium: 'down', long: 'up' } }).trend).toBe('up');
-  expect(outlook({ trend: { short: 'up', medium: 'down', long: null } }).trend).toBe('down');
+  expect(outlook({ trend: { short: 'down', medium: 'down', long: 'up' } }).trend).toEqual({ state: 'up', horizon: 'long' });
+  expect(outlook({ trend: { short: 'up', medium: 'down', long: null } }).trend).toEqual({ state: 'down', horizon: 'medium' });
 });
 
 test.each([
   ['above', 1, 'strong'], ['above', -1, 'weakening'], ['below', 1, 'recovering'], ['below', -1, 'weak'],
-] as const)('EMA 9 %s EMA 21 and the price %d%% from EMA 9: %s', (state, ema9, momentum) => {
-  expect(outlook({ emaCross: { state, barsSince: 3 }, pctFrom: from(ema9) }).momentum).toBe(momentum);
+] as const)('EMA 9 %s EMA 21 and the price %d%% from EMA 9: %s', (state, ema9, shortTerm) => {
+  expect(outlook({ emaCross: { state, barsSince: 3 }, pctFrom: from(ema9) }).shortTerm).toBe(shortTerm);
 });
 
 test('volume against its average', () => {
@@ -33,7 +33,7 @@ test('the place in the range of the year', () => {
 });
 
 test('without enough history the words are missing', () => {
-  expect(outlook({ emaCross: null, trend: { short: null, medium: null, long: null } })).toMatchObject({ momentum: null, trend: null });
+  expect(outlook({ emaCross: null, trend: { short: null, medium: null, long: null } })).toMatchObject({ shortTerm: null, trend: null });
 });
 
 describe('a clear line or channel', () => {
