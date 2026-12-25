@@ -49,7 +49,7 @@ function recordVisit({ db, now }: LiveDeps): void {
   setNewsState(db, 'lastVisit', now().toISOString());
 }
 
-async function runAll(requests: NewsRequest[]): Promise<{ items: NewsItem[]; failed: Map<NewsSourceId, number> }> {
+export async function runAll(requests: NewsRequest[]): Promise<{ items: NewsItem[]; failed: Map<NewsSourceId, number> }> {
   const items: NewsItem[] = [];
   const failed = new Map<NewsSourceId, number>();
   const waiting = [...requests];

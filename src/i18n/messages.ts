@@ -6,6 +6,7 @@ import type { SetupEvent, SetupGroup } from '@/src/technical/setups';
 import type { CandleSourceId, Stance, Timeframe, TrendState } from '@/src/technical/types';
 import type { OverlaySwitch } from '@/src/ui/technical/overlays';
 import { isolate, isolateLatin } from './bidi';
+import { periodLabel } from './labels';
 import type { Lang } from './lang';
 
 /** Facts as one sentence. `and` stands before the last one, with its spaces: in Hebrew it is part of the next word. */
@@ -20,6 +21,7 @@ const en = {
   appDescription: 'Quarterly fundamentals of US-listed companies, explained in plain English.',
   glossary: 'Glossary',
   glossaryEmpty: 'The glossary is being written.',
+  inEnglish: 'In English:',
 
   search: 'Search ticker or company',
   companies: 'Companies',
@@ -61,6 +63,12 @@ const en = {
     growth: 'Growth', profitability: 'Profitability', cash: 'Cash and investment',
     balance: 'Balance sheet and shares', price: 'Price against results',
   },
+  moreCharts: (names: string[]) => (names.length === 1 ? `1 more chart: ${names[0]}` : `${names.length} more charts: ${names.join(', ')}`),
+  fewerCharts: 'Show fewer charts',
+  resultsOf: (period: string) => `Results of ${period}`,
+  market: { title: 'At the current price', cap: 'Market cap', range52w: '52-week range', nextReport: 'Next report', estimated: 'estimated date' },
+  changeToday: 'Daily change',
+  companyNews: { title: 'Latest news', loading: 'Loading headlines…', none: 'No news about this company from the last few weeks.', failed: 'The headlines could not be loaded.', translated: 'Headlines translated by AI.' },
   period: 'Period',
   range: 'Range',
   views: { quarterly: 'Quarterly', annual: 'Annual' },
@@ -79,7 +87,6 @@ const en = {
   valuationBasis: (price: string) => `Trailing twelve months at ${price}`,
   allFigures: 'All figures',
 
-  whatItShows: 'What it shows',
   learnMore: 'Learn more',
   learnMoreAbout: (title: string) => `Learn more about ${title}`,
   forThisKind: 'For this kind of company',
@@ -312,6 +319,7 @@ const he: Messages = {
   appDescription: 'הנתונים הרבעוניים של חברות שנסחרות בארה״ב, עם הסברים בשפה פשוטה.',
   glossary: 'מילון מונחים',
   glossaryEmpty: 'המילון עדיין בכתיבה.',
+  inEnglish: 'באנגלית:',
 
   search: 'חיפוש לפי סימול או שם חברה',
   companies: 'חברות',
@@ -353,11 +361,17 @@ const he: Messages = {
     growth: 'צמיחה', profitability: 'רווחיות', cash: 'מזומן והשקעות',
     balance: 'מאזן ומניות', price: 'המחיר מול התוצאות',
   },
+  moreCharts: (names) => (names.length === 1 ? `עוד גרף אחד: ${names[0]}` : `עוד ${names.length} גרפים: ${names.join(', ')}`),
+  fewerCharts: 'להציג פחות גרפים',
+  resultsOf: (period) => `התוצאות של ${period}`,
+  market: { title: 'לפי המחיר הנוכחי', cap: 'שווי שוק', range52w: 'טווח 52 שבועות', nextReport: 'הדוח הבא', estimated: 'תאריך משוער' },
+  changeToday: 'שינוי יומי',
+  companyNews: { title: 'חדשות אחרונות', loading: 'טוען כותרות…', none: 'אין חדשות על החברה מהשבועות האחרונים.', failed: 'לא ניתן היה לטעון את הכותרות.', translated: 'הכותרות תורגמו על ידי AI.' },
   period: 'תקופה',
   range: 'טווח',
   views: { quarterly: 'רבעוני', annual: 'שנתי' },
   ranges: { 20: '5 שנים', 12: '3 שנים', 4: 'שנה' },
-  changes: { qoq: 'רבעוני QoQ', yoy: 'שנתי YoY' },
+  changes: { qoq: 'רבעוני', yoy: 'שנתי' },
   points: 'נק׳',
   flags: {
     derived: 'חושב מנתונים מצטברים מתחילת השנה',
@@ -371,7 +385,6 @@ const he: Messages = {
   valuationBasis: (price) => `לפי התוצאות של 12 החודשים האחרונים ומחיר מניה של ${price}`,
   allFigures: 'כל המספרים',
 
-  whatItShows: 'מה רואים כאן',
   learnMore: 'הסבר מלא',
   learnMoreAbout: (title) => `הסבר מלא על ${title}`,
   forThisKind: 'בחברות מהסוג הזה',
@@ -437,7 +450,7 @@ const he: Messages = {
     failed: 'נתוני החברות לא זמינים כרגע. אפשר לנסות שוב בעוד רגע.',
     none: 'אין כרגע חברה שעומדת בכל התנאים.',
     growth: 'צמיחה בשנה',
-    revenueTrend: (period) => `ההכנסות בתקופות האחרונות, עד ${isolate(period)}`,
+    revenueTrend: (period) => `ההכנסות בתקופות האחרונות, עד ${periodLabel(period, 'he')}`,
     margins: { operatingMargin: 'שולי רווח תפעולי', netMargin: 'שולי רווח נקי' },
     freeCashFlow: 'תזרים חופשי',
     netCash: 'מזומן פחות חוב',

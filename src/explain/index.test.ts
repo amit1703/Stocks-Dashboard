@@ -20,32 +20,28 @@ function withGrowth(previous: number, latest: number): CompanyPageData {
 }
 
 describe('getExplanation', () => {
-  test.each(['revenue', 'revenueGrowth'] as const)('%s says how the pace of growth changed', (id) => {
-    expect(explain(withGrowth(0.71, 1.03), id).thisPeriod).toMatch(/ Growth is speeding up\.$/);
-    expect(explain(withGrowth(1.03, 0.71), id).thisPeriod).toMatch(/ Growth is slowing down\.$/);
-    expect(explain(withGrowth(0.71, 0.715), id).thisPeriod).toMatch(/ Growth is steady\.$/);
+  test('revenue growth says how its pace changed, and the page of revenue says it too', () => {
+    for (const [previous, latest, text] of [[0.71, 1.03, 'Growth is speeding up.'], [1.03, 0.71, 'Growth is slowing down.'], [0.71, 0.715, 'Growth is steady.']] as const) {
+      expect(explain(withGrowth(previous, latest), 'revenueGrowth').summary).toBe(text);
+      expect(explain(withGrowth(previous, latest), 'revenue').detail).toContain(text);
+    }
   });
 
   test('other cards say nothing about the pace of growth', () => {
-    expect(explain(page('NVDA'), 'capex').thisPeriod).not.toMatch(/Growth is/);
+    expect(explain(page('NVDA'), 'capex').detail).not.toMatch(/Growth is/);
   });
 
-  test('has no sentence for a card without data', () => {
-    expect(explain(page('SNOW'), 'inventory').thisPeriod).toBeNull();
-    expect(explain(page('TSM'), 'valuation').thisPeriod).toBeNull();
-  });
-
-  test('describes P/S when a loss leaves no P/E', () => {
-    const p = page('NVDA');
-    p.quarterly.cards.find((c) => c.id === 'valuation')!.series[0].points.at(-1)!.value = null;
-    expect(explain(p, 'valuation').thisPeriod).toMatch(/^P\/S is /);
+  test('has no sentence for a card without data, or for the multiples', () => {
+    expect(explain(page('SNOW'), 'inventory').summary).toBeNull();
+    expect(explain(page('TSM'), 'valuation').summary).toBeNull();
+    expect(explain(page('NVDA'), 'valuation').summary).toBeNull();
   });
 
   test('describes operating margin when gross margin is not reported', () => {
     const p = page('NVDA');
     const margins = p.quarterly.cards.find((c) => c.id === 'margins')!;
     for (const point of margins.series[0].points) point.value = null;
-    expect(explain(p, 'margins').thisPeriod).toMatch(/^Operating margin was /);
+    expect(explain(p, 'margins').summary).toMatch(/^Operating margin rose /);
   });
 
   test('compares the pace only with the quarter just before', () => {
@@ -53,7 +49,7 @@ describe('getExplanation', () => {
     const revenue = p.quarterly.cards.find((c) => c.id === 'revenue')!;
     p.quarterly.periods.splice(-2, 1);
     revenue.series[0].points.splice(-2, 1);
-    expect(explain(p, 'revenue').thisPeriod).not.toMatch(/Growth is/);
+    expect(explain(p, 'revenue').detail ?? '').not.toMatch(/Growth is/);
   });
 
   test('adds the note of the company type only where one exists', () => {
@@ -69,17 +65,13 @@ describe('getExplanation', () => {
     expect(learnMore.every((l) => l.body.length > 0)).toBe(true);
   });
 
-  test('names the period block after the view', () => {
-    expect(explain(page('NVDA'), 'revenue').periodHeading).toBe('This quarter');
-    expect(explain(page('NVDA'), 'revenue', 'annual').periodHeading).toBe('This year');
-  });
-
   test.each(SAMPLE_TICKERS)('%s: every card is explained without advice', (ticker) => {
     const p = page(ticker);
     for (const view of ['quarterly', 'annual'] as const) {
       for (const card of p[view].cards) {
         const e = getExplanation(card, p[view].periods, p.company, view);
         expect(e.what).not.toBe('');
+        expect(e.summary ?? '').not.toMatch(/\$|\d\.\d/); // the figures are in the tiles
         expect(JSON.stringify(e)).not.toMatch(/\b(buy|sell|cheap|expensive|undervalued|overvalued|should)\b|NaN|undefined/i);
       }
     }

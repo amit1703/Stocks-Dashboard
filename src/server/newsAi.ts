@@ -19,7 +19,7 @@ const TRANSLATED = 150;        // the top stories; the rest stay in English
 const VERSION = 1;             // raise it when the prompt changes, to write the summaries again
 
 export interface NewsAiDeps { news: NewsDeps; generate: Generate | null; }
-const aiDeps = (): NewsAiDeps => {
+export const aiDeps = (): NewsAiDeps => {
   const key = process.env.GEMINI_API_KEY?.trim();
   return { news: newsDeps(), generate: key ? geminiClient(key, process.env.GEMINI_MODEL?.trim() || undefined) : null };
 };
@@ -98,22 +98,47 @@ async function translate(news: NewsDeps, lang: Lang, generate: Generate): Promis
   return translations.length > 0;
 }
 
+/** Runs one request to the model. After a failure none is made for a while, and the page says why. */
+async function attempt(news: NewsDeps, name: string, work: () => Promise<boolean>): Promise<boolean> {
+  try {
+    return await work();
+  } catch (error) {
+    console.warn(`The news could not be processed (${name}):`, error);
+    paused.set(news.live.db, { until: news.live.now().getTime() + PAUSE, note: error instanceof GeminiError ? error.message : 'Gemini gave no usable answer.' });
+    return false;
+  }
+}
+
+/** Translates the given stories, those that have no translation yet. Two open tabs share one request. */
+export async function translateMissing(stories: NewsStory[], { news, generate }: NewsAiDeps): Promise<void> {
+  const { db } = news.live;
+  const done = new Set(listTranslations(db, 'he').map(({ id }) => id));
+  const missing = stories.filter(({ id }) => !done.has(id));
+  if (!generate || pauseOf(news) || missing.length === 0) return;
+  const tasks = running.get(db) ?? new Map<string, Promise<boolean>>();
+  running.set(db, tasks);
+  const name = `stories:${missing.map(({ id }) => id).join(' ')}`;
+  const task = tasks.get(name) ?? attempt(news, name, async () => {
+    saveTranslations(db, 'he', await translateStories(missing, generate));
+    return true;
+  }).finally(() => tasks.delete(name));
+  tasks.set(name, task);
+  await task;
+}
+
 /** Adds the summary or a batch of headlines. The caller asks again while there is more. */
 export async function updateNewsAi(lang: Lang, part: NewsAiPart, given?: NewsAiDeps): Promise<NewsAi> {
   if (!given && isFixtureMode()) return readNewsAi(lang);
   const deps = given ?? aiDeps();
   const { generate, news } = deps;
   if (!generate || pauseOf(news)) return readNewsAi(lang, deps);
-  const { db, now } = news.live;
+  const { db } = news.live;
   const tasks = running.get(db) ?? new Map<string, Promise<boolean>>();
   running.set(db, tasks);
   // Two open tabs share one request instead of paying twice.
   const name = `${part}:${lang}`;
-  const task = tasks.get(name) ?? (part === 'summary' ? summarize : translate)(news, lang, generate).catch((error) => {
-    console.warn(`The news could not be processed (${name}):`, error);
-    paused.set(db, { until: now().getTime() + PAUSE, note: error instanceof GeminiError ? error.message : 'Gemini gave no usable answer.' });
-    return false;
-  }).finally(() => tasks.delete(name));
+  const task = tasks.get(name) ?? attempt(news, name, () => (part === 'summary' ? summarize : translate)(news, lang, generate))
+    .finally(() => tasks.delete(name));
   tasks.set(name, task);
   const added = await task;
   const result = readNewsAi(lang, deps);

@@ -4,16 +4,16 @@ import { isolateLatin } from '@/src/i18n/bidi';
 import type { Lang } from '@/src/i18n/lang';
 import { loadCardContent } from './content';
 import { PHRASES } from './phrases';
-import { describePace, describeSeriesParts, indexBefore, lastReportedIndex } from './sentences';
+import {
+  describeCashAgainstDebt, describeInventoryAgainstRevenue, describeMove, describePace, describeStreak, indexBefore, lastReportedIndex,
+} from './sentences';
 
 export interface Explanation {
   what: string;
-  thisPeriod: string | null;
-  /** The first sentence of thisPeriod: the figure and how it changed. */
-  headline: string | null;
-  /** What thisPeriod says after its first sentence. */
+  /** Where the latest period stands, in one sentence without figures. */
+  summary: string | null;
+  /** What else the history shows, for the page of the chart. */
   detail: string | null;
-  periodHeading: string;
   learnMore: { heading: string; body: string }[];
   typeNote: string | null;
 }
@@ -39,14 +39,15 @@ function paceOf(card: CardData, series: Series, periods: Period[], lang: Lang): 
   return describePace(growth(last), growth(indexBefore(periods, last, 1)), lang);
 }
 
-function describeCard(
-  card: CardData, periods: Period[], currency: string, view: 'quarterly' | 'annual', lang: Lang,
-): string[] | null {
+function describeCard(card: CardData, periods: Period[], view: 'quarterly' | 'annual', lang: Lang): { summary: string | null; detail: string | null } {
   const series = describedSeries(card);
-  if (!series || card.status === 'notReported' || card.status === 'unavailable') return null;
-  const sentences = describeSeriesParts(series, periods, view, currency, lang);
-  const pace = sentences && paceOf(card, series, periods, lang);
-  return sentences && (pace ? [...sentences, pace] : sentences);
+  if (!series || card.status === 'notReported' || card.status === 'unavailable') return { summary: null, detail: null };
+  const pace = paceOf(card, series, periods, lang);
+  if (card.id === 'revenueGrowth') return { summary: pace ?? describeMove(series, periods, view, lang), detail: null };
+  const summary = (card.id === 'cashDebt' && describeCashAgainstDebt(card, lang))
+    || (card.id === 'inventory' && describeInventoryAgainstRevenue(card, lang))
+    || describeMove(series, periods, view, lang);
+  return { summary, detail: [pace, summary && describeStreak(series, periods, view, lang)].filter(Boolean).join(' ') || null };
 }
 
 export function getExplanation(
@@ -55,15 +56,12 @@ export function getExplanation(
   const { what, learnMore, typeNotes } = loadCardContent(card.id, lang);
   const { headings } = PHRASES[lang];
   const show = lang === 'he' ? isolateLatin : (text: string) => text;
-  const sentences = describeCard(card, periods, company.currency, view, lang);
-  const detail = sentences?.slice(1).join(' ');
+  const { summary, detail } = describeCard(card, periods, view, lang);
   const typeNote = typeNotes?.[company.companyType];
   return {
     what: show(what),
-    thisPeriod: sentences && show(sentences.join(' ')),
-    headline: sentences && show(sentences[0]),
-    detail: detail ? show(detail) : null,
-    periodHeading: headings[view],
+    summary: summary && show(summary),
+    detail: detail && show(detail),
     learnMore: (['definition', 'calculation', 'whyItMatters', 'watchFor'] as const)
       .map((part) => ({ heading: headings[part], body: show(learnMore[part]) })),
     typeNote: typeNote ? show(typeNote) : null,

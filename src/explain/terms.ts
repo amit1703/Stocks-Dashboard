@@ -5,15 +5,14 @@ import type { Lang } from '@/src/i18n/lang';
 
 export interface GlossaryItem {
   id: string; term: string; short: string; long: string;
-  /** The English term, beside a Hebrew one: it is what reports and other sites use. */
-  english?: string;
+  /** For a Hebrew entry: the English abbreviation that reports and other sites use. Only the glossary shows it. */
+  abbreviation?: string;
 }
 
-const englishTerms = new Map(english.map((g) => [g.id, g.term]));
 const GLOSSARY: Record<Lang, GlossaryItem[]> = {
   en: english,
-  he: hebrew.map(({ id, term, short, long }) => ({
-    id, term, short: isolateLatin(short), long: isolateLatin(long), english: englishTerms.get(id),
+  he: hebrew.map(({ id, term, short, long, abbreviation }) => ({
+    id, term, short: isolateLatin(short), long: isolateLatin(long), ...(abbreviation && { abbreviation }),
   })),
 };
 

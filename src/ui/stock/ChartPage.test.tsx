@@ -22,7 +22,7 @@ test('shows the chart with its sentence, the figures for context and the full ex
   const page = sample('NVDA');
   show('NVDA', 'revenue');
   expect(screen.getByRole('heading', { level: 1, name: 'Revenue' })).toBeInTheDocument();
-  expect(screen.getByText(/^Revenue was/)).toBeInTheDocument();
+  expect(screen.getByText('Revenue rose from a year ago and from last quarter.')).toBeInTheDocument();
   const latest = page.quarterly.cards[0].series[0].points.at(-1)!.value;
   expect(screen.getByTestId('stat-latest')).toHaveTextContent(`Latest${formatValue(latest, 'currency', 'USD')}Q3 FY27`);
   expect(screen.getByTestId('stat-yearEarlier')).toHaveTextContent('Q3 FY26');

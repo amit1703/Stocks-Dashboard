@@ -7,19 +7,19 @@ const METRICS_HE: Record<MetricId, string> = {
   grossProfit: 'רווח גולמי',
   operatingIncome: 'רווח תפעולי',
   netIncome: 'רווח נקי',
-  epsDiluted: 'רווח מדולל למניה (EPS)',
+  epsDiluted: 'רווח מדולל למניה',
   sharesDiluted: 'מספר מניות מדולל',
   operatingCashFlow: 'תזרים מפעילות שוטפת',
-  capex: 'השקעות הוניות (Capex)',
-  rnd: 'מחקר ופיתוח (R&D)',
-  sbc: 'תגמול מבוסס מניות (SBC)',
+  capex: 'השקעות הוניות',
+  rnd: 'מחקר ופיתוח',
+  sbc: 'תגמול מבוסס מניות',
   cash: 'מזומן',
   shortTermInvestments: 'השקעות לטווח קצר',
   totalDebt: 'סך החוב',
   inventory: 'מלאי',
-  freeCashFlow: 'תזרים חופשי (FCF)',
-  revenueGrowthYoY: 'צמיחת הכנסות שנתית (YoY)',
-  revenueGrowthQoQ: 'צמיחת הכנסות רבעונית (QoQ)',
+  freeCashFlow: 'תזרים חופשי',
+  revenueGrowthYoY: 'צמיחת הכנסות שנתית',
+  revenueGrowthQoQ: 'צמיחת הכנסות רבעונית',
   grossMargin: 'שולי רווח גולמי',
   operatingMargin: 'שולי רווח תפעולי',
   netMargin: 'שולי רווח נקי',
@@ -28,21 +28,21 @@ const METRICS_HE: Record<MetricId, string> = {
   rndPctRevenue: 'מחקר ופיתוח כאחוז מההכנסות',
   sbcPctRevenue: 'תגמול במניות כאחוז מההכנסות',
   cashAndInvestments: 'מזומן והשקעות לטווח קצר',
-  inventoryGrowthYoY: 'גידול שנתי במלאי (YoY)',
-  pe: 'מכפיל רווח (P/E)',
-  ps: 'מכפיל מכירות (P/S)',
-  pfcf: 'מכפיל תזרים חופשי (P/FCF)',
+  inventoryGrowthYoY: 'גידול שנתי במלאי',
+  pe: 'מכפיל רווח',
+  ps: 'מכפיל מכירות',
+  pfcf: 'מכפיל תזרים חופשי',
 };
 
 const CARDS_HE: Record<CardId, string> = {
   revenue: 'הכנסות',
   revenueGrowth: 'צמיחת הכנסות',
   margins: 'שולי רווח',
-  earnings: 'רווח נקי ורווח למניה (EPS)',
-  freeCashFlow: 'תזרים מזומנים חופשי (FCF)',
-  capex: 'השקעות הוניות (Capex)',
-  rnd: 'מחקר ופיתוח (R&D)',
-  sbc: 'תגמול מבוסס מניות (SBC)',
+  earnings: 'רווח נקי ורווח למניה',
+  freeCashFlow: 'תזרים מזומנים חופשי',
+  capex: 'השקעות הוניות',
+  rnd: 'מחקר ופיתוח',
+  sbc: 'תגמול מבוסס מניות',
   cashDebt: 'מזומן מול חוב',
   shares: 'מספר המניות',
   inventory: 'מלאי',
@@ -61,6 +61,11 @@ export const cardTitle = (id: CardId, lang: Lang): string => (lang === 'he' ? CA
 /** Period.calendarLabel, which the page data holds in English: 'Aug–Oct 2026'. */
 export const calendarLabel = (label: string, lang: Lang): string =>
   lang === 'he' ? label.replace(/[A-Z][a-z]{2}/g, (month) => MONTHS_HE[month] ?? month) : label;
+
+/** Period.label, 'Q3 FY27' or 'FY26', the way it stands beside a figure. */
+export const periodLabel = (label: string, lang: Lang): string => (lang === 'he'
+  ? label.replace(/Q(\d) FY(\d\d)/g, 'רבעון $1, 20$2').replace(/FY(\d\d)/g, '20$1')
+  : label);
 
 /** A day in this year: 'Dec 23'. */
 export function formatDay(iso: string, lang: Lang): string {

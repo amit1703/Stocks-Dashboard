@@ -21,7 +21,7 @@ const open = (ticker: string) => StockPage({ params: Promise.resolve({ ticker })
 afterEach(() => vi.unstubAllGlobals());
 
 test('shows the header, the notices and the controls of the company in the address', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => Response.json([])));
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(url.startsWith('/api/news') ? { stories: [], translations: {} } : [])));
   const page = loadSamplePage('NBIS')!;
   vi.mocked(getCompanyPage).mockResolvedValue(page);
   render(await open('nbis'));

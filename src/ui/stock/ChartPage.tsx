@@ -7,12 +7,11 @@ import type { CardId } from '@/src/contract/ids';
 import type { CardData, CompanyPageData } from '@/src/contract/types';
 import { getExplanation } from '@/src/explain';
 import { findTerms, getGlossary } from '@/src/explain/terms';
-import { cardTitle, metricLabel } from '@/src/i18n/labels';
+import { cardTitle, metricLabel, periodLabel } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import { translateNote } from '@/src/i18n/notes';
 import { ExplanationPart } from '@/src/ui/explain/ExplanationPart';
-import { Headline } from '@/src/ui/explain/Headline';
 import { chartAnchor, chartPath, stockPath, type Range, type View } from '@/src/ui/shell/paths';
 import { ViewControls } from '@/src/ui/shell/ViewControls';
 import { CardChart, cardForView } from './CardChart';
@@ -41,11 +40,11 @@ export function ChartPage({ page, cardId, initialView, initialRange }: {
   const card = cardForView(inOrder[index], view);
   const { ticker, currency } = page.company;
   const count = visibleCount(view, range);
-  const { what, headline, detail, learnMore, typeNote } = getExplanation(card, periods, page.company, view, lang);
+  const { what, summary, detail, learnMore, typeNote } = getExplanation(card, periods, page.company, view, lang);
   const hasFigures = card.status !== 'unavailable' && card.id !== 'valuation';
   const stats = hasFigures ? keyFigures(card.series[0], periods, count) : [];
 
-  const texts = [what, headline, detail, ...learnMore.map((part) => part.body), typeNote].filter(Boolean).join(' ');
+  const texts = [what, summary, detail, ...learnMore.map((part) => part.body), typeNote].filter(Boolean).join(' ');
   const termIds = new Set(findTerms(texts, lang).map((term) => term.id));
   const terms = getGlossary(lang).filter((entry) => termIds.has(entry.id));
 
@@ -74,10 +73,8 @@ export function ChartPage({ page, cardId, initialView, initialRange }: {
       </header>
 
       <section aria-label={cardTitle(card.id, lang)}>
-        {headline && (
-          <p className="max-w-[52rem] text-2xl leading-snug font-medium tracking-tight sm:text-[2rem] sm:leading-[1.3]">
-            <Headline text={headline} lang={lang} />
-          </p>
+        {summary && (
+          <p className="max-w-[52rem] text-2xl leading-snug font-medium tracking-tight sm:text-[2rem] sm:leading-[1.3]">{summary}</p>
         )}
         {detail && <p className="mt-3 max-w-[65ch] text-muted">{detail}</p>}
         <div className="mt-8 mb-6 flex justify-end">
@@ -101,7 +98,7 @@ export function ChartPage({ page, cardId, initialView, initialRange }: {
                 <dd className="mt-1 text-[1.75rem] leading-tight font-semibold [font-variant-numeric:proportional-nums]">
                   <Ltr>{formatValue(stat.value, card.series[0].unit, currency)}</Ltr>
                 </dd>
-                {stat.period && <dd className="mt-1 text-xs text-muted"><Ltr>{stat.period}</Ltr></dd>}
+                {stat.period && <dd className="mt-1 text-xs text-muted">{periodLabel(stat.period, lang)}</dd>}
               </div>
             ))}
           </dl>
@@ -147,7 +144,6 @@ export function ChartPage({ page, cardId, initialView, initialRange }: {
               <div key={entry.id}>
                 <dt className="text-lg font-medium">
                   <Link href={`/glossary#${entry.id}`} className="hover:underline">{entry.term}</Link>
-                  {entry.english && <>{' '}<span className="font-normal text-muted"><Ltr>{entry.english}</Ltr></span></>}
                 </dt>
                 <dd className="mt-1 max-w-[65ch] text-muted">{entry.short}</dd>
               </div>

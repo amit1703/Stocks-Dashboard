@@ -43,6 +43,11 @@ export interface NewsAi {
   more: boolean;               // headlines are left to translate
   note?: string;               // why something is missing
 }
+/** The latest headlines about one company, newest first. */
+export interface CompanyNews {
+  stories: NewsStory[];
+  translations: NewsAi['translations'];
+}
 export interface NewsSourceStatus { source: NewsSourceId; name: string; ok: boolean; note?: string; }
 export interface NewsFeed {
   updatedAt: string | null;    // null before the first refresh

@@ -13,7 +13,7 @@ Checked on December 24, 2026. Version 1 runs on live SEC data. No API keys were 
 ## What works
 
 - Search over the SEC's full list of tickers, by ticker or name.
-- The stock page: six headline numbers and 12 charts, quarterly and annual, up to 5 years, each with its source and an explanation from the company's own numbers.
+- The stock page: the price with its daily change, market cap, 52-week range, next report date, valuation multiples, six headline numbers and 11 charts in four groups, quarterly and annual, up to 5 years, each with a plain sentence and a page that explains it. The latest headlines of the company are at the bottom.
 - Nebius: nine quarters, from its results releases (Q3 2024 to Q3 2026), without any key.
 - The watchlist, which is kept in `data/app.db` on your computer.
 - The glossary.
@@ -58,7 +58,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - **Banks and insurers** show only what fits: JPM has no revenue, margins or cash flow cards.
 - **Funds** such as SPY open with empty cards and a notice.
 - A foreign company that reports in dollars, and whose US share stands for several ordinary shares, would get wrong P/S and P/FCF, and possibly a wrong P/E.
-- When the newest quarter lacks a figure, the "This quarter" sentence describes the latest quarter that has it. It names that quarter, but does not say that the newest is missing.
+- When the newest quarter lacks a figure, the sentence above the chart describes the latest quarter that has it, and that quarter is named beside the title.
 - An unknown ticker shows the "not found" page with HTTP status 200.
 - **News is sorted by rules**, not by understanding: the kind of source, whether the title names a company you follow, and the age. Stock-picking columns are ranked lower but still appear.
 - **News older than the feeds.** A feed holds only its latest items, so after a few days without opening the dashboard some headlines are missing. SEC filings are always complete for 30 days.

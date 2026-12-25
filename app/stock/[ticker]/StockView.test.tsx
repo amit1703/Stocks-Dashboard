@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { loadSamplePage } from '@/fixtures';
 import type { Tile } from '@/src/contract/types';
@@ -8,6 +8,7 @@ import { StockView } from './StockView';
 vi.mock('@/src/ui/stock/Tiles', () => ({
   Tiles: ({ tiles, currency }: { tiles: Tile[]; currency: string }) =>
     <div data-testid="tiles" data-period={tiles[0].period} data-currency={currency} />,
+  MarketTiles: ({ href }: { href: string }) => <a data-testid="valuation" href={href} />,
 }));
 vi.mock('@/src/ui/stock/CardGrid', () => ({
   CardGrid: ({ view, range }: { view: string; range: number }) =>
@@ -38,4 +39,13 @@ test('a company without quarters opens in the annual view', () => {
   render(<StockView page={page} />);
   expect(screen.getByTestId('cards')).toHaveAttribute('data-view', 'annual');
   expect(screen.getByRole('button', { name: 'Quarterly' })).toBeDisabled();
+});
+
+test('links to every part of the page, and to the news when there is some', () => {
+  const { rerender } = render(<StockView page={loadSamplePage('NVDA')!} />);
+  const links = () => within(screen.getByRole('navigation', { name: 'Chart groups' })).getAllByRole('link').map((a) => a.getAttribute('href'));
+  expect(links()).toEqual(['#growth', '#profitability', '#cash', '#balance']);
+  rerender(<StockView page={loadSamplePage('NVDA')!} news={<p>headlines</p>} />);
+  expect(links().at(-1)).toBe('#company-news');
+  expect(document.querySelector('#company-news')).toHaveTextContent('headlines');
 });

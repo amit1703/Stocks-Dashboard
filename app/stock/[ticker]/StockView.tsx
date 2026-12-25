@@ -1,15 +1,19 @@
 'use client';
 
-import { useState, type JSX } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
 import type { CompanyPageData } from '@/src/contract/types';
 import { useMessages } from '@/src/i18n/LanguageProvider';
+import { chartPath } from '@/src/ui/shell/paths';
 import { ViewControls, type Range, type View } from '@/src/ui/shell/ViewControls';
 import { CardGrid } from '@/src/ui/stock/CardGrid';
-import { layOutCards } from '@/src/ui/stock/groups';
-import { Tiles } from '@/src/ui/stock/Tiles';
+import { GroupNav } from '@/src/ui/stock/GroupNav';
+import { chartGroups } from '@/src/ui/stock/groups';
+import { MarketTiles, Tiles } from '@/src/ui/stock/Tiles';
 
-export function StockView({ page, initialView, initialRange }: {
-  page: CompanyPageData; initialView?: View; initialRange?: Range;
+const NEWS = 'company-news';
+
+export function StockView({ page, initialView, initialRange, news }: {
+  page: CompanyPageData; initialView?: View; initialRange?: Range; news?: ReactNode;
 }): JSX.Element {
   const t = useMessages();
   // Some foreign companies report to the SEC only once a year.
@@ -17,16 +21,19 @@ export function StockView({ page, initialView, initialRange }: {
   const [view, setView] = useState<View>(quarterlyAvailable ? initialView ?? 'quarterly' : 'annual');
   const [range, setRange] = useState<Range>(initialRange ?? 20);
   const { tiles, periods, cards } = page[view];
+  const sections = [
+    ...chartGroups(cards).map(({ id }) => ({ id, title: t.groups[id] })),
+    ...(news ? [{ id: NEWS, title: t.news }] : []),
+  ];
+  const bar = 'bg-bg/90 backdrop-blur';
   return (
-    <div className="space-y-10 sm:space-y-12">
-      <Tiles tiles={tiles} periods={periods} currency={page.company.currency} />
-      {/* On a desktop this stays in reach under the search bar. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 bg-bg/90 py-3 backdrop-blur lg:sticky lg:top-[72px] lg:z-30">
-        <nav aria-label={t.chartGroups} className="-mx-5 flex gap-7 overflow-x-auto px-5 sm:mx-0 sm:px-0">
-          {layOutCards(cards).map((group) => (
-            <a key={group.id} href={`#${group.id}`} className="whitespace-nowrap py-1 text-muted hover:text-text">{t.groups[group.id]}</a>
-          ))}
-        </nav>
+    <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="space-y-7 lg:col-span-2">
+        <MarketTiles page={page} view={view} href={chartPath(page.company.ticker, 'valuation', view, range)} />
+        <Tiles tiles={tiles} periods={periods} currency={page.company.currency} />
+      </div>
+      {/* The links to the parts of the page stay under the search bar, and on a desktop so do the controls beside them. */}
+      <div className={`mt-8 flex items-center py-1.5 lg:sticky lg:top-[72px] lg:z-30 lg:col-start-2 lg:row-start-2 ${bar}`}>
         <ViewControls
           view={view}
           range={range}
@@ -35,7 +42,14 @@ export function StockView({ page, initialView, initialRange }: {
           onRangeChange={setRange}
         />
       </div>
-      <CardGrid page={page} view={view} range={range} />
+      <GroupNav
+        label={t.chartGroups} sections={sections}
+        className={`sticky top-[116px] z-30 -mx-5 px-5 sm:mx-0 sm:px-0 lg:top-[72px] lg:col-start-1 lg:row-start-2 lg:mt-8 lg:py-1.5 ${bar}`}
+      />
+      <div className="mt-8 space-y-16 lg:col-span-2 lg:space-y-20">
+        <CardGrid page={page} view={view} range={range} />
+        {news && <div id={NEWS} className="scroll-mt-44 lg:scroll-mt-40">{news}</div>}
+      </div>
     </div>
   );
 }
