@@ -263,6 +263,22 @@ const en = {
       keyLines: {
         brokenResistance: 'Broken resistance', resistance: 'Resistance', support: 'Support', brokenSupport: 'Broken support',
       } satisfies Record<KeyLineRole, string>,
+      setupNames: {
+        breakout: 'Breakout', nearBreakout: 'Close to a breakout', momentum: 'Strong momentum', average: 'Crossed the 200-day average',
+        nearSupport: 'Close to support', breakdown: 'Broke support', unusual: 'Unusual volume',
+      } satisfies Record<SetupGroup, string>,
+      /** A few words at the candle where it happened. */
+      setupMark: (event: SetupEvent): string => {
+        switch (event.kind) {
+          case 'break': return event.direction === 'up' ? 'Breakout' : 'Broke support';
+          case 'near': return `${Math.abs(event.pctAway).toFixed(1)}% to ${event.side === 'above' ? 'a breakout' : 'support'}`;
+          case 'average': return event.direction === 'up' ? 'Rose above the average' : 'Fell below the average';
+          case 'momentum': return `+${event.risePct.toFixed(0)}% in three months`;
+          case 'volume': return `Volume ${event.ratio.toFixed(1)} times the average`;
+        }
+      },
+      onlySetup: 'What was found',
+      allLayers: 'All layers',
       chartLabel: (ticker: string) => `Candle chart of ${ticker}`,
       clickHint: 'Click a line, a level or the volume to hide it. Click a candle to start an Anchored VWAP there.',
       keyHint: 'The left and right arrow keys move from candle to candle. Enter opens what can be done with the candle.',
@@ -658,6 +674,21 @@ const he: Messages = {
       keyLines: {
         brokenResistance: 'ההתנגדות שנפרצה', resistance: 'התנגדות', support: 'תמיכה', brokenSupport: 'התמיכה שנשברה',
       },
+      setupNames: {
+        breakout: 'פריצה', nearBreakout: 'לקראת פריצה', momentum: 'מומנטום חזק', average: 'חציית ממוצע 200 הימים',
+        nearSupport: 'קרובה לתמיכה', breakdown: 'שבירת תמיכה', unusual: 'נפח מסחר חריג',
+      },
+      setupMark: (event) => {
+        switch (event.kind) {
+          case 'break': return event.direction === 'up' ? 'כאן פרצה' : 'כאן נשברה התמיכה';
+          case 'near': return `עוד ${isolate(`${Math.abs(event.pctAway).toFixed(1)}%`)} ${event.side === 'above' ? 'לפריצה' : 'לתמיכה'}`;
+          case 'average': return event.direction === 'up' ? 'עלתה מעל הממוצע' : 'ירדה מתחת לממוצע';
+          case 'momentum': return `עלייה של ${isolate(`${event.risePct.toFixed(0)}%`)} בשלושה חודשים`;
+          case 'volume': return `נפח פי ${isolate(event.ratio.toFixed(1))} מהממוצע`;
+        }
+      },
+      onlySetup: 'מה נמצא',
+      allLayers: 'כל השכבות',
       chartLabel: (ticker) => `גרף נרות של ${ticker}`,
       clickHint: isolateLatin('לחיצה על קו, על רמה או על הנפח מסתירה אותם. לחיצה על נר מאפשרת להתחיל ממנו Anchored VWAP.'),
       keyHint: 'החיצים ימינה ושמאלה עוברים מנר לנר. מקש הכניסה פותח את מה שאפשר לעשות עם הנר.',

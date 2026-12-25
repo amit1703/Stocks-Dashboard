@@ -234,6 +234,34 @@ test('what stands out is said over the chart, and a click on its line hides both
   expect(screen.queryByText(/below resistance at/)).not.toBeInTheDocument();
 });
 
+test('opened for its setup, the chart shows only that, and one press brings the chosen layers', async () => {
+  localStorage.setItem('tech.overlays.3', JSON.stringify(['ema9']));
+  const { candles } = samplePage('NVDA', '1d');
+  const touches = [1150, 1200].map((i) => ({ t: candles[i].t, price: 150 }));
+  setup = { group: 'nearBreakout', events: [
+    { kind: 'near', side: 'above', line: { price: 150, touches, held: 100, yearExtreme: false, own: false }, pctAway: 1.2, recentPct: 4 },
+  ] };
+  render(<TechnicalView ticker="NVDA" timeframe="1d" focusOnSetup />);
+  await screen.findByTestId('technical-chart');
+  expect(screen.getByRole('heading', { name: 'Close to a breakout' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'What was found' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.queryByRole('button', { name: /^Layers/ })).not.toBeInTheDocument();
+  act(() => library.listeners.click!({
+    time: candles[1200].t, point: { x: 10, y: 10 }, paneIndex: 0, hoveredInfo: { sourceKind: 'series-primitive', objectId: 'key-150' },
+  }));
+  expect(requests.filter((request) => request.startsWith('POST'))).toEqual([]);
+  await userEvent.click(screen.getByRole('button', { name: 'All layers' }));
+  expect(screen.getByRole('button', { name: /^Layers/ })).toBeInTheDocument();
+  expect(storedLayers()).toEqual(['ema9']);
+});
+
+test('without a setup, a link that asks for one opens the usual chart', async () => {
+  render(<TechnicalView ticker="NVDA" timeframe="1d" focusOnSetup />);
+  await screen.findByTestId('technical-chart');
+  expect(screen.getByRole('button', { name: /^Layers/ })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'What was found' })).not.toBeInTheDocument();
+});
+
 test('the old chart stays, without a menu, until another timeframe has loaded', async () => {
   const { rerender } = render(<TechnicalView ticker="NVDA" timeframe="1d" />);
   await screen.findByTestId('technical-chart');

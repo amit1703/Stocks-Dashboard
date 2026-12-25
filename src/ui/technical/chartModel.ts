@@ -1,5 +1,5 @@
 import { earningsCandles } from '@/src/technical/earnings';
-import type { KeyLine } from '@/src/technical/setups';
+import type { KeyLine, SetupEvent } from '@/src/technical/setups';
 import type { AnchoredVwap, Candle, Level, LineId, LinePoint, TechnicalPageData } from '@/src/technical/types';
 import type { EarningsMark } from './EarningsPrimitive';
 import { LEVEL_COLORS, levelNames } from './levelNames';
@@ -13,6 +13,18 @@ export interface ModelPoint { time: number; value: number; last?: true; }
 /** What a key line is to the price. */
 export type KeyLineRole = 'brokenResistance' | 'resistance' | 'support' | 'brokenSupport';
 
+/** A mark at a candle. The chart puts the event into a few words. */
+export interface EventMark { time: number; price: number; side: 'above' | 'below'; event: SetupEvent; }
+export interface SetupModel {
+  lines: (Omit<LevelLine, 'name'> & { role: KeyLineRole })[];
+  zones: { from: number; top: number; bottom: number }[];
+  touches: { time: number; price: number; side: 'above' | 'below' }[];
+  marks: EventMark[];
+  path: { from: { time: number; price: number }; to: { time: number; price: number } } | null;
+  /** The first candle that has to be seen, by its place among the candles. */
+  since: number;
+}
+
 /**
  * What the chart draws. Colours may be design tokens, such as var(--candle-up), with two hex digits of opacity after them;
  * a canvas cannot read those, so TechnicalChart replaces them by their values.
@@ -23,11 +35,8 @@ export interface ChartModel {
   lines: { id: string; color: string; pane: Pane; width: 1 | 2; dashed?: true; data: ModelPoint[]; anchor?: AnchoredVwap }[];
   volume: (ModelPoint & { color: string })[];
   levels: LevelLine[];
-  /** The lines that the setup of the stock is about, drawn like levels, with the candles that touched them. */
-  keyLines: (Omit<LevelLine, 'name'> & { role: KeyLineRole })[];
-  touches: { time: number; side: 'high' | 'low' }[];
-  /** The days on which a key line was broken. */
-  breaks: { time: number; direction: 'up' | 'down' }[];
+  /** What stands out in the stock. It is drawn whatever is switched on, because it is why the chart was opened. */
+  setup: SetupModel | null;
   /** The candles to count volume by price from; empty when it is off. */
   profile: Candle[];
   segments: { id: string; overlay: OverlaySwitch; color: string; dashed: boolean; data: ModelPoint[] }[];
@@ -36,6 +45,9 @@ export interface ChartModel {
 }
 
 const LEVELS_PER_SIDE = 2;
+const QUARTER = 63;           // sessions of the rise that counts as momentum
+const ROOM_BEFORE = 18;       // candles shown before the first one that matters, under the label of the line
+const EARLY = 200;            // a touch older than this may stay out of the first view
 
 const STRONG_SCORE = 3;   // such as three touches of this week, or more that are older
 
@@ -53,15 +65,15 @@ function nearestLevels(levels: Level[], hidden: Level[], close: number): Level[]
 export const keyLineId = ({ price }: KeyLine): string => `key-${price}`;
 
 /** The lines of the setup. isCeiling: highs touch it, and not lows. */
-export function keyLinesOf({ setup }: TechnicalPageData): { line: KeyLine; role: KeyLineRole; isCeiling: boolean; daysAgo: number | null }[] {
+export function keyLinesOf({ setup }: TechnicalPageData): { line: KeyLine; role: KeyLineRole; isCeiling: boolean }[] {
   return (setup?.events ?? []).flatMap((event): ReturnType<typeof keyLinesOf> => {
     if (event.kind === 'break') {
       const isCeiling = event.direction === 'up';
-      return [{ line: event.line, role: isCeiling ? 'brokenResistance' : 'brokenSupport', isCeiling, daysAgo: event.daysAgo }];
+      return [{ line: event.line, role: isCeiling ? 'brokenResistance' : 'brokenSupport', isCeiling }];
     }
     if (event.kind !== 'near') return [];
     const isCeiling = event.side === 'above';
-    return [{ line: event.line, role: isCeiling ? 'resistance' : 'support', isCeiling, daysAgo: null }];
+    return [{ line: event.line, role: isCeiling ? 'resistance' : 'support', isCeiling }];
   });
 }
 
@@ -70,6 +82,46 @@ function isCovered(level: Level, { price, touches }: KeyLine): boolean {
   const prices = [price, ...touches.map((touch) => touch.price)];
   if (level.origin === 'manual') return level.price === price;
   return level.low <= Math.max(...prices) && level.high >= Math.min(...prices);
+}
+
+/** What a chart shows when it is about its setup alone: the candles, and a line only when the setup is about it. */
+export function setupOverlays({ setup }: TechnicalPageData): Set<OverlaySwitch> {
+  return new Set<OverlaySwitch>(['volume', ...(setup?.events.some(({ kind }) => kind === 'average' || kind === 'momentum') ? ['sma200d' as const] : [])]);
+}
+
+function setupModel(page: TechnicalPageData): SetupModel | null {
+  const { candles, setup, timeframe, asOf } = page;
+  if (!setup || setup.events.length === 0) return null;
+  const keys = keyLinesOf(page);
+  const lines = keys.map(({ line, role }) => ({ id: keyLineId(line), role, price: line.price, color: 'var(--setup)', strong: true, dashed: false, filled: true }));
+  // Touches and events are days, which only a daily chart has a candle for.
+  if (timeframe !== '1d') return { lines, zones: [], touches: [], marks: [], path: null, since: candles.length - 1 };
+
+  const last = candles.length - 1;
+  const places = new Map(candles.map(({ t }, i) => [t, i]));
+  const touches = keys.flatMap(({ line, isCeiling }) => line.touches.filter(({ t }) => places.has(t))
+    .map(({ t, price }) => ({ time: t, price, side: isCeiling ? 'above' as const : 'below' as const })));
+  const beside = (i: number, side: 'above' | 'below') => ({ time: candles[i].t, price: side === 'above' ? candles[i].h : candles[i].l, side });
+  const marks = setup.events.flatMap((event): EventMark[] => {
+    if (event.kind === 'break' || event.kind === 'average') return [{ ...beside(last - event.daysAgo, event.direction === 'up' ? 'below' : 'above'), event }];
+    if (event.kind === 'near') return [{ ...beside(last, event.side), event }];
+    if (event.kind === 'momentum') return [{ ...beside(last, 'above'), event }];
+    return [{ ...beside(asOf.complete ? last : last - 1, 'below'), event }];
+  });
+  // Two texts on one side of one candle would cover each other. The first event is the main one.
+  const free = marks.filter((mark, i) => !marks.slice(0, i).some((other) => other.side === mark.side && Math.abs(places.get(other.time)! - places.get(mark.time)!) < 25));
+  const start = Math.max(last - QUARTER, 0);
+  const isRise = setup.events[0].kind === 'momentum';
+  const early = touches.map(({ time }) => places.get(time)!).filter((i) => last - i <= EARLY);
+  return {
+    lines, touches, marks: free,
+    zones: keys.flatMap(({ line }) => {
+      const prices = line.touches.map((touch) => touch.price);
+      return prices.length < 2 ? [] : [{ from: line.touches[0].t, top: Math.max(...prices), bottom: Math.min(...prices) }];
+    }),
+    path: isRise ? { from: { time: candles[start].t, price: candles[start].c }, to: { time: candles[last].t, price: candles[last].c } } : null,
+    since: Math.max(0, Math.min(start - ROOM_BEFORE, ...early.map((i) => i - ROOM_BEFORE))),
+  };
 }
 
 /** The points that have a value. The line stops before a gap. */
@@ -88,7 +140,7 @@ export function buildChartModel(page: TechnicalPageData, on: Set<OverlaySwitch>,
   const { candles, channel } = page;
   const times = new Set(candles.map((c) => c.t));
   const names = levelNames(page.levels);
-  const keys = on.has('levels') ? keyLinesOf(page) : [];
+  const keys = keyLinesOf(page);
   const levels = !on.has('levels') ? [] : nearestLevels(page.levels, page.hiddenLevels, page.readout.close)
     .filter((level) => !keys.some(({ line }) => isCovered(level, line)));
 
@@ -124,12 +176,7 @@ export function buildChartModel(page: TechnicalPageData, on: Set<OverlaySwitch>,
       id: l.id, name: names.get(l.id)!, price: l.price, color: LEVEL_COLORS[l.kind],
       strong: l.score >= STRONG_SCORE, dashed: l.origin === 'manual',
     })),
-    keyLines: keys.map(({ line, role }) => ({ id: keyLineId(line), role, price: line.price, color: 'var(--text)', strong: true, dashed: line.own })),
-    // The touches and the break are days, which only a daily chart has a candle for.
-    touches: keys.flatMap(({ line, isCeiling }) => line.touches.filter(({ t }) => times.has(t))
-      .map(({ t }) => ({ time: t, side: isCeiling ? 'high' as const : 'low' as const }))),
-    breaks: page.timeframe !== '1d' ? [] : keys.flatMap(({ daysAgo, isCeiling }) => (
-      daysAgo === null ? [] : [{ time: candles[candles.length - 1 - daysAgo].t, direction: isCeiling ? 'up' as const : 'down' as const }])),
+    setup: setupModel(page),
     segments,
     profile: on.has('volumeProfile') ? candles : [],
     markers: on.has('pivots') ? page.pivots.filter((p) => times.has(p.t)).map((p) => ({ time: p.t, side: p.side })) : [],

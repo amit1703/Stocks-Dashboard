@@ -3,8 +3,8 @@ import type {
 } from 'lightweight-charts';
 import { spreadLabels } from './spreadLabels';
 
-/** name: what the label says before the price. strong: drawn thicker. dashed: a level of the owner. */
-export interface LevelLine { id: string; name: string; price: number; color: string; strong: boolean; dashed: boolean; }
+/** name: what the label says before the price. strong: drawn thicker. dashed: a level of the owner. filled: the label is filled, so that it stands out among the others. */
+export interface LevelLine { id: string; name: string; price: number; color: string; strong: boolean; dashed: boolean; filled?: boolean; }
 interface Placed extends LevelLine { y: number; labelY: number; text: string; }
 
 const LABEL_HEIGHT = 20;
@@ -27,7 +27,7 @@ export class LevelsPrimitive implements ISeriesPrimitive<Time> {
   constructor(private readonly tolerance: number) {}
 
   private textOf({ name, price }: LevelLine): string {
-    return `${name}  ${this.attachedTo?.series.priceFormatter().format(price) ?? price}`;
+    return `${name}  ${this.attachedTo?.series.priceFormatter().format(price) ?? price}`.trim();
   }
 
   /** The levels on the screen, from top to bottom. */
@@ -45,8 +45,8 @@ export class LevelsPrimitive implements ISeriesPrimitive<Time> {
 
   private readonly lines: IPrimitivePaneRenderer = {
     draw: (target) => target.useBitmapCoordinateSpace(({ context, bitmapSize, horizontalPixelRatio: wide, verticalPixelRatio: tall }) => {
-      for (const { id, y, labelY, color, strong, dashed } of this.placed()) {
-        const thickness = Math.max(1, Math.round((id === this.hovered ? 2.5 : strong ? 2 : 1) * tall));
+      for (const { id, y, labelY, color, strong, dashed, filled } of this.placed()) {
+        const thickness = Math.max(1, Math.round((filled ? 3 : id === this.hovered ? 2.5 : strong ? 2 : 1) * tall));
         const top = Math.round(y * tall) - Math.floor(thickness / 2);
         context.fillStyle = color;
         const moved = Math.abs(labelY - y) >= 1;
@@ -70,8 +70,8 @@ export class LevelsPrimitive implements ISeriesPrimitive<Time> {
       const placed = this.placed();
       context.font = this.look.font;
       context.textBaseline = 'middle';
-      for (const { id, text, color, labelY } of placed) {
-        const isHovered = id === this.hovered;
+      for (const { id, text, color, labelY, filled } of placed) {
+        const isHovered = filled || id === this.hovered;
         context.strokeStyle = color;
         context.beginPath();
         context.roundRect(0.5, labelY - LABEL_HEIGHT / 2 + 0.5, this.labelWidth - 1, LABEL_HEIGHT - 1, 5);
