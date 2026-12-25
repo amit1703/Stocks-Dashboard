@@ -27,6 +27,12 @@ function isFresh(fetchedAt: string, now: Date): boolean {
   return now.getTime() - fetched.getTime() <= maxAgeMs(now) && sameSide(0) && sameSide(SETTLING);
 }
 
+/** The stored candles whatever their age, without asking any source. */
+export function storedCandles(db: Database, ticker: string, interval: FetchInterval): StoredCandles | null {
+  const entry = getCachedAnyAge<{ candles: Candle[]; source: CandleSourceId }>(db, CACHE, `${ticker.toUpperCase()}:${interval}`);
+  return entry && { ...entry.body, fetchedAt: entry.fetchedAt, stale: false };
+}
+
 /**
  * Stored candles while they are fresh; otherwise the first source that answers, whose candles replace the stored ones
  * whole. When every source fails, the stored candles with `stale: true`, or CandlesUnavailableError with none stored.

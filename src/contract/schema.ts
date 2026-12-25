@@ -5,7 +5,7 @@ import type { CompanyPageData } from './types';
 const metricId = z.enum([...BASE_METRICS, ...DERIVED_METRICS]);
 const unit = z.enum(['currency', 'percent', 'perShare', 'shares', 'ratio']);
 const changeUnit = z.enum(['pct', 'pp']);
-const sourceId = z.enum(['sec', 'alphavantage', 'finnhub', 'manual', 'computed', 'sample']);
+const sourceId = z.enum(['sec', 'alphavantage', 'yahoo', 'twelvedata', 'manual', 'computed', 'sample']);
 const nullableNumber = z.number().nullable();
 
 const period = z.object({
@@ -99,7 +99,11 @@ export const companyPageDataSchema: z.ZodType<CompanyPageData> = z.object({
     fiscalYearEndMonth: z.number().int().min(1).max(12),
     isForeignFiler: z.boolean(),
   }),
-  price: z.object({ value: z.number(), currency: z.string(), asOf: z.string(), source: sourceId }).nullable(),
+  price: z.object({
+    value: z.number(), currency: z.string(), asOf: z.string(), change: nullableNumber,
+    high52w: z.number(), low52w: z.number(), source: sourceId,
+  }).nullable(),
+  nextReport: z.object({ date: z.iso.date(), estimated: z.boolean() }).nullable(),
   quarterly: viewSchema(false),
   annual: viewSchema(true),
   notices: z.array(z.object({ level: z.enum(['info', 'warn']), text: z.string() })),

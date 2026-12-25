@@ -10,8 +10,8 @@ export class CompanyNotFoundError extends Error {
 }
 
 /** Live data, or the sample pages when DATA_MODE is `fixtures`. */
-export async function getCompanyPage(ticker: string, deps?: LiveDeps): Promise<CompanyPageData> {
-  const page = !deps && isFixtureMode() ? loadSamplePage(ticker) : await loadLivePage(ticker, deps ?? liveDeps());
+export async function getCompanyPage(ticker: string, deps?: LiveDeps, { resultsOnly = false } = {}): Promise<CompanyPageData> {
+  const page = !deps && isFixtureMode() ? loadSamplePage(ticker) : await loadLivePage(ticker, deps ?? liveDeps(), resultsOnly);
   if (!page) throw new CompanyNotFoundError(ticker);
   return page;
 }

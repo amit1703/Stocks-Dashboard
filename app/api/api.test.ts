@@ -3,10 +3,11 @@ import { UpstreamUnavailableError } from '@/src/server/live';
 import { searchCompanies } from '@/src/server/search';
 import { companyPageDataSchema } from '@/src/contract/schema';
 import { GET as getCompany } from './company/[ticker]/route';
+import { GET as getMarket } from './market/route';
 import { GET as getNewsAi, POST as postNewsAi } from './news/ai/route';
 import { GET as getNews, POST as postNews } from './news/route';
 import { GET as search } from './search/route';
-import { DELETE as remove, GET as list, POST as add } from './watchlist/route';
+import { DELETE as remove, GET as list, POST as add, PUT as order } from './watchlist/route';
 
 vi.mock('@/src/server/company', async (original) => {
   const actual = await original<typeof import('@/src/server/company')>();
@@ -43,6 +44,21 @@ test('POST and DELETE /api/watchlist change the list', async () => {
   const removed = await remove(new Request(url('/api/watchlist?ticker=amd'), { method: 'DELETE' }));
   expect(removed.status).toBe(204);
   expect(await tickers()).not.toContain('AMD');
+});
+
+test('PUT /api/watchlist changes the order', async () => {
+  const put = (body: string) => order(new Request(url('/api/watchlist'), { method: 'PUT', body }));
+  const before = await tickers();
+  expect((await put(JSON.stringify({ tickers: [...before].reverse() }))).status).toBe(204);
+  expect(await tickers()).toEqual([...before].reverse());
+  expect((await put('{"tickers":"NVDA"}')).status).toBe(400);
+  expect((await put(JSON.stringify({ tickers: before }))).status).toBe(204);
+});
+
+test('GET /api/watchlist?refresh=1 and /api/market return prices', async () => {
+  const items = await (await list(new Request(url('/api/watchlist?refresh=1')))).json();
+  expect(items[0]).toMatchObject({ ticker: 'NVDA', price: { value: expect.closeTo(212.4) }, nextReport: { estimated: true } });
+  expect((await (await getMarket()).json()).map((index: { id: string }) => index.id)).toEqual(['sp500', 'nasdaq']);
 });
 
 test('POST /api/watchlist without a ticker is a 400', async () => {

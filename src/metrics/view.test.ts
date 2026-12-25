@@ -31,7 +31,7 @@ describe('recorded filings', () => {
   test.each(pages)('$ticker satisfies the page data contract', ({ ticker, quarterly, annual }) => {
     const result = companyPageDataSchema.safeParse({
       company: { ticker, name: ticker, cik: '1', currency: 'USD', companyType: 'other', fiscalYearEndMonth: 12, isForeignFiler: false },
-      price: null, quarterly, annual, notices: [], fetchedAt: '2026-12-24T00:00:00.000Z' });
+      price: null, nextReport: null, quarterly, annual, notices: [], fetchedAt: '2026-12-24T00:00:00.000Z' });
     expect(result.error?.issues ?? []).toEqual([]);
   });
 
@@ -86,7 +86,7 @@ describe('valuation', () => {
     });
 
   test.each([
-    ['no price', { price: null }, quarterly, 'Add a Finnhub API key to see valuation.'],
+    ['no price', { price: null }, quarterly, 'The share price is not available right now.'],
     ['another currency', { currency: 'TWD', price: null }, quarterly, 'Valuation is hidden for companies that do not report in US dollars.'],
     ['three quarters', {}, table(complete(3)), 'Valuation needs four quarters of results.'],
   ])('is unavailable with %s', (_name, change, t, note) => {

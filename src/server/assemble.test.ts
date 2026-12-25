@@ -1,19 +1,19 @@
 import type { CardId } from '@/src/contract/ids';
 import { companyPageDataSchema } from '@/src/contract/schema';
-import type { CompanyPageData } from '@/src/contract/types';
+import type { CompanyPageData, StockPrice } from '@/src/contract/types';
 import { recordedFacts } from '@/src/metrics/testing';
 import { createManualSource } from '@/src/sources/manual';
-import type { PriceQuote, RawFact } from '@/src/sources/types';
+import type { RawFact } from '@/src/sources/types';
 import { getOverride } from '@/src/store/overrides';
 import { assemblePage, type AssembleInput } from './assemble';
 import { companyTypeFromSic } from './companyType';
 
 const NO_QUARTERS = 'Quarterly data is not available for this company because it reports to the SEC only once a year.';
-const quote: PriceQuote = { value: 100, currency: 'USD', asOf: '2026-12-23T21:00:00.000Z', source: 'finnhub' };
+const quote: StockPrice = { value: 100, currency: 'USD', asOf: '2026-12-23T00:00:00.000Z', change: 0.01, high52w: 120, low52w: 60, source: 'yahoo' };
 
 function input(ticker: string, secFacts: RawFact[], more: Partial<AssembleInput> = {}): AssembleInput {
   return { ticker, name: `${ticker} Inc`, cik: '0000000001', secFacts, foreignQuarterFacts: [], foreignSource: null,
-    quote, override: getOverride(ticker), now: new Date('2026-12-24T12:00:00.000Z'), ...more };
+    quote, nextReport: null, override: getOverride(ticker), now: new Date('2026-12-24T12:00:00.000Z'), ...more };
 }
 const build = (ticker: Parameters<typeof recordedFacts>[0], more: Partial<AssembleInput> = {}) =>
   assemblePage(input(ticker, recordedFacts(ticker), more));
@@ -108,7 +108,13 @@ test('a symbol without structured filings gives an empty page with a reason', ()
 });
 
 test('stale data is a warning, and a missing price explains itself', () => {
-  const page = build('NVDA', { quote: null, priceNote: 'No price today.', staleNotice: 'Old figures.' });
+  const page = build('NVDA', { quote: null, staleNotice: 'Old figures.' });
   expect(page.notices).toEqual([{ level: 'warn', text: 'Old figures.' }]);
-  expect(card(page, 'valuation').note).toBe('No price today.');
+  expect(card(page, 'valuation').note).toBe('The share price is not available right now.');
+});
+
+test('a share that is not common keeps its price, without multiples', () => {
+  const page = build('NVDA', { noMultiples: 'Common shares only.' });
+  expect(page.price).toEqual(quote);
+  expect(card(page, 'valuation')).toMatchObject({ status: 'unavailable', note: 'Common shares only.' });
 });
