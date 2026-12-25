@@ -18,6 +18,7 @@ const STEM = 26;     // from a candle to the text about it
 const HEIGHT = 26;
 const PADDING = 10;
 const EDGE = 4;
+const TOP = 34;      // free for the figures of the lines, which stand over the chart while a pointer is on it
 
 /** What stands out in the chart, marked on the candles themselves: numbered touches, and in words what happened where. */
 export class SetupPrimitive implements ISeriesPrimitive<Time> {
@@ -82,7 +83,7 @@ export class SetupPrimitive implements ISeriesPrimitive<Time> {
         const direction = side === 'above' ? -1 : 1;
         const width = context.measureText(text).width + 2 * PADDING;
         const left = Math.min(Math.max(x - width / 2, EDGE), mediaSize.width - width - EDGE);
-        const middle = Math.min(Math.max(y + direction * (STEM + HEIGHT / 2), HEIGHT / 2 + EDGE), mediaSize.height - HEIGHT / 2 - EDGE);
+        const middle = Math.min(Math.max(y + direction * (STEM + HEIGHT / 2), HEIGHT / 2 + TOP), mediaSize.height - HEIGHT / 2 - EDGE);
         context.strokeStyle = color;
         context.fillStyle = color;
         context.lineWidth = 2;

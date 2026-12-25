@@ -11,7 +11,7 @@ const MOMENTUM_COLOR: Record<Momentum, string> = { strong: 'text-pos', weakening
 const PLACE_COLOR: Record<YearPlace, string> = { nearHigh: 'text-pos', upper: '', middle: '', lower: '', nearLow: 'text-neg' };
 
 type Place = Readout['high52w'];
-const nextOf = (level: Place | null, extreme: Place) => ({ ...(level ?? extreme), isYearExtreme: level === null });
+const nextOf = (level: Place | null, extreme: Place) => ({ ...(level ?? extreme), isYearExtreme: level === null || level.price === extreme.price });
 
 /** A stock in which nothing stands out: its state in four words, and the two prices that would change the picture. */
 export function OutlookStory({ page }: { page: TechnicalPageData }): JSX.Element {

@@ -53,6 +53,14 @@ test('the chart shows the two nearest levels on each side, and all that the owne
     .toEqual([1.3, 1.1, 1.05, 0.9].map((factor) => expect.closeTo(factor)));
 });
 
+test('a weak level is drawn only when the reader chose it', () => {
+  const [first] = daily.levels;
+  const weak: Level = { ...first, weak: true };
+  const page = { ...daily, setup: null, levels: [weak] };
+  expect(buildChartModel(page, all).levels).toEqual([]);
+  expect(buildChartModel(page, all, [], false, [{ price: weak.price, on: true }]).levels).toHaveLength(1);
+});
+
 test('an overlay that is off is not in the model', () => {
   expect(buildChartModel(daily, without('ema9')).lines.map((line) => line.id)).not.toContain('ema9');
   const model = buildChartModel(daily, without('levels', 'volume', 'channel', 'trendLines', 'pivots', 'anchoredVwap', 'volumeProfile'));

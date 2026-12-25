@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { fromCloses, syntheticDaily } from '@/fixtures/technical/synthetic';
+import { loadSamplePage } from '@/fixtures';
+import { putCached } from '@/src/store/cache';
 import { openDb } from '@/src/store/db';
 import { addTicker } from '@/src/store/watchlist';
 import { BIG_STOCKS } from '@/src/technical/bigStocks';
@@ -53,6 +55,27 @@ test('the watchlist is scanned first by the same rules, and a stock that is also
   expect([ownScanned, scanned]).toEqual([3, COUNT + 2]);
   expect(fetchCandles.mock.calls.slice(0, 3).map(([ticker]) => ticker)).toEqual(['ZETA', 'NVDA', 'RKT']);
   expect(fetchCandles).toHaveBeenCalledTimes(COUNT + 2);
+});
+
+test('a company with strong reports is marked, also when it is in the watchlist, and the SEC is not waited for', async () => {
+  const { deps, list } = setup((ticker) => (['NVDA', 'MSFT', 'SNOW', 'V'].includes(ticker) ? LOUD : quiet));
+  deps.hasSecContact = true;
+  deps.fetchSecJson = () => new Promise(() => {});
+  for (const ticker of ['NVDA', 'MSFT', 'SNOW']) putCached(deps.db, 'page', ticker, loadSamplePage(ticker), deps.now());
+  addTicker(deps.db, 'NVDA');
+  const { stocks, strongWaiting } = await list();
+  expect(stocks.map(({ ticker, own, strong }) => [ticker, own, strong]).sort()).toEqual(
+    [['MSFT', false, true], ['NVDA', true, true], ['SNOW', false, false], ['V', false, false]]);
+  expect(strongWaiting).toBe(true);
+  expect((await list({ storedOnly: true })).strongWaiting).toBe(true);
+});
+
+test('from the stored prices alone the reports are not asked for either', async () => {
+  const { deps, list } = setup(() => quiet);
+  deps.hasSecContact = true;
+  deps.fetchSecJson = vi.fn(deps.fetchSecJson);
+  expect((await list({ storedOnly: true })).strongWaiting).toBe(true);
+  expect(deps.fetchSecJson).not.toHaveBeenCalled();
 });
 
 test('a few stocks are asked for at a time, and none again within the hour', async () => {

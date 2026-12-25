@@ -5,7 +5,7 @@ import { findLevels, hideLevels, manualLevel } from './levels';
 import { findPivots } from './pivots';
 
 const pivot = (i: number, price: number, side: Pivot['side'] = 'low'): Pivot => ({ i, t: i * 86400, side, price });
-const ctx = { lastClose: 105, atr: 2, lastIndex: 499 };   // the tolerance is 1
+const ctx = { lastClose: 105, atr: 2, lastIndex: 499, year: { high: 130, low: 80 } };   // the tolerance is 1
 const lows = [pivot(100, 100.0), pivot(300, 100.4), pivot(480, 99.8)];
 const mixed = [...lows, pivot(200, 110, 'high'), pivot(150, 120.2, 'high'), pivot(350, 119.9, 'high')];
 
@@ -35,6 +35,37 @@ describe('findLevels', () => {
     // Each price is within 1 of the running average, but the last would make the group 2 wide.
     const levels = findLevels([100, 100.9, 101.4, 101.7, 102, 102].map((price, i) => pivot(i, price)), ctx);
     expect(levels.map((level) => [level.low, level.high])).toEqual([[102, 102], [100, 101.7]]);
+  });
+
+  describe('far from the price', () => {
+    // As Palo Alto Networks in December 2026: it turned at 308 for months, and then rose by 60%.
+    const floor = [pivot(330, 303, 'high'), pivot(355, 315), pivot(370, 399, 'high'), pivot(380, 308.5), pivot(400, 301.3)];
+    const after = { lastClose: 501, atr: 22, lastIndex: 499, year: { high: 507, low: 140 } };
+
+    it('keeps a price where the stock turned for months of the last year', () => {
+      const [level] = findLevels(floor, after);
+      expect(level).toMatchObject({ kind: 'support', low: 301.3, high: 315 });
+      expect(level.weak).toBeUndefined();
+    });
+
+    it('drops it when it is weak', () => {
+      const old = floor.map((one) => ({ ...one, i: one.i - 250 }));
+      expect(findLevels(old, after)).toEqual([]);
+    });
+  });
+
+  it('counts the high and the low of the year with one touch', () => {
+    const levels = findLevels([pivot(300, 80), pivot(400, 130, 'high'), pivot(420, 90)], ctx);
+    expect(levels.map(({ kind, price, weak }) => [kind, price, weak])).toEqual([['resistance', 130, undefined], ['support', 80, undefined]]);
+  });
+
+  it('marks a level as weak when it is old, or when the price did not go away between its touches', () => {
+    const weakAt = (...pivots: Pivot[]) => findLevels(pivots, ctx).find((level) => level.price === 100)?.weak;
+    const [first, second] = [pivot(400, 100), pivot(450, 100)];
+    expect(weakAt(first, pivot(420, 104, 'high'), second)).toBeUndefined();
+    expect(weakAt(first, pivot(420, 103.9, 'high'), second)).toBe(true);
+    expect(weakAt(pivot(436, 100), pivot(440, 110, 'high'), second)).toBe(true);
+    expect(weakAt(pivot(247, 100), pivot(420, 110, 'high'), second)).toBe(true);   // only one touch in the last year
   });
 
   it('drops a level more than 25% away', () => {
@@ -71,11 +102,13 @@ describe('findLevels', () => {
   it('gives sound levels on a long history', () => {
     const daily = syntheticDaily();
     const last = daily[daily.length - 1];
-    const levels = findLevels(findPivots(daily, 5, 500), { lastClose: last.c, atr: last.c * 0.02, lastIndex: daily.length - 1 });
+    const year = { high: Math.max(...daily.slice(-252).map((bar) => bar.h)), low: Math.min(...daily.slice(-252).map((bar) => bar.l)) };
+    const levels = findLevels(findPivots(daily, 5, 500), { lastClose: last.c, atr: last.c * 0.02, lastIndex: daily.length - 1, year });
     expect(levels.length).toBeGreaterThan(0);
-    expect(levels.length).toBeLessThanOrEqual(9);
+    expect(levels.length).toBeLessThanOrEqual(15);
     for (const level of levels) {
-      expect(level.touches.length).toBeGreaterThanOrEqual(2);
+      const isExtreme = level.touches.some(({ price }) => price === year.high || price === year.low);
+      expect(level.touches.length).toBeGreaterThanOrEqual(isExtreme ? 1 : 2);
       expect(level.low).toBeLessThanOrEqual(level.price);
       expect(level.high).toBeGreaterThanOrEqual(level.price);
     }
@@ -101,7 +134,7 @@ describe('hideLevels', () => {
 
   it('can hide a level by its own price when every touch is at one price', () => {
     // The plain average of three times 0.1 is slightly above 0.1.
-    const levels = findLevels([1, 2, 3].map((i) => pivot(i, 0.1)), { lastClose: 0.105, atr: 0.002, lastIndex: 499 });
+    const levels = findLevels([1, 2, 3].map((i) => pivot(i, 0.1)), { lastClose: 0.105, atr: 0.002, lastIndex: 499, year: { high: 0.2, low: 0.05 } });
     expect(levels).toHaveLength(1);
     expect(hideLevels(levels, [levels[0].price])).toEqual({ shown: [], hidden: levels });
   });
