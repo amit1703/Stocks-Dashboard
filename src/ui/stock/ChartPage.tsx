@@ -22,8 +22,9 @@ import { MetricChart } from './MetricChart';
 import { keyFigures } from './stats';
 import { useViewChoice } from './useViewChoice';
 import { TITLE } from '@/src/ui/shell/type';
+import { LABEL } from '../shell/type';
 
-const SECTION = 'text-sm font-medium tracking-wide text-muted uppercase';
+const SECTION = LABEL;
 
 /** One chart on a page of its own: larger, with figures for context, the full explanation and every number behind it. */
 export function ChartPage({ page, cardId }: { page: CompanyPageData; cardId: CardId }): JSX.Element | null {

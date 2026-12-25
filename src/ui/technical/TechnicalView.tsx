@@ -32,6 +32,7 @@ import { useHiding } from './useHiding';
 import { useMarkChange } from './useMarkChange';
 import { useStored } from './useStored';
 import { useTechSettings } from './useTechSettings';
+import { LABEL } from '../shell/type';
 
 /** Whether a chart opens with its story alone or with the reader's layers: what was chosen last, on any stock. */
 const parseView = (stored: unknown): 'main' | 'all' => (stored === 'all' ? 'all' : 'main');
@@ -43,7 +44,7 @@ function parseLevelChoices(stored: unknown): Record<string, LevelChoice[]> {
   return Object.fromEntries(Object.entries(stored).map(([ticker, list]) => [ticker, Array.isArray(list) ? list.filter(isChoice) : []]));
 }
 
-const SECTION = 'text-sm font-medium tracking-wide text-muted uppercase';
+const SECTION = LABEL;
 
 /** The technical page of one stock. children: what stands under the figures, such as what the AI adds. */
 export function TechnicalView({ ticker, timeframe, focusOnSetup = false, children }: {

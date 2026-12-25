@@ -6,6 +6,7 @@ import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { translateNote } from '@/src/i18n/notes';
 import type { Opinion } from '@/src/technical/types';
 import { ASK_BUTTON, askForReading, Prose, writtenAt } from '@/src/ui/ai/reading';
+import { LABEL } from '../shell/type';
 
 /** What an AI says would change the picture. The picture itself is told once, over the chart, by fixed rules. It is asked only when the owner presses the button. */
 export function OpinionCard({ ticker }: { ticker: string }): JSX.Element {
@@ -31,7 +32,7 @@ function Reading({ ticker, lang }: { ticker: string; lang: Lang }): JSX.Element 
 
   return (
     <section aria-labelledby="ai-opinion" aria-busy={asking}>
-      <h2 id="ai-opinion" className="text-sm font-medium tracking-wide text-muted uppercase">{t.title}</h2>
+      <h2 id="ai-opinion" className={LABEL}>{t.title}</h2>
       {opinion ? (
         <>
           <Prose className="mt-4 max-w-[65ch] text-lg leading-relaxed">{opinion.watchFor}</Prose>

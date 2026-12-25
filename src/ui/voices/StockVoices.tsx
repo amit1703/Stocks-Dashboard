@@ -5,6 +5,7 @@ import type { JSX } from 'react';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import type { PersonOnStock } from '@/src/voices/types';
 import { Credit, MOOD_COLOR, Said } from './parts';
+import { LABEL } from '../shell/type';
 
 /** What the investors one follows think of one stock, in short. The rest is on the Investors screen. */
 export function StockVoices({ people }: { people: PersonOnStock[] }): JSX.Element {
@@ -13,7 +14,7 @@ export function StockVoices({ people }: { people: PersonOnStock[] }): JSX.Elemen
   const names = Object.fromEntries(people.map(({ person, name }) => [person, name]));
   return (
     <section aria-labelledby="stock-voices-title">
-      <h2 id="stock-voices-title" className="text-sm font-medium tracking-wide text-muted uppercase">{t.onStock.title}</h2>
+      <h2 id="stock-voices-title" className={LABEL}>{t.onStock.title}</h2>
       <ul className="mt-5 grid gap-x-16 gap-y-8 md:grid-cols-2">
         {people.map(({ person, name, opinions: [latest, ...earlier] }) => (
           <li key={person} className="max-w-[65ch]">

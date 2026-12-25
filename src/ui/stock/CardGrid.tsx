@@ -9,6 +9,7 @@ import { chartAnchor, type Range, type View } from '@/src/ui/shell/paths';
 import { ChartCard } from './ChartCard';
 import { chartGroups, type GroupId } from './groups';
 import { NotReportedList } from './NotReportedList';
+import { LABEL } from '../shell/type';
 
 // Folded charts keep their width, because Recharts complains about a chart that has no size.
 const FOLDED = 'max-lg:invisible max-lg:absolute max-lg:inset-x-0 max-lg:h-0 max-lg:overflow-hidden';
@@ -53,7 +54,7 @@ export function CardGrid({ page, view, range }: { page: CompanyPageData; view: V
     <div className="space-y-16">
       {chartGroups(cards).map(({ id, lead, rest }) => (
         <section key={id} id={id} aria-labelledby={`${id}-title`} className="scroll-mt-28 lg:scroll-mt-36">
-          <h2 id={`${id}-title`} className="mb-4 text-sm font-medium tracking-wide text-muted uppercase">{t.groups[id]}</h2>
+          <h2 id={`${id}-title`} className={`mb-4 ${LABEL}`}>{t.groups[id]}</h2>
           <div id={`${id}-charts`} className="relative grid gap-x-14 gap-y-12 lg:grid-cols-2">
             {/* With an odd number of charts the first takes the whole row, so that the others still stand in pairs. */}
             <ChartCard card={lead} page={page} view={view} range={range} className={rest.length % 2 === 0 ? 'lg:col-span-2' : ''} />

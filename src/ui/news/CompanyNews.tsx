@@ -9,6 +9,7 @@ import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import type { CompanyNews as News } from '@/src/news/types';
 import { fetchCompanyNews } from './newsApi';
+import { LABEL } from '../shell/type';
 
 /** A few headlines about one company. The page never waits for them, and they never wait for their translation. */
 export function CompanyNews({ ticker }: { ticker: string }): JSX.Element {
@@ -33,7 +34,7 @@ export function CompanyNews({ ticker }: { ticker: string }): JSX.Element {
   const translations = lang === 'he' ? news?.translations ?? {} : {};
   return (
     <section aria-labelledby="company-news-title">
-      <h2 id="company-news-title" className="text-sm font-medium tracking-wide text-muted uppercase">{t.companyNews.title}</h2>
+      <h2 id="company-news-title" className={LABEL}>{t.companyNews.title}</h2>
       {failed && !news && <p className="mt-4 text-muted">{t.companyNews.failed}</p>}
       {!failed && !news && <p role="status" className="mt-4 text-muted">{t.companyNews.loading}</p>}
       {news?.stories.length === 0 && <p className="mt-4 text-muted">{t.companyNews.none}</p>}
