@@ -24,11 +24,11 @@ import { ChartTooltip } from './stock/ChartTooltip';
 import { cardsInOrder } from './stock/groups';
 import { ReviewCard } from './stock/ReviewCard';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), useParams: () => ({ ticker: 'zzzz' }), usePathname: () => '/' }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), useParams: () => ({ ticker: 'zzzz' }), usePathname: () => '/', useSearchParams: () => new URLSearchParams() }));
 
 const hebrew = (ui: ReactElement) => render(<LanguageProvider lang="he">{ui}</LanguageProvider>);
 const serve = (body: unknown, status = 200) => vi.stubGlobal('fetch', vi.fn(async () => Response.json(body, { status })));
-beforeEach(() => serve([]));
+beforeEach(() => { serve([]); localStorage.clear(); });
 afterEach(() => vi.unstubAllGlobals());
 
 // What stays in Latin letters: currencies, scales, source names, tickers and settings. The stock page has no English abbreviations.
@@ -67,6 +67,7 @@ test.each(SAMPLE_TICKERS)('%s: the page of every chart has no English left, in b
     await userEvent.click(screen.getByRole('button', { name: 'שנתי' }));
     expectHebrew(allowed);
     unmount();
+    localStorage.clear();   // the next chart starts quarterly again
   }
 });
 

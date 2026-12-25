@@ -6,6 +6,7 @@ import ChartRoute from './page';
 
 vi.mock('next/navigation', () => ({
   notFound: () => { throw new Error('NEXT_NOT_FOUND'); },
+  useSearchParams: () => new URLSearchParams(location.search),
   redirect: (to: string) => { throw new Error(`NEXT_REDIRECT ${to}`); },
 }));
 vi.mock('@/src/server/company', async (original) => ({
@@ -13,12 +14,12 @@ vi.mock('@/src/server/company', async (original) => ({
   getCompanyPage: vi.fn(),
 }));
 
-const open = (ticker: string, card: string, query: { view?: string; range?: string } = {}) =>
-  ChartRoute({ params: Promise.resolve({ ticker, card }), searchParams: Promise.resolve(query) });
+const open = (ticker: string, card: string) => ChartRoute({ params: Promise.resolve({ ticker, card }) });
 
 test('shows the chart in the address, in the view the address asks for', async () => {
   vi.mocked(getCompanyPage).mockResolvedValue(loadSamplePage('NVDA')!);
-  render(await open('nvda', 'capex', { view: 'annual' }));
+  history.replaceState(null, '', '/stock/nvda/capex?view=annual');
+  render(await open('nvda', 'capex'));
   expect(getCompanyPage).toHaveBeenLastCalledWith('NVDA');
   expect(screen.getByRole('heading', { level: 1, name: 'Capex' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Annual' })).toHaveAttribute('aria-pressed', 'true');

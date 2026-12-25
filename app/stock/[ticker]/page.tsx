@@ -5,7 +5,6 @@ import { UpstreamUnavailableError } from '@/src/server/live';
 import { CompanyNews } from '@/src/ui/news/CompanyNews';
 import { CompanyHeader } from '@/src/ui/shell/CompanyHeader';
 import { Notices } from '@/src/ui/shell/Notices';
-import { viewFromQuery } from '@/src/ui/shell/paths';
 import { SetupNeeded } from '@/src/ui/shell/SetupNeeded';
 import { ReviewCard } from '@/src/ui/stock/ReviewCard';
 import { StockView } from './StockView';
@@ -13,7 +12,7 @@ import { tickerFromParam } from './tickerFromParam';
 
 export const dynamic = 'force-dynamic';
 
-interface Props { params: Promise<{ ticker: string }>; searchParams?: Promise<{ view?: string; range?: string }>; }
+interface Props { params: Promise<{ ticker: string }>; }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: tickerFromParam((await params).ticker) };
@@ -30,18 +29,16 @@ async function load(ticker: string) {
   }
 }
 
-export default async function StockPage({ params, searchParams }: Props) {
+export default async function StockPage({ params }: Props) {
   const page = await load(tickerFromParam((await params).ticker));
   if (!page) return <SetupNeeded />;
-  const { view, range } = viewFromQuery((await searchParams) ?? {});
   const hasResults = page.quarterly.periods.length > 0 || page.annual.periods.length > 0;
   return (
     <main className="mx-auto max-w-[1760px] space-y-6 px-5 pb-24 sm:px-8 xl:px-12">
       <CompanyHeader page={page} />
       <Notices notices={page.notices} />
-      {/* The key resets the view and range when moving from one company to another. */}
       <StockView
-        key={page.company.ticker} page={page} initialView={view} initialRange={range}
+        key={page.company.ticker} page={page}
         review={hasResults && <ReviewCard ticker={page.company.ticker} />}
         news={<CompanyNews ticker={page.company.ticker} />}
       />

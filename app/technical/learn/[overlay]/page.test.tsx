@@ -13,7 +13,7 @@ test('shows the title and the five parts, and leads back to the list', async () 
   const { title, what, learnMore } = loadOverlayContent('levels');
   expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
   for (const text of [what, ...Object.values(learnMore)]) expect(container).toHaveTextContent(text);
-  expect(screen.getByRole('heading', { name: 'The rule used here' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 2, name: 'The rule used here' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Back to Technical/ })).toHaveAttribute('href', '/technical');
 });
 

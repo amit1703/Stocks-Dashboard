@@ -36,7 +36,7 @@ export default async function LearnPage({ params, searchParams }: Props) {
       <h1 className="mt-10 text-5xl font-semibold tracking-tight sm:text-6xl">{title}</h1>
       <p className="mt-4 max-w-[60ch] text-lg text-muted">{what}</p>
       <section aria-label={t.fullExplanation} className="mt-14 grid gap-x-16 gap-y-9 text-lg md:grid-cols-2">
-        {LEARN_PARTS.map((part) => <ExplanationPart key={part} heading={parts[part]} body={learnMore[part]} />)}
+        {LEARN_PARTS.map((part) => <ExplanationPart key={part} level="h2" heading={parts[part]} body={learnMore[part]} />)}
       </section>
     </main>
   );

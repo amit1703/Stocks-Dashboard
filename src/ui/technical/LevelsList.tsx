@@ -48,7 +48,7 @@ export function LevelsList({ page, marks, onChanged }: {
             <th scope="col" className={`${cell} font-medium`}>{t.fromPrice}</th>
             <th scope="col" className={`${cell} font-medium`}>{t.touches}</th>
             <th scope="col" className={`${cell} hidden font-medium sm:table-cell`}>{t.lastTouch}</th>
-            <th />
+            <th scope="col"><span className="sr-only">{t.actions}</span></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-panel-border">

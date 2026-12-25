@@ -5,7 +5,8 @@ import {
   type IChartApi, type ISeriesApi, type ISeriesMarkersPluginApi, type MouseEventParams, type SeriesType,
   type Time, type UTCTimestamp,
 } from 'lightweight-charts';
-import { useEffect, useMemo, useRef, type JSX } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type JSX, type KeyboardEvent } from 'react';
+import { formatValue } from '@/src/contract/format';
 import type { Lang } from '@/src/i18n/lang';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import type { Candle, LineId, TechnicalPageData, Timeframe } from '@/src/technical/types';
@@ -25,6 +26,10 @@ const MIN_CANDLE_WIDTH = 3.5;
 const PRICE_SCALE_WIDTH = 60;
 const EMPTY_AT_END = 0.16;   // of the bars shown, so that volume by price does not lie under the newest candles
 const STRETCH: Record<Pane, number> = { price: 8, volume: 1.5, cci: 1.5 };
+/** How many candles a key moves, to the newer side. The first and last candle are the limits. */
+const KEY_STEPS: Partial<Record<string, number>> = {
+  ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -20, PageUp: 20, Home: -Infinity, End: Infinity,
+};
 const TICK_UNITS: Record<TickMarkType, Parameters<typeof formatTick>[1]> = {
   [TickMarkType.Year]: 'year', [TickMarkType.Month]: 'month', [TickMarkType.DayOfMonth]: 'day',
   [TickMarkType.Time]: 'time', [TickMarkType.TimeWithSeconds]: 'time',
@@ -74,10 +79,16 @@ export function TechnicalChart({ page, on, reportedAt, onCandleClick, onItemClic
 }): JSX.Element {
   const lang = useLang();
   const t = useMessages().technical.chart;
+  const hint = useId();
   const container = useRef<HTMLDivElement>(null);
   const drawn = useRef<Drawn | null>(null);
   const shown = useRef<{ candles: Candle[] | null; view: string }>({ candles: null, view: '' });
   const model = useMemo(() => buildChartModel(page, on, reportedAt), [page, on, reportedAt]);
+
+  // The candle found with the keyboard. After a change of timeframe it is no longer there, and the last one takes its place.
+  const [reached, setReached] = useState<Candle | null>(null);
+  const found = reached ? page.candles.findIndex((c) => c.t === reached.t) : -1;
+  const index = found < 0 ? page.candles.length - 1 : found;
 
   // The chart's own listeners are set once, and read the latest props from here.
   const latest = useRef({ candles: new Map<number, Candle>(), onCandleClick, onItemClick, onHover });
@@ -92,7 +103,7 @@ export function TechnicalChart({ page, on, reportedAt, onCandleClick, onItemClic
       autoSize: true,
       layout: {
         background: { color: 'transparent' }, textColor: token('--muted'), fontFamily: styles.fontFamily,
-        attributionLogo: true, // The licence of the library asks for this link.
+        attributionLogo: false, // It would cover the lowest pane. TechnicalView has the link under the chart.
         panes: { separatorColor: token('--panel-border'), separatorHoverColor: token('--panel-border') },
       },
       // The grid is painted over the levels, so it is see-through: a level at a round price lies exactly under a grid line.
@@ -275,6 +286,48 @@ export function TechnicalChart({ page, on, reportedAt, onCandleClick, onItemClic
     shown.current = { candles: page.candles, view };
   }, [model, page, lang, t]);
 
+  function onKeyDown(event: KeyboardEvent) {
+    const step = KEY_STEPS[event.key];
+    if (!drawn.current || event.altKey || event.ctrlKey || event.metaKey || (step === undefined && event.key !== 'Enter')) return;
+    event.preventDefault();
+    const { chart, candles } = drawn.current;
+    const timeOf = (candle: Candle) => candle.t as UTCTimestamp;
+    if (step === undefined) {
+      const candle = page.candles[index];
+      const [x, y] = [chart.timeScale().timeToCoordinate(timeOf(candle)), candles.priceToCoordinate(candle.c)];
+      onCandleClick?.(candle, { x: x ?? 0, y: y ?? 0 });
+      return;
+    }
+    const next = Math.min(Math.max(index + step, 0), page.candles.length - 1);
+    const candle = page.candles[next];
+    const range = chart.timeScale().getVisibleLogicalRange();
+    const shift = range ? Math.min(next - range.from, 0) + Math.max(next - range.to, 0) : 0;
+    if (range && shift !== 0) chart.timeScale().setVisibleLogicalRange({ from: range.from + shift, to: range.to + shift });
+    chart.setCrosshairPosition(candle.c, timeOf(candle), candles);
+    setReached(candle);
+    onHover?.(candle);
+  }
+
+  function onBlur({ currentTarget, relatedTarget }: FocusEvent) {
+    // The candle stays marked while its menu, which opens beside the chart, has the focus.
+    if (!reached || currentTarget.parentElement?.contains(relatedTarget)) return;
+    drawn.current?.chart.clearCrosshairPosition();
+    setReached(null);
+    onHover?.(null);
+  }
+
+  const { t: time, c: close } = page.candles[index];
   // Time runs left to right in both languages.
-  return <div ref={container} dir="ltr" role="group" aria-label={t.chartLabel(page.ticker)} data-testid="technical-chart" className={CHART_HEIGHT} />;
+  return (
+    <>
+      <div
+        ref={container} dir="ltr" data-testid="technical-chart" className={CHART_HEIGHT}
+        role="slider" tabIndex={0} aria-label={t.chartLabel(page.ticker)} aria-describedby={hint}
+        aria-valuemin={1} aria-valuemax={page.candles.length} aria-valuenow={index + 1}
+        aria-valuetext={`${formatBarTime(time, page.timeframe, lang)}, ${t.ohlc.close} ${formatValue(close, 'perShare', page.currency)}`}
+        onKeyDown={onKeyDown} onBlur={onBlur}
+      />
+      <p id={hint} className="sr-only">{t.keyHint}</p>
+    </>
+  );
 }
