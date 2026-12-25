@@ -3,10 +3,10 @@ import type { Period, PointFlag, SourceId } from '@/src/contract/types';
 import type { RawFact } from '@/src/sources/types';
 import { addDays, daysBetween, fiscalPosition, makePeriod, spanOf, type Quarter, type Span } from './periods';
 
-export interface PeriodValue { value: number; source: SourceId; flags: PointFlag[]; }
+export interface PeriodValue { value: number; source: SourceId; flags: PointFlag[]; unclearBasis?: boolean; }
 export interface PeriodTable { periods: Period[]; values: Partial<Record<BaseMetricId, (PeriodValue | null)[]>>; }
-/** A source can mark a value that it adjusted for a split, or derived by subtraction. */
-export type MetricFact = RawFact & { splitAdjusted?: boolean; derived?: boolean };
+/** A source can mark a value that it adjusted for a split, derived by subtraction, or that may be on an older share basis. */
+export type MetricFact = RawFact & { splitAdjusted?: boolean; derived?: boolean; unclearBasis?: boolean };
 
 // One year more than the page shows, so that the oldest shown period still has a year-over-year change.
 const QUARTERS_KEPT = 24;
@@ -25,7 +25,7 @@ function toCell(fact: MetricFact): Cell {
   const flags: PointFlag[] = [];
   if (fact.derived) flags.push('derived');
   if (fact.splitAdjusted) flags.push('splitAdjusted');
-  return { value: fact.value, source: fact.source, flags, start: fact.start!, end: fact.end };
+  return { value: fact.value, source: fact.source, flags, start: fact.start!, end: fact.end, ...(fact.unclearBasis && { unclearBasis: true }) };
 }
 
 function subtract(total: Cell, part: Cell): Cell {
@@ -163,7 +163,7 @@ function buildTable(facts: Map<BaseMetricId, MetricFact[]>, columns: Map<BaseMet
       } else {
         cell = columns.get(metric)?.get(index);
       }
-      return cell ? { value: cell.value, source: cell.source, flags: cell.flags } : null;
+      return cell ? { value: cell.value, source: cell.source, flags: cell.flags, ...(cell.unclearBasis && { unclearBasis: true }) } : null;
     });
     if (row.some((v) => v !== null)) values[metric] = row;
   }

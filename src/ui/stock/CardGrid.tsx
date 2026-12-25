@@ -72,7 +72,8 @@ export function CardGrid({ page, view, range }: { page: CompanyPageData; view: V
         </section>
       ))}
       <div className="space-y-4">
-        <NotReportedList cards={cards.filter((c) => c.status === 'notReported')} />
+        {/* One with a note is left out by the dashboard, for a reason that the page gives at its top. */}
+        <NotReportedList cards={cards.filter((c) => c.status === 'notReported' && !c.note)} />
         {source && <p className="text-xs text-muted">{t.source(translateNote(source, lang))}</p>}
       </div>
     </div>

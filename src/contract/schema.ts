@@ -98,6 +98,7 @@ export const companyPageDataSchema: z.ZodType<CompanyPageData> = z.object({
     companyType: z.enum(['hyperscaler', 'semiconductor', 'software', 'other']),
     fiscalYearEndMonth: z.number().int().min(1).max(12),
     isForeignFiler: z.boolean(),
+    isFinancial: z.boolean().optional(),
   }),
   price: z.object({
     value: z.number(), currency: z.string(), asOf: z.string(), change: nullableNumber,

@@ -32,7 +32,7 @@ export function StockView({ page, review, voices, news }: { page: CompanyPageDat
     <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_auto]">
       <div className="space-y-7 lg:col-span-2">
         <MarketTiles page={page} view={view} href={chartPath(page.company.ticker, 'valuation', view, range)} />
-        <Tiles tiles={tiles} periods={periods} currency={page.company.currency} />
+        <Tiles tiles={tiles} periods={periods} currency={page.company.currency} isFinancial={page.company.isFinancial} />
       </div>
       {/* The links to the parts of the page stay under the search bar, and on a desktop so do the controls beside them. */}
       <div className={`mt-8 flex items-center py-1.5 lg:sticky lg:top-[72px] lg:z-30 lg:col-start-2 lg:row-start-2 ${bar}`}>

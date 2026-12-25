@@ -38,7 +38,9 @@ export interface StockPrice {
 export interface NextReport { date: string; estimated: boolean }
 export interface CompanyPageData {
   company: { ticker: string; name: string; cik: string; currency: string; companyType: CompanyType;
-             fiscalYearEndMonth: number; isForeignFiler: boolean; };
+             fiscalYearEndMonth: number; isForeignFiler: boolean;
+             /** A bank, broker or lender, which shows fewer figures. Pages stored before this was known lack it. */
+             isFinancial?: boolean; };
   price: StockPrice | null;
   nextReport: NextReport | null;
   quarterly: ViewData;

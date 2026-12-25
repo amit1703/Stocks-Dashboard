@@ -3,9 +3,10 @@ import { buildTables } from '@/src/metrics/derive';
 import { detectFiscalYearEndMonth, isOutdated } from '@/src/metrics/periods';
 import { adjustFactsForSplits, flagPossibleSplits } from '@/src/metrics/splits';
 import { buildView } from '@/src/metrics/view';
+import type { BaseMetricId, MetricId } from '@/src/contract/ids';
 import type { RawFact } from '@/src/sources/types';
 import { applyHistoryStart, type CompanyOverride } from '@/src/store/overrides';
-import { companyTypeFromSic } from './companyType';
+import { companyTypeFromSic, isFinancialCompany } from './companyType';
 
 export interface AssembleInput {
   ticker: string; name: string; cik: string; sic?: string;
@@ -28,6 +29,18 @@ const NO_QUARTERS = 'Quarterly data is not available for this company because it
 const OTHER_CURRENCY = 'Quarterly data is hidden because it is in another currency than the annual reports.';
 const NO_EPS = 'Quarterly EPS is empty because Alpha Vantage, the source of these quarters, does not include it in its statements. '
   + 'The annual view has EPS from the SEC. Quarterly share counts are shares outstanding, not diluted shares.';
+// Customers' money runs through the cash, debt and cash flow of these companies, and they have no cost of revenue like others.
+const NOT_FOR_FINANCIALS: readonly BaseMetricId[] = ['costOfRevenue', 'grossProfit', 'operatingIncome', 'operatingCashFlow', 'capex',
+  'cash', 'shortTermInvestments', 'totalDebt', 'inventory'];
+const FINANCIAL_COMPANY = 'This is a financial company, so only the figures that fit one are shown. Gross and operating margin, free cash flow, '
+  + 'and cash against debt are left out, because interest and customer money are part of its business.';
+const NO_SUCH_MARGINS = 'Gross and operating margin do not fit a financial company.';
+const NOT_SHOWN = 'Not shown for a financial company.';
+const FINANCIAL_GAPS: Partial<Record<MetricId, string>> = {
+  grossMargin: NO_SUCH_MARGINS, operatingMargin: NO_SUCH_MARGINS,
+  freeCashFlow: NOT_SHOWN, fcfMargin: NOT_SHOWN, capex: NOT_SHOWN, capexPctRevenue: NOT_SHOWN,
+  cashAndInvestments: NOT_SHOWN, totalDebt: NOT_SHOWN, inventory: NOT_SHOWN, inventoryGrowthYoY: NOT_SHOWN,
+};
 const POSSIBLE_SPLIT = 'Some share figures may not be adjusted for a stock split.';
 
 const DATE = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
@@ -53,7 +66,9 @@ export function assemblePage(input: AssembleInput): CompanyPageData {
   const isForeign = isForeignFiler(input.secFacts);
   const currency = latestRevenueCurrency(input.secFacts) ?? 'USD';
 
-  const prepare = (facts: RawFact[]) => adjustFactsForSplits(applyHistoryStart(facts, override.historyStart), override.splits ?? []);
+  const isFinancial = isFinancialCompany(input.sic, input.secFacts);
+  const prepare = (facts: RawFact[]) => adjustFactsForSplits(applyHistoryStart(facts, override.historyStart), override.splits ?? [])
+    .filter((fact) => !isFinancial || !NOT_FOR_FINANCIALS.includes(fact.metric));
   const month = detectFiscalYearEndMonth(input.secFacts);
   const sec = buildTables(prepare(input.secFacts), month);
   // A page has one currency, so quarters in another one cannot stand next to the annual figures.
@@ -64,10 +79,10 @@ export function assemblePage(input: AssembleInput): CompanyPageData {
   const secLabel = annualLabel(input.secFacts, isForeign);
   const foreignLabel = input.foreignSource === 'manual' ? 'Company results releases (6-K)' : 'Alpha Vantage';
   const hasForeignQuarters = isForeign && quarterly.periods.length > 0;
-  const opts = { price: input.noMultiples ? null : quote?.value ?? null, currency, priceNote: input.noMultiples };
+  const opts = { price: input.noMultiples ? null : quote?.value ?? null, currency, priceNote: input.noMultiples, notProvided: isFinancial ? FINANCIAL_GAPS : {} };
   const isAlphaVantage = hasForeignQuarters && input.foreignSource === 'alphavantage';
   const quarterlyView = buildView(quarterly, false, { ...opts,
-    ...(isAlphaVantage && { notProvided: { epsDiluted: 'Alpha Vantage does not provide EPS.' } }),
+    notProvided: { ...opts.notProvided, ...(isAlphaVantage && { epsDiluted: 'Alpha Vantage does not provide EPS.' }) },
     sourceLabel: hasForeignQuarters ? foreignLabel : secLabel });
   const annualView = buildView(annual, true, { ...opts, sourceLabel: secLabel, quarterly });
 
@@ -77,6 +92,7 @@ export function assemblePage(input: AssembleInput): CompanyPageData {
   if (override.historyNote) info(override.historyNote);
   for (const note of override.notes ?? []) info(note);
   if (input.secFacts.length === 0) info(NO_FIGURES);
+  if (isFinancial) info(FINANCIAL_COMPANY);
   if (isForeign && !hasForeignQuarters) info(input.foreignQuarterFacts.length > 0 ? OTHER_CURRENCY : [NO_QUARTERS, input.quarterlyHint].filter(Boolean).join(' '));
   if (isAlphaVantage) info(NO_EPS);
   const latest = quarterly.periods.at(-1) ?? annual.periods.at(-1);
@@ -89,7 +105,7 @@ export function assemblePage(input: AssembleInput): CompanyPageData {
     company: {
       ticker: input.ticker, name: input.name, cik: input.cik, currency,
       companyType: override.companyType ?? companyTypeFromSic(input.sic),
-      fiscalYearEndMonth: month, isForeignFiler: isForeign,
+      fiscalYearEndMonth: month, isForeignFiler: isForeign, ...(isFinancial && { isFinancial }),
     },
     price: quote,
     nextReport: input.nextReport,

@@ -1,4 +1,10 @@
-@import "tailwindcss";
+/*
+ * Only the folders that hold class names. By default Tailwind watches the whole project folder, and then every price or
+ * headline that is stored in data/app.db makes `npm run dev` build the site again under the open pages.
+ */
+@import "tailwindcss" source(none);
+@source "../app";
+@source "../src";
 @import "./fonts.css";
 
 /*
