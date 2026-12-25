@@ -24,7 +24,7 @@ Checked on December 24, 2026. Version 1 runs on live SEC data. No API keys were 
 Opened in a browser at 1280 px and 375 px on a production build: the home page, the glossary, NVDA, MSFT, AMD, SNOW, NBIS, TSM, AAPL, JPM, SPY and an unknown ticker. None had an error or scrolled sideways. Search, adding to the watchlist, the annual view and the chart tooltip were also tried at 375 px on `npm run dev`. Opening the watchlist does not load the companies in the watchlist, so it costs no Alpha Vantage requests.
 
 - `npm run technical-check` passed on the owner's Mac on December 25, 2026.
-- News: SEC filings, Yahoo Finance per company, the Federal Reserve, Nvidia's newsroom, MarketWatch and Trump's posts. All six answered on December 24, 2026, without a key.
+- News: SEC filings, Yahoo Finance per company, the Federal Reserve, Nvidia's newsroom, MarketWatch and Trump's posts. All six answered on December 24, 2026, without a key. The Wall Street Journal's market headlines and Yahoo's headlines about the VIX were added and answered on December 25, 2026.
 
 - The strong companies on Fundamentals: checked on December 25, 2026 on live SEC figures of all 30 companies, in both languages, at desktop and phone size. 19 passed.
 - The Technical screen: the chart page of a stock with its indicators, levels, trend lines, channel, marks and state in figures. Checked in a browser with real IBM prices from Alpha Vantage's public demo (10 years of daily candles, and 21 sessions of 5-minute bars), at desktop and phone size, in both languages.
@@ -69,6 +69,8 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - An unknown ticker shows the "not found" page with HTTP status 200.
 - **News is sorted by rules**, not by understanding: the kind of source, whether the title names a company you follow, and the age. Stock-picking columns and crypto sites are recognised by their wording or their site, and come after everything else, so a good article among them is easy to miss.
 - **News older than the feeds.** A feed holds only its latest items, so after a few days without opening the dashboard some headlines are missing. SEC filings are always complete for 30 days.
+- **Fear and sentiment figures.** Only the VIX is shown. CNN's Fear & Greed may not be collected by a program, NAAIM's index needs a paid subscription, and FRED, which has the consumer sentiment of the University of Michigan a month late, forbids scraping and storing.
+- **The summary of "All"** with its market-first prompt was checked with live headlines up to the request, and not yet with an answer of Gemini.
 - **CNBC and the BLS** refused automated requests, so they are not used. Inflation and jobs figures appear only when an article covers them.
 
 - **Investors** depends on two feeds that YouTube does not document: the list of regular videos of a channel, and its 15 latest entries. If they stop, the page says that channels could not be checked.

@@ -7,6 +7,7 @@ import { CATEGORIES } from '@/src/news/categories';
 import type { NewsCategory, NewsStory } from '@/src/news/types';
 import { LoadingRows, LoadingTitle } from '@/src/ui/shell/LoadingRows';
 import { LABEL, TITLE } from '@/src/ui/shell/type';
+import { MarketMood } from './MarketMood';
 import { NewsSummary } from './NewsSummary';
 import { Story, when, type Translations } from './Story';
 import { useNews } from './useNews';
@@ -77,6 +78,7 @@ export function NewsPanel({ initialFilter = 'all' }: { initialFilter?: NewsCateg
           <p className={`${TITLE} lg:text-[48px]`}>{empty ? t.newsEmpty : t.newsCount(feed.newSince ? fresh.length : stories.length, Boolean(feed.newSince))}</p>
         )}
       </div>
+      {filter === 'all' && <MarketMood updatedAt={feed?.updatedAt} />}
 
       <div className="mt-8 md:mt-10">
         <div role="group" aria-label={t.newsAbout} className="flex flex-wrap gap-x-7 border-b border-line">

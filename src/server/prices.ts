@@ -4,7 +4,7 @@ import type { FetchInterval } from '@/src/technical/types';
 import { once } from './cached';
 import type { LiveDeps } from './live';
 
-const YEAR_BARS = 252;
+export const YEAR_BARS = 252;
 const TREND_BARS = 63; // three months
 
 /** trend: the closing prices of the last three months, oldest first. */

@@ -2,13 +2,18 @@ import { z } from 'zod';
 import type { Lang } from '@/src/i18n/lang';
 import { CATEGORIES } from './categories';
 import type { Generate } from './gemini';
-import type { NewsAi, NewsCategory, NewsLink, NewsStory } from './types';
+import { isAboutMarket, topicsOf } from './topics';
+import type { NewsAi, NewsCategory, NewsLink, NewsPoint, NewsStory, NewsTopic } from './types';
 
 const PER_CATEGORY = 15;
 const MAX_POINTS = 5;
+// Of the stories of 'all'. The rest are the most important of any kind.
+const TRADING_STORIES = 7;
+const WIDE_STORIES = 12;
+const MARKET_AGE = 3 * 24 * 60 * 60 * 1000; // how long a story about the day's trading leads: over a weekend, and no longer
 const LANGUAGE: Record<Lang, string> = { en: 'English', he: 'Hebrew' };
 const COVERS: Record<NewsCategory, string> = {
-  all: 'the most important news overall',
+  all: 'the wide picture of the US market: the indexes, the mood of investors, and what moves them',
   stocks: 'companies the reader follows',
   macro: 'the economy, interest rates, politics, trade and wars',
   ai: 'artificial intelligence, chips, data centers and cloud',
@@ -16,12 +21,32 @@ const COVERS: Record<NewsCategory, string> = {
 
 export interface SummaryPlan { stories: NewsStory[]; categories: Partial<Record<NewsCategory, number[]>>; }
 
+const isBackground = (topics: NewsTopic[]) => topics.includes('macro') || topics.includes('policy');
+
+/**
+ * About the market or its background, and not about one company. The title decides, because a column about any company
+ * mentions tariffs or rates somewhere; what the Fed and the government publish themselves counts whatever its title.
+ */
+const isWide = (story: NewsStory) => !story.weak && (isAboutMarket(story.title)
+  || (story.tickers.length === 0 && isBackground(story.kind === 'official' ? story.topics : topicsOf(story.title))));
+
+/** The stories of 'all': first how the market moved in the last days, then its background, then the top news of any kind. */
+function widePicture(ranked: NewsStory[], now: Date): NewsStory[] {
+  const since = new Date(now.getTime() - MARKET_AGE).toISOString();
+  const wide = ranked.filter(isWide);
+  const trading = wide.filter((story) => isAboutMarket(story.title) && story.publishedAt >= since)
+    .sort((a, b) => Math.sign(a.tickers.length) - Math.sign(b.tickers.length)); // a title such as 'Two stocks beat the Nasdaq' comes last
+  const background = wide.filter((story) => !isAboutMarket(story.title));
+  const first = [...new Set([...trading.slice(0, TRADING_STORIES), ...background, ...wide])].slice(0, WIDE_STORIES);
+  return [...new Set([...first, ...ranked])].slice(0, PER_CATEGORY);
+}
+
 /** The top stories of each category. A story in several categories is sent, and paid for, once. */
-export function planSummary(ranked: NewsStory[]): SummaryPlan {
+export function planSummary(ranked: NewsStory[], now: Date): SummaryPlan {
   const stories: NewsStory[] = [];
   const categories: SummaryPlan['categories'] = {};
   for (const { id, keep } of CATEGORIES) {
-    const top = ranked.filter(keep).slice(0, PER_CATEGORY);
+    const top = id === 'all' ? widePicture(ranked, now) : ranked.filter(keep).slice(0, PER_CATEGORY);
     for (const story of top) if (!stories.includes(story)) stories.push(story);
     if (top.length > 0) categories[id] = top.map((story) => stories.indexOf(story) + 1);
   }
@@ -39,7 +64,13 @@ For each category write up to ${MAX_POINTS} points in ${LANGUAGE[lang]}, the mos
 - Write figures in digits, exactly as in the story. If a story reports an opinion, a forecast or a rumor, say so and say whose.
 - Do not recommend buying or selling, and do not predict prices.
 - Keep company names, product names and tickers in Latin letters.
-- Skip a story that only asks a question or promotes a stock.`;
+- Skip a story that only asks a question or promotes a stock.
+
+The category "all" is different: it is the wide picture of the market, not a list of headlines.
+- Its first point says how the US market as a whole stands and why, by the newest stories about it: the indexes, and the mood of investors when a story tells it. Say which day it is about, if that is not clear.
+- The next points are what stands behind it: interest rates and the Federal Reserve, inflation and jobs, politics and trade, bonds and oil, or a whole sector.
+- A story about one company belongs there only when it moved the market or a whole sector. Give such companies one point at most, and never the first.
+- If its stories do not say how the market moved, do not guess. Start with what matters most to the whole market.`;
 
 const schemaFor = (ids: string[]) => ({
   type: 'object', required: ids,
@@ -63,6 +94,17 @@ const figuresAreFrom = (text: string, stories: NewsStory[]) => {
   return numbersIn(text).every((figure) => known.has(figure));
 };
 
+/** The model may still open with one company. Points about the market come first, and one about followed companies at most. */
+function wideFirst(points: NewsPoint[], stories: NewsStory[]): NewsPoint[] {
+  const storyOf = new Map(stories.map((story) => [story.url, story]));
+  const about = (keep: (story: NewsStory) => boolean) => ({ links }: NewsPoint) => links.some(({ url }) => keep(storyOf.get(url)!));
+  const wide = points.filter(about(isWide));
+  if (wide.length === 0) return points;
+  const others = points.filter((point) => !wide.includes(point));
+  const companies = others.filter((point) => !about((story) => story.tickers.length === 0)(point));
+  return [...wide, ...others.filter((point) => !companies.slice(1).includes(point))];
+}
+
 const linkOf = ({ publisher, title, url, publishedAt }: NewsLink): NewsLink => ({ publisher, title, url, publishedAt });
 
 export async function writeSummary({ stories, categories }: SummaryPlan, lang: Lang, generate: Generate): Promise<NonNullable<NewsAi['summary']>['categories']> {
@@ -81,7 +123,7 @@ export async function writeSummary({ stories, categories }: SummaryPlan, lang: L
       const used = [...new Set(numbers)].filter((number) => categories[id]!.includes(number)).map((number) => stories[number - 1]);
       return text.trim() && used.length > 0 && figuresAreFrom(text, used) ? [{ text: text.trim(), links: used.map(linkOf) }] : [];
     });
-    if (points.length > 0) result[id] = points.slice(0, MAX_POINTS);
+    if (points.length > 0) result[id] = (id === 'all' ? wideFirst(points, stories) : points).slice(0, MAX_POINTS);
   }
   return result;
 }

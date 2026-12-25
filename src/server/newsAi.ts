@@ -16,7 +16,7 @@ const PAUSE = 10 * 60 * 1000;  // after a failure, so that opening the page does
 const FIRST_BATCH = 10;        // stories translated first: what is on the screen
 const BATCH = 30;              // stories in each later translation request
 const TRANSLATED = 150;        // the top stories; the rest stay in English
-const VERSION = 1;             // raise it when the prompt changes, to write the summaries again
+const VERSION = 2;             // raise it when the prompt changes, to write the summaries again
 
 export interface NewsAiDeps { news: NewsDeps; generate: Generate | null; }
 export const aiDeps = (): NewsAiDeps => {
@@ -36,7 +36,7 @@ function pending({ live, ...rest }: NewsDeps, lang: Lang): { plan: SummaryPlan |
   const { db, now } = live;
   const watchlist = listTickers(db);
   const items = listNews(db, watchlist, new Date(recentSince(now()))).filter((item) => item.source !== 'finnhub');
-  const plan = planSummary(rankStories(items, watchlist, null, now()));
+  const plan = planSummary(rankStories(items, watchlist, null, now()), now());
   const key = keyOf(plan);
   const allowed = new Set(items.map((item) => item.id));
   const done = new Set(listTranslations(db, lang).map(({ id }) => id));

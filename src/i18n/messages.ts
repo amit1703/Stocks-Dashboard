@@ -213,6 +213,14 @@ const en = {
   marketTitle: 'The US market',
   marketIndexes: { sp500: 'S&P 500', nasdaq: 'Nasdaq' },
   marketFailed: 'The state of the market is not available right now.',
+  mood: {
+    title: 'The mood of the market',
+    vix: 'Fear index (VIX)',
+    /** share: of the days of the last year on which the index closed lower, 0 to 1. */
+    vixAgainstYear: (share: number) => (share >= 0.5 ? `Higher than on ${Math.round(share * 100)}% of days in the past year` : `Lower than on ${Math.round((1 - share) * 100)}% of days in the past year`),
+    vixMeaning: 'The VIX shows how large the moves are that options traders expect in the S&P 500. It rises when they are afraid.',
+    fearGreed: 'Fear & Greed on CNN',
+  },
   /** The largest words of the news screen when there is no summary. isNew: counted since the last visit, and otherwise all that is shown. */
   newsCount: (count: number, isNew: boolean): string => (isNew
     ? count === 0 ? 'Nothing new since your last visit.' : count === 1 ? '1 new headline since your last visit.' : `${count} new headlines since your last visit.`
@@ -240,7 +248,7 @@ const en = {
   showMore: (count: number) => `Show ${count} more`,
   newsSources: {
     sec: 'SEC filings', finnhub: 'Finnhub', yahoo: 'Yahoo Finance', fed: 'Federal Reserve',
-    nvidia: 'Nvidia newsroom', trump: "Trump's posts", marketwatch: 'MarketWatch',
+    nvidia: 'Nvidia newsroom', trump: "Trump's posts", marketwatch: 'MarketWatch', wsj: 'The Wall Street Journal',
   } satisfies Record<NewsSourceId, string>,
 
   voices: {
@@ -758,6 +766,13 @@ const he: Messages = {
   marketTitle: 'השוק בארה״ב',
   marketIndexes: { sp500: 'S&P 500', nasdaq: 'נאסד״ק' },
   marketFailed: 'מצב השוק לא זמין כרגע.',
+  mood: {
+    title: 'מצב הרוח בשוק',
+    vix: 'מדד הפחד (VIX)',
+    vixAgainstYear: (share) => (share >= 0.5 ? `גבוה יותר מאשר ב-${Math.round(share * 100)}% מהימים בשנה האחרונה` : `נמוך יותר מאשר ב-${Math.round((1 - share) * 100)}% מהימים בשנה האחרונה`),
+    vixMeaning: 'ה-VIX מראה כמה גדולות התנודות שסוחרי האופציות מצפים להן ב-S&P 500. הוא עולה כשהם חוששים.',
+    fearGreed: 'Fear & Greed באתר CNN',
+  },
   newsCount: (count, isNew) => (isNew
     ? count === 0 ? 'אין כותרות חדשות מאז הביקור האחרון.' : count === 1 ? 'כותרת חדשה אחת מאז הביקור האחרון.' : `${count} כותרות חדשות מאז הביקור האחרון.`
     : count === 1 ? 'כותרת אחת מ-7 הימים האחרונים.' : `${count} כותרות מ-7 הימים האחרונים.`),
@@ -784,7 +799,7 @@ const he: Messages = {
   showMore: (count) => (count === 1 ? 'להציג עוד אחת' : `להציג עוד ${count}`),
   newsSources: {
     sec: 'דיווחים ל-SEC', finnhub: 'Finnhub', yahoo: 'Yahoo Finance', fed: 'הבנק הפדרלי של ארה״ב',
-    nvidia: 'חדר החדשות של Nvidia', trump: 'הפוסטים של טראמפ', marketwatch: 'MarketWatch',
+    nvidia: 'חדר החדשות של Nvidia', trump: 'הפוסטים של טראמפ', marketwatch: 'MarketWatch', wsj: 'The Wall Street Journal',
   },
 
   voices: {
