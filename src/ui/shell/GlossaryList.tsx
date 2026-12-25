@@ -17,11 +17,9 @@ export function GlossaryList({ entries }: { entries: GlossaryItem[] }): JSX.Elem
           id={entry.id}
           className="scroll-mt-32 border-t border-panel-border pt-3 target:border-text md:scroll-mt-20"
         >
-          <h2 className="text-lg font-semibold">
-            {entry.term}
-            {entry.english && <>{' '}<span className="font-normal text-muted"><Ltr>{entry.english}</Ltr></span></>}
-          </h2>
+          <h2 className="text-lg font-semibold">{entry.term}</h2>
           <p className="mt-1 text-muted">{entry.long}</p>
+          {entry.abbreviation && <p className="mt-1 text-sm text-muted">{t.inEnglish} <Ltr>{entry.abbreviation}</Ltr></p>}
         </section>
       ))}
     </div>

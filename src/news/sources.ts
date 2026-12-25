@@ -58,29 +58,38 @@ const finnhubSchema = z.array(z.object({
   datetime: z.number(), headline: z.string(), source: z.string(), summary: z.string(), url: z.string(),
 }));
 
-/** Every request of one refresh. Each can fail without affecting the others. */
-export function newsRequests(
-  companies: TickerRow[], fetch: NewsFetch, options: { hasSecContact: boolean; finnhubKey?: string; now: Date },
-): NewsRequest[] {
+interface RequestOptions { hasSecContact: boolean; finnhubKey?: string; now: Date; }
+
+const day = (time: number) => new Date(time).toISOString().slice(0, 10);
+
+/** The requests for the news of one company. `companies` are those whose names are looked for in the text. */
+export function companyRequests(company: TickerRow, companies: TickerRow[], fetch: NewsFetch, options: RequestOptions): NewsRequest[] {
   const { now, finnhubKey } = options;
   const rss = async (url: string) => parseRss(await fetch.text(url));
-  const day = (time: number) => new Date(time).toISOString().slice(0, 10);
+  return [
+    ...(options.hasSecContact ? [{ source: 'sec' as const, load: async () => parseFilings(
+      await fetch.secJson(`https://data.sec.gov/submissions/CIK${company.cik}.json`), company, new Date(now.getTime() - 30 * DAY)) }] : []),
+    { source: 'yahoo', load: async () => (await rss(yahooUrl(company.ticker)))
+      .map((entry) => toItem(entry, 'yahoo', 'article', hostOf(entry.link), companies, company)) },
+    ...(finnhubKey ? [{ source: 'finnhub' as const, load: async () => finnhubSchema.parse(await fetch.json(
+      `https://finnhub.io/api/v1/company-news?symbol=${encodeURIComponent(company.ticker.replace('-', '.'))}&from=${day(now.getTime() - 3 * DAY)}&to=${day(now.getTime())}&token=${finnhubKey}`))
+      .filter((a) => a.headline.trim() && /^https?:\/\//.test(a.url))
+      .map((a) => {
+        const entry = { title: plainText(a.headline), link: a.url, description: plainText(a.summary), publishedAt: new Date(a.datetime * 1000).toISOString() };
+        // Finnhub links through its own address, which carries the article in the query.
+        return { ...toItem(entry, 'finnhub', 'article', a.source || hostOf(a.url), companies, company), id: hostOf(a.url) === 'finnhub.io' ? a.url : idOf(a.url) };
+      }) }] : []),
+  ];
+}
+
+/** Every request of one refresh. Each can fail without affecting the others. */
+export function newsRequests(
+  companies: TickerRow[], fetch: NewsFetch, options: RequestOptions,
+): NewsRequest[] {
+  const rss = async (url: string) => parseRss(await fetch.text(url));
 
   return [
-    ...companies.flatMap((company): NewsRequest[] => [
-      ...(options.hasSecContact ? [{ source: 'sec' as const, load: async () => parseFilings(
-        await fetch.secJson(`https://data.sec.gov/submissions/CIK${company.cik}.json`), company, new Date(now.getTime() - 30 * DAY)) }] : []),
-      { source: 'yahoo', load: async () => (await rss(yahooUrl(company.ticker)))
-        .map((entry) => toItem(entry, 'yahoo', 'article', hostOf(entry.link), companies, company)) },
-      ...(finnhubKey ? [{ source: 'finnhub' as const, load: async () => finnhubSchema.parse(await fetch.json(
-        `https://finnhub.io/api/v1/company-news?symbol=${encodeURIComponent(company.ticker.replace('-', '.'))}&from=${day(now.getTime() - 3 * DAY)}&to=${day(now.getTime())}&token=${finnhubKey}`))
-        .filter((a) => a.headline.trim() && /^https?:\/\//.test(a.url))
-        .map((a) => {
-          const entry = { title: plainText(a.headline), link: a.url, description: plainText(a.summary), publishedAt: new Date(a.datetime * 1000).toISOString() };
-          // Finnhub links through its own address, which carries the article in the query.
-          return { ...toItem(entry, 'finnhub', 'article', a.source || hostOf(a.url), companies, company), id: hostOf(a.url) === 'finnhub.io' ? a.url : idOf(a.url) };
-        }) }] : []),
-    ]),
+    ...companies.flatMap((company) => companyRequests(company, companies, fetch, options)),
     { source: 'yahoo', load: async () => (await rss(yahooUrl('^GSPC')))
       .map((entry) => toItem(entry, 'yahoo', 'article', hostOf(entry.link), companies)).filter((item) => item.topics.length > 0) },
     { source: 'marketwatch', load: async () => (await rss('https://feeds.content.dowjones.io/public/rss/mw_topstories'))

@@ -29,8 +29,8 @@ const serve = (body: unknown, status = 200) => vi.stubGlobal('fetch', vi.fn(asyn
 beforeEach(() => serve([]));
 afterEach(() => vi.unstubAllGlobals());
 
-// What stays in Latin letters: abbreviations, period labels, currencies, scales, source names, tickers and settings.
-const LATIN = /\b(?:Q\d|FY\d\d|YoY|QoQ|EPS|FCF|R&D|SBC|Capex|P\/E|P\/S|P\/FCF|USD|TWD|SEC|\d\d-[A-Z]|6-K|Alpha Vantage|Finnhub|API|Nebius|Yandex|top line|research and development|capital expenditure|ZZZZ|SEC_CONTACT|GEMINI_API_KEY|AI|\.?env\.local)\b|\d[BMTKx]\b/g;
+// What stays in Latin letters: currencies, scales, source names, tickers and settings. The stock page has no English abbreviations.
+const LATIN = /\b(?:USD|TWD|SEC|Alpha Vantage|Finnhub|API|Nebius|Yandex|ZZZZ|SEC_CONTACT|GEMINI_API_KEY|AI|\.?env\.local)\b|\d[BMTKx]\b/g;
 
 function expectHebrew(allowed: string[] = []) {
   const texts: string[] = [];
@@ -57,8 +57,7 @@ test.each(SAMPLE_TICKERS)('%s: the stock page has no English left, in both views
 
 test.each(SAMPLE_TICKERS)('%s: the page of every chart has no English left, in both views', async (ticker) => {
   const page = loadSamplePage(ticker)!;
-  // The terms at the bottom are glossary entries, which carry English names and what an abbreviation stands for.
-  const allowed = [ticker, page.company.name, ...getGlossary('he').flatMap((entry) => [stripIsolates(entry.short), entry.english ?? ''])].filter(Boolean);
+  const allowed = [ticker, page.company.name];
   for (const { id } of cardsInOrder(page.annual.cards)) {
     const { unmount } = hebrew(<ChartPage page={page} cardId={id} />);
     expect(screen.getByText('איך מחשבים')).toBeInTheDocument();
@@ -94,11 +93,13 @@ test('the watchlist is in Hebrew: empty, filled and failed', async () => {
     period: 'Q3 FY27', revenue: 115.8e9, currency: 'USD', revenueTrend: [1, 2, 3] }]);
   const filled = hebrew(<WatchlistPanel />);
   await screen.findByRole('link', { name: 'טכני NVDA' });
-  expectHebrew(['NVDA', 'NVIDIA Corp']);
+  // The row still has its period and growth label as reports write them.
+  const row = ['NVDA', 'NVIDIA Corp', 'Q3 FY27', '(YoY)'];
+  expectHebrew(row);
   serve({}, 500);
   await userEvent.click(screen.getByRole('button', { name: /NVDA/ }));
   expect(await screen.findByRole('alert')).toBeInTheDocument();
-  expectHebrew(['NVDA', 'NVIDIA Corp']);
+  expectHebrew(row);
   filled.unmount();
   hebrew(<WatchlistPanel />);
   await screen.findByRole('alert');
@@ -106,7 +107,7 @@ test('the watchlist is in Hebrew: empty, filled and failed', async () => {
 });
 
 const PUBLISHED = [...news.stories, ...news.filings].flatMap((s) => [s.publisher, s.summary, ...s.tickers, ...(s.publisher === 'SEC' ? [s.title.split(':')[0]] : [s.title]),
-  ...s.others.flatMap((o) => [o.publisher, o.title])]).filter(Boolean).concat(news.sources.map((s) => s.name));
+  ...s.others.flatMap((o) => [o.publisher, o.title])]).filter(Boolean).concat(news.sources.map((s) => s.name), '(10-Q)', '(6-K)');
 const serveNews = (ai: unknown) => vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(url.startsWith('/api/news/ai') ? ai : news)));
 
 test('the news screen is in Hebrew, and without a key headlines stay as published', async () => {
@@ -146,7 +147,7 @@ test('the missing setting is explained in Hebrew, and the line to copy stays as 
   expectHebrew(['SEC_CONTACT=Your Name you@example.com']);
 });
 
-test('the glossary shows the English term beside the Hebrew one', () => {
+test('the glossary is in Hebrew, with the English abbreviation under the text', () => {
   hebrew(<GlossaryList entries={getGlossary('he')} />);
-  expect(screen.getByRole('heading', { name: 'מכפיל רווח P/E' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'מכפיל רווח' }).parentElement).toHaveTextContent('באנגלית: P/E');
 });

@@ -1,6 +1,7 @@
 'use client';
 
 import type { JSX } from 'react';
+import type { MetricId } from '@/src/contract/ids';
 import type { CardData, CompanyPageData } from '@/src/contract/types';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { translateNote } from '@/src/i18n/notes';
@@ -14,8 +15,8 @@ export const cardForView = (card: CardData, view: 'quarterly' | 'annual'): CardD
   : card);
 
 /** What a card draws: a chart, three valuation numbers, or the reason there is nothing to draw. */
-export function CardChart({ card, page, view, range, size }: {
-  card: CardData; page: CompanyPageData; view: 'quarterly' | 'annual'; range: 20 | 12 | 4; size: ChartSize;
+export function CardChart({ card, page, view, range, size, legendValue }: {
+  card: CardData; page: CompanyPageData; view: 'quarterly' | 'annual'; range: 20 | 12 | 4; size: ChartSize; legendValue?: (metric: MetricId) => boolean;
 }): JSX.Element {
   const lang = useLang();
   const t = useMessages();
@@ -26,7 +27,7 @@ export function CardChart({ card, page, view, range, size }: {
   return (
     <MetricChart
       card={cardForView(card, view)} periods={page[view].periods} count={visibleCount(view, range)}
-      currency={page.company.currency} size={size}
+      currency={page.company.currency} size={size} legendValue={legendValue}
     />
   );
 }

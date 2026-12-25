@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { loadSamplePage } from '@/fixtures';
 import { formatValue } from '@/src/contract/format';
 import { CARD_DEFS, CARD_IDS } from '@/src/contract/ids';
@@ -13,37 +13,73 @@ beforeAll(() => {
 });
 afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-const show = (page: CompanyPageData, view: 'quarterly' | 'annual' = 'quarterly', range: 20 | 12 | 4 = 20) =>
+const fold = (page: CompanyPageData, view: 'quarterly' | 'annual' = 'quarterly', range: 20 | 12 | 4 = 20) =>
   render(<CardGrid page={page} view={view} range={range} />);
+/** The page with every group open. */
+const show = (...args: Parameters<typeof fold>) => {
+  const result = fold(...args);
+  screen.getAllByRole('button', { expanded: false }).forEach((button) => fireEvent.click(button));
+  return result;
+};
+const DRAWN = CARD_IDS.filter((id) => id !== 'valuation'); // its figures are tiles
 const sample = (ticker: string) => loadSamplePage(ticker)!;
 const cardIds = () => screen.getAllByTestId(/^card-/).map((c) => c.dataset.testid!.replace('card-', ''));
 const bars = (card: HTMLElement) => card.querySelectorAll('.recharts-bar-rectangle path');
 
-test('shows all cards in order, each with its title and source', () => {
+test('shows all cards in order, each with its title, and the source once', () => {
   show(sample('NVDA'));
-  expect(cardIds()).toEqual([...CARD_IDS]);
-  for (const id of CARD_IDS) {
+  expect(cardIds()).toEqual([...DRAWN]);
+  for (const id of DRAWN) {
     const card = within(screen.getByTestId(`card-${id}`));
     expect(card.getByRole('heading', { name: new RegExp(`^${CARD_DEFS[id].title.replace('/', '\\/')}`) })).toBeInTheDocument();
-    expect(card.getByText('Source: SEC filings (10-Q, 10-K)')).toBeInTheDocument();
   }
+  expect(screen.getAllByText('Source: SEC filings (10-Q, 10-K)')).toHaveLength(1);
   expect(screen.queryByText('Not reported by this company')).not.toBeInTheDocument();
 });
 
 test('leaves out a card the company does not report and names it at the bottom', () => {
   show(sample('SNOW'));
-  expect(cardIds()).toHaveLength(11);
+  expect(cardIds()).toHaveLength(10);
   expect(cardIds()).not.toContain('inventory');
   const list = screen.getByRole('region', { name: 'Not reported by this company' });
   expect(list).toHaveTextContent('Inventory');
 });
 
-test('an unavailable card shows its note instead of a chart', () => {
-  show(sample('TSM'), 'annual');
-  const card = screen.getByTestId('card-valuation');
-  expect(card).toHaveTextContent('Valuation is hidden for companies that do not report in US dollars.');
+test('an unavailable card shows its note instead of a chart, and does not open its group', () => {
+  const page = sample('NVDA');
+  const revenue = page.quarterly.cards[0];
+  Object.assign(revenue, { status: 'unavailable', note: 'There is not enough history to show this yet.' });
+  fold(page);
+  expect(cardIds()[0]).toBe('revenueGrowth');
+  fireEvent.click(screen.getByRole('button', { name: '1 more chart: Revenue' }));
+  const card = screen.getByTestId('card-revenue');
+  expect(card).toHaveTextContent('There is not enough history to show this yet.');
   expect(card.querySelector('.recharts-wrapper')).toBeNull();
-  expect(within(card).queryAllByTestId(/^stat-/)).toHaveLength(0);
+});
+
+test('opens with one chart of each group, and names the rest on a button that opens and closes them', () => {
+  fold(sample('NVDA'));
+  expect(cardIds()).toEqual(['revenue', 'margins', 'freeCashFlow', 'cashDebt']);
+  const button = screen.getByRole('button', { name: '3 more charts: Capex, R&D, Stock-based compensation' });
+  fireEvent.click(button);
+  expect(cardIds()).toEqual(['revenue', 'margins', 'freeCashFlow', 'capex', 'rnd', 'sbc', 'cashDebt']);
+  fireEvent.click(screen.getByRole('button', { name: 'Show fewer charts' }));
+  expect(cardIds()).toHaveLength(4);
+});
+
+test('an address or a tile that leads to a folded chart opens its group and goes to it', () => {
+  const scrolled: string[] = [];
+  Element.prototype.scrollIntoView = function scrollIntoView() { scrolled.push(this.id); };
+  window.location.hash = '#chart-capex';
+  fold(sample('NVDA'));
+  expect(cardIds()).toContain('capex');
+  act(() => {
+    window.location.hash = '#chart-earnings';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+  expect(cardIds()).toContain('earnings');
+  expect(scrolled).toEqual(['chart-capex', 'chart-earnings']);
+  window.location.hash = '';
 });
 
 test('a short history draws only the periods that exist', () => {
@@ -103,31 +139,31 @@ test('a card with several series has a legend, a card with one does not', () => 
   expect(within(screen.getByTestId('card-revenue')).queryByRole('list')).not.toBeInTheDocument();
 });
 
-test('valuation shows three stats and the price they use', () => {
-  const page = sample('NVDA');
-  page.price!.value = 1234.5;
-  page.quarterly.cards.at(-1)!.series[0].points.at(-1)!.value = null;
-  show(page);
-  const card = screen.getByTestId('card-valuation');
-  expect(within(card).getAllByTestId(/^stat-/)).toHaveLength(3);
-  expect(within(card).getByTestId('stat-pe')).toHaveTextContent('P/E—');
-  expect(within(card).getByTestId('stat-ps')).toHaveTextContent(/P\/S\d+\.\dx/);
-  expect(card).toHaveTextContent('Trailing twelve months at $1234.50');
-});
-
-test('a card opens with a sentence on its latest figure, with the change in colour', () => {
+test('a card opens with one plain sentence, without figures', () => {
   show(sample('NVDA'));
-  const card = screen.getByTestId('card-margins');
-  expect(card).toHaveTextContent(/Gross margin was \d+\.\d% in Q3 FY27/);
-  expect(within(card).getByText(/^up \d/)).toHaveClass('text-pos');
-  expect(within(card).getByText(/^down \d/)).toHaveClass('text-neg');
+  expect(screen.getByTestId('card-margins')).toHaveTextContent('Gross margin rose from a year ago, but fell from last quarter.');
+  expect(screen.getByTestId('card-cashDebt')).toHaveTextContent('The company has more cash than debt.');
 });
 
-test('the legend gives the latest number of each series', () => {
+test('a sentence about an older period names that period', () => {
+  const page = sample('NVDA');
+  page.quarterly.cards[0].series[0].points.at(-1)!.value = null;
+  show(page);
+  expect(within(screen.getByTestId('card-revenue')).getByRole('heading')).toHaveTextContent('Revenue · Q2 FY27');
+  expect(within(screen.getByTestId('card-margins')).getByRole('heading')).toHaveTextContent(/^Margins$/);
+});
+
+test('the legend gives the latest number only of what the tiles do not have', () => {
   const page = sample('NVDA');
   show(page);
-  const tile = page.quarterly.tiles.find((t) => t.id === 'grossMargin')!;
-  expect(within(screen.getByTestId('card-margins')).getAllByRole('listitem')[0]).toHaveTextContent(formatValue(tile.value, 'percent'));
+  const latest = (card: string, metric: string) => {
+    const series = page.quarterly.cards.find((c) => c.id === card)!.series.find((s) => s.metric === metric)!;
+    return formatValue(series.points.at(-1)!.value, series.unit, 'USD');
+  };
+  const legend = (card: string) => within(screen.getByTestId(`card-${card}`)).getAllByRole('listitem').map((item) => item.textContent);
+  expect(legend('margins')).toEqual(['Gross margin', 'Operating margin', `Net margin${latest('margins', 'netMargin')}`]);
+  expect(legend('capex')[0]).toBe(`Capex${latest('capex', 'capex')}`);
+  expect(legend('shares')).toEqual([`Diluted shares${latest('shares', 'sharesDiluted')}`]);
 });
 
 test('Learn more leads to the page of the chart, in the view and range on screen', () => {

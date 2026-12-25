@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { CompanyNotFoundError, getCompanyPage } from '@/src/server/company';
 import { UpstreamUnavailableError } from '@/src/server/live';
+import { CompanyNews } from '@/src/ui/news/CompanyNews';
 import { CompanyHeader } from '@/src/ui/shell/CompanyHeader';
 import { Notices } from '@/src/ui/shell/Notices';
 import { viewFromQuery } from '@/src/ui/shell/paths';
@@ -33,11 +34,14 @@ export default async function StockPage({ params, searchParams }: Props) {
   if (!page) return <SetupNeeded />;
   const { view, range } = viewFromQuery((await searchParams) ?? {});
   return (
-    <main className="mx-auto max-w-[1760px] space-y-10 px-5 pb-24 sm:px-8 xl:px-12">
+    <main className="mx-auto max-w-[1760px] space-y-6 px-5 pb-24 sm:px-8 xl:px-12">
       <CompanyHeader page={page} />
       <Notices notices={page.notices} />
       {/* The key resets the view and range when moving from one company to another. */}
-      <StockView key={page.company.ticker} page={page} initialView={view} initialRange={range} />
+      <StockView
+        key={page.company.ticker} page={page} initialView={view} initialRange={range}
+        news={<CompanyNews ticker={page.company.ticker} />}
+      />
     </main>
   );
 }

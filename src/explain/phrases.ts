@@ -2,43 +2,62 @@ import { METRIC_LABELS, type MetricId } from '@/src/contract/ids';
 import type { Lang } from '@/src/i18n/lang';
 
 export type View = 'quarterly' | 'annual';
-export type Since = 'yearAgo' | 'lastQuarter' | 'previousYear';
 export type Pace = 'faster' | 'slower' | 'steady' | 'declineEasing' | 'declineSteeper' | 'declineSteady' | 'growingAgain' | 'startedToShrink';
+export type Direction = 'up' | 'down' | 'flat';
 
-/** The wording of one language. Figures arrive already formatted; which sentences to use is decided in sentences.ts. */
+/** The wording of one language. No sentence repeats a figure: those are in the tiles, the chart and the table. */
 export interface Phrases {
-  value(metric: MetricId, shown: string, period: string, view: View, isNegative: boolean): string;
-  multiple(metric: MetricId, shown: string, lastQuarter: string | null): string;
-  /** `amount` is null for a change too small to mention. */
-  change(direction: 'up' | 'down', amount: string | null, unit: 'pct' | 'pp', since: Since): string;
-  joinChanges(changes: string[]): string;
-  earlier(metric: MetricId, shown: string, since: Since): string;
+  /** How the figure moved against a year ago and, in the quarterly view, against the quarter before. */
+  moved(metric: MetricId, sinceYear: Direction | null, sinceQuarter: Direction | null, view: View): string;
+  /** A loss or cash burn; `change` says whether it grew ('up') since a year ago. */
+  negative(metric: 'netIncome' | 'freeCashFlow', change: Direction | null, view: View): string;
+  turnedPositive(metric: 'netIncome' | 'freeCashFlow', view: View): string;
+  cashAgainstDebt: Record<'more' | 'less' | 'even', string>;
+  inventoryAgainstRevenue: Record<'faster' | 'slower' | 'same', string>;
   /** In how many of the last eight quarters the figure grew. */
   streak(metric: MetricId, grew: number): string;
   possibleSplit: string;
   pace: Record<Pace, string>;
-  headings: {
-    quarterly: string; annual: string; definition: string; calculation: string; whyItMatters: string; watchFor: string;
-  };
+  headings: { definition: string; calculation: string; whyItMatters: string; watchFor: string };
 }
 
 const PLURAL: MetricId[] = ['sharesDiluted', 'cashAndInvestments', 'shortTermInvestments'];
 const isPlural = (metric: MetricId) => PLURAL.includes(metric);
-const SINCE_EN: Record<Since, string> = { yearAgo: 'a year ago', lastQuarter: 'last quarter', previousYear: 'the previous year' };
+
+/** The two comparisons in one sentence. `verb` words a direction, and each language joins the parts its own way. */
+function compare(
+  subject: string, verb: (direction: Direction) => string, year: string, quarter: string, words: { and: string; also: string; but: string },
+  sinceYear: Direction | null, sinceQuarter: Direction | null,
+): string {
+  if (sinceYear === null) return `${subject} ${verb(sinceQuarter!)} ${quarter}.`;
+  const first = `${subject} ${verb(sinceYear)} ${year}`;
+  if (sinceQuarter === null) return `${first}.`;
+  if (sinceQuarter === sinceYear) return `${first}${words.and}${quarter}.`;
+  return `${first}${sinceQuarter === 'flat' ? words.also : words.but}${verb(sinceQuarter)} ${quarter}.`;
+}
 
 const en: Phrases = {
-  value: (metric, shown, period, _view, isNegative) =>
-    `${METRIC_LABELS[metric]} ${isPlural(metric) ? 'were' : 'was'} ${isNegative ? 'negative at ' : ''}${shown} in ${period}`,
-  // A multiple uses today's price, so it does not belong to the period the way revenue does.
-  multiple: (metric, shown, lastQuarter) =>
-    `${METRIC_LABELS[metric]} is ${shown} at the current share price${lastQuarter ? `, using the four quarters through ${lastQuarter}` : ''}.`,
-  change: (direction, amount, unit, since) =>
-    amount === null ? `flat from ${SINCE_EN[since]}` : `${direction} ${amount}${unit === 'pp' ? ' points' : '%'} from ${SINCE_EN[since]}`,
-  joinChanges: (changes) => changes.join(' and '),
-  earlier: (metric, shown, since) =>
-    `${since === 'lastQuarter' ? 'Last quarter' : 'A year earlier'} ${isPlural(metric) ? 'they were' : 'it was'} ${shown}.`,
+  moved: (metric, sinceYear, sinceQuarter, view) => compare(
+    METRIC_LABELS[metric], (d) => ({ up: 'rose', down: 'fell', flat: 'barely changed' })[d],
+    view === 'annual' ? 'from the previous year' : 'from a year ago', 'from last quarter',
+    { and: ' and ', also: ' and ', but: ', but ' }, sinceYear, sinceQuarter),
+  negative: (metric, change, view) => {
+    const than = view === 'annual' ? 'the previous year' : 'a year ago';
+    if (metric === 'netIncome') {
+      return `The company is losing money${change === null ? '' : change === 'flat' ? `, about as much as ${than}` : `, ${change === 'up' ? 'more' : 'less'} than ${than}`}.`;
+    }
+    return `The company is spending more cash than it makes${change === null ? '' : change === 'flat' ? `, and the gap is about the same as ${than}` : `, and the gap is ${change === 'up' ? 'larger' : 'smaller'} than ${than}`}.`;
+  },
+  turnedPositive: (metric, view) => {
+    const before = view === 'annual' ? 'the previous year' : 'a year ago';
+    return metric === 'netIncome' ? `The company makes a profit, after a loss ${before}.` : `Free cash flow is positive, after being negative ${before}.`;
+  },
+  cashAgainstDebt: { more: 'The company has more cash than debt.', less: 'The company has more debt than cash.', even: 'The company has about as much cash as debt.' },
+  inventoryAgainstRevenue: {
+    faster: 'Inventory is growing faster than revenue.', slower: 'Inventory is growing more slowly than revenue.', same: 'Inventory and revenue are growing at about the same pace.',
+  },
   streak: (metric, grew) => `${isPlural(metric) ? 'They have' : 'It has'} grown year over year in ${grew} of the last 8 quarters.`,
-  possibleSplit: 'A recent jump of more than 40% may be a stock split that is not adjusted for here, so the changes are left out.',
+  possibleSplit: 'A recent jump of more than 40% may be a stock split that is not adjusted for here, so changes are not described.',
   pace: {
     faster: 'Growth is speeding up.',
     slower: 'Growth is slowing down.',
@@ -50,17 +69,16 @@ const en: Phrases = {
     startedToShrink: 'Revenue has started to shrink.',
   },
   headings: {
-    quarterly: 'This quarter', annual: 'This year', definition: 'What it is',
-    calculation: 'How it is calculated', whyItMatters: 'Why it matters', watchFor: 'What to watch for',
+    definition: 'What it is', calculation: 'How it is calculated', whyItMatters: 'Why it matters', watchFor: 'What to watch for',
   },
 };
 
-// Hebrew verbs and pronouns follow the gender and number of the subject.
+// Hebrew verbs follow the gender and number of the subject.
 const FORMS = {
-  ms: { stood: 'עמד', was: 'היה', pronoun: 'הוא' },
-  fs: { stood: 'עמדה', was: 'הייתה', pronoun: 'היא' },
-  mp: { stood: 'עמדו', was: 'היו', pronoun: 'הם' },
-  fp: { stood: 'עמדו', was: 'היו', pronoun: 'הן' },
+  ms: { up: 'עלה', down: 'ירד', flat: 'כמעט לא השתנה' },
+  fs: { up: 'עלתה', down: 'ירדה', flat: 'כמעט לא השתנתה' },
+  mp: { up: 'עלו', down: 'ירדו', flat: 'כמעט לא השתנו' },
+  fp: { up: 'עלו', down: 'ירדו', flat: 'כמעט לא השתנו' },
 };
 const SUBJECTS: Record<MetricId, [subject: string, form: keyof typeof FORMS]> = {
   revenue: ['ההכנסות', 'fp'],
@@ -90,15 +108,9 @@ const SUBJECTS: Record<MetricId, [subject: string, form: keyof typeof FORMS]> = 
   sbcPctRevenue: ['שיעור התגמול במניות מההכנסות', 'ms'],
   cashAndInvestments: ['המזומן וההשקעות לטווח קצר', 'mp'],
   inventoryGrowthYoY: ['קצב הגידול השנתי של המלאי', 'ms'],
-  pe: ['מכפיל הרווח (P/E)', 'ms'],
-  ps: ['מכפיל המכירות (P/S)', 'ms'],
-  pfcf: ['מכפיל התזרים החופשי (P/FCF)', 'ms'],
-};
-const SINCE_HE: Record<Since, string> = {
-  yearAgo: 'הרבעון המקביל אשתקד', lastQuarter: 'הרבעון הקודם', previousYear: 'השנה הקודמת',
-};
-const EARLIER_HE: Record<Since, string> = {
-  yearAgo: 'ברבעון המקביל אשתקד', lastQuarter: 'ברבעון הקודם', previousYear: 'בשנה הקודמת',
+  pe: ['מכפיל הרווח', 'ms'],
+  ps: ['מכפיל המכירות', 'ms'],
+  pfcf: ['מכפיל התזרים החופשי', 'ms'],
 };
 
 function hebrewStreak(grew: number): string {
@@ -109,24 +121,25 @@ function hebrewStreak(grew: number): string {
 }
 
 const he: Phrases = {
-  value(metric, shown, period, view, isNegative) {
-    const [subject, form] = SUBJECTS[metric];
-    const { stood, was } = FORMS[form];
-    return `${subject} ${isNegative ? `${was} שלילי ו${stood}` : stood} על ${shown} ${view === 'annual' ? 'בשנת' : 'ברבעון'} ${period}`;
+  moved: (metric, sinceYear, sinceQuarter, view) => compare(
+    SUBJECTS[metric][0], (d) => FORMS[SUBJECTS[metric][1]][d],
+    view === 'annual' ? 'לעומת השנה הקודמת' : 'לעומת אותו רבעון אשתקד', 'לעומת הרבעון הקודם',
+    { and: ' וגם ', also: ', ו', but: ', אבל ' }, sinceYear, sinceQuarter),
+  negative: (metric, change, view) => {
+    const than = view === 'annual' ? 'בשנה הקודמת' : 'באותו רבעון אשתקד';
+    const size = change === null ? '' : `, ו${metric === 'netIncome' ? 'ההפסד' : 'הפער'} ${change === 'flat' ? `דומה לזה ש${than}` : `${change === 'up' ? 'גדול' : 'קטן'} יותר מאשר ${than}`}`;
+    return `${metric === 'netIncome' ? 'החברה מפסידה כסף' : 'החברה מוציאה יותר מזומן ממה שהיא מייצרת'}${size}.`;
   },
-  multiple: (metric, shown, lastQuarter) =>
-    `${SUBJECTS[metric][0]} עומד על ${shown} לפי מחיר המניה הנוכחי${lastQuarter ? `, על בסיס ארבעת הרבעונים שהסתיימו ב-${lastQuarter}` : ''}.`,
-  change: (direction, amount, unit, since) =>
-    amount === null
-      ? `כמעט ללא שינוי לעומת ${SINCE_HE[since]}`
-      : `${direction === 'up' ? 'עלייה' : 'ירידה'} של ${amount}${unit === 'pp' ? ' נקודות אחוז' : '%'} לעומת ${SINCE_HE[since]}`,
-  joinChanges: (changes) => changes.join(' ו'),
-  earlier(metric, shown, since) {
-    const { stood, pronoun } = FORMS[SUBJECTS[metric][1]];
-    return `${EARLIER_HE[since]} ${pronoun} ${stood} על ${shown}.`;
+  turnedPositive: (metric, view) => {
+    const before = view === 'annual' ? 'בשנה הקודמת' : 'באותו רבעון אשתקד';
+    return metric === 'netIncome' ? `החברה מרוויחה, אחרי הפסד ${before}.` : `תזרים המזומנים החופשי חיובי, אחרי שהיה שלילי ${before}.`;
+  },
+  cashAgainstDebt: { more: 'לחברה יש יותר מזומן מחוב.', less: 'לחברה יש יותר חוב ממזומן.', even: 'המזומן והחוב של החברה כמעט שווים.' },
+  inventoryAgainstRevenue: {
+    faster: 'המלאי גדל מהר יותר מההכנסות.', slower: 'המלאי גדל לאט יותר מההכנסות.', same: 'המלאי וההכנסות גדלים בקצב דומה.',
   },
   streak: (_metric, grew) => hebrewStreak(grew),
-  possibleSplit: 'הייתה לאחרונה קפיצה של יותר מ-40%, וייתכן שמקורה בפיצול מניות שהנתונים כאן לא הותאמו אליו. לכן השינויים לא מוצגים.',
+  possibleSplit: 'הייתה לאחרונה קפיצה של יותר מ-40%, וייתכן שמקורה בפיצול מניות שהנתונים כאן לא הותאמו אליו. לכן אין כאן תיאור של השינוי.',
   pace: {
     faster: 'קצב הצמיחה עולה.',
     slower: 'קצב הצמיחה יורד.',
@@ -138,8 +151,7 @@ const he: Phrases = {
     startedToShrink: 'ההכנסות התחילו לרדת.',
   },
   headings: {
-    quarterly: 'הרבעון הזה', annual: 'השנה הזאת', definition: 'מה זה',
-    calculation: 'איך מחשבים', whyItMatters: 'למה זה חשוב', watchFor: 'למה לשים לב',
+    definition: 'מה זה', calculation: 'איך מחשבים', whyItMatters: 'למה זה חשוב', watchFor: 'למה לשים לב',
   },
 };
 

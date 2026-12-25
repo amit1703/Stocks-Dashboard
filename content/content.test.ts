@@ -65,7 +65,10 @@ describe('content/glossary.json', () => {
 const hebrewCardSchema = cardSchema.omit({ primaryMetric: true });
 const hebrewGlossarySchema = z.array(z.strictObject({
   id: z.string(), term: z.string().min(1), match: z.array(z.string().min(1)).min(1), short: z.string().min(1).max(120), long: prose(2, 4),
+  abbreviation: z.string().min(1).optional(),
 }));
+// In English these are entries of their own. In Hebrew the abbreviation is part of the full term.
+const ENGLISH_ONLY = ['fcf', 'sbc-short'];
 
 describe('content/he', () => {
   test.each(CARD_IDS)('cards/%s.json translates every part of the English file', (id) => {
@@ -75,7 +78,7 @@ describe('content/he', () => {
 
   test('glossary.json has the same entries in the same order, and no form belongs to two of them', () => {
     const hebrew = hebrewGlossarySchema.parse(read('he/glossary.json'));
-    expect(hebrew.map((g) => g.id)).toEqual(read('glossary.json').map((g: { id: string }) => g.id));
+    expect(hebrew.map((g) => g.id)).toEqual(read('glossary.json').map((g: { id: string }) => g.id).filter((id: string) => !ENGLISH_ONLY.includes(id)));
     const forms = hebrew.flatMap((g) => g.match);
     expect(new Set(forms).size).toBe(forms.length);
     expect(new Set(hebrew.map((g) => g.term)).size).toBe(hebrew.length);

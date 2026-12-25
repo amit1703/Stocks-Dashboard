@@ -6,6 +6,9 @@ import type { Lang } from './lang';
 const DATE = String.raw`([A-Z][a-z]{2} \d{1,2}, \d{4})`;
 const PERIOD = String.raw`((?:Q\d )?FY\d{2})`;
 
+// Inside a sentence, where a comma would read as the next item of a list.
+const inText = (labels: string) => labels.replace(/Q(\d) FY(\d\d)/g, 'רבעון $1 של 20$2').replace(/FY(\d\d)/g, '20$1');
+const since = (label: string) => (label.startsWith('Q') ? `מ${inText(label)}` : `מ-${inText(label)}`);
 const hebrewDate = (date: string) => formatDate(new Date(`${date} UTC`).toISOString(), 'he');
 const metricByLabel = new Map(Object.entries(METRIC_LABELS).map(([id, label]) => [label, id as MetricId]));
 const hebrewMetrics = (labels: string) => labels.split(', ')
@@ -17,13 +20,13 @@ type Rule = [english: string, hebrew: string | ((...groups: string[]) => string)
 // data/overrides.json put in it; notes.test.ts lists them. A string without a function is matched literally.
 const RULES: Rule[] = [
   // Cards
-  [`Complete data is available for ${PERIOD} only.`, (p) => `נתונים מלאים קיימים רק עבור ${p}.`],
-  [`Complete data is available from ${PERIOD} to ${PERIOD} only.`, (a, b) => `נתונים מלאים קיימים רק מ-${a} עד ${b}.`],
+  [`Complete data is available for ${PERIOD} only.`, (p) => `נתונים מלאים קיימים רק עבור ${inText(p)}.`],
+  [`Complete data is available from ${PERIOD} to ${PERIOD} only.`, (a, b) => `נתונים מלאים קיימים רק ${since(a)} עד ${inText(b)}.`],
   [`Data runs from ${PERIOD} to ${PERIOD}, with (\\d+) of (\\d+) periods incomplete.`,
-    (a, b, n, all) => `הנתונים הם מ-${a} עד ${b}, וב-${n} מתוך ${all} התקופות חסר חלק מהם.`],
-  ['No figure was published for (.+?) in ((?:Q\\d )?FY\\d{2}(?:, (?:Q\\d )?FY\\d{2})*)\\.', (names, list) => `לא פורסם נתון של ${hebrewMetrics(names)} עבור ${list}.`],
+    (a, b, n, all) => `הנתונים הם ${since(a)} עד ${inText(b)}, וב-${n} מתוך ${all} התקופות חסר חלק מהם.`],
+  ['No figure was published for (.+?) in ((?:Q\\d )?FY\\d{2}(?:, (?:Q\\d )?FY\\d{2})*)\\.', (names, list) => `לא פורסם נתון של ${hebrewMetrics(names)} עבור ${inText(list)}.`],
   // The wording of pages stored before the measure was named.
-  ['Missing: ([^.]+)\\.', (list) => `חסר: ${list}.`],
+  ['Missing: ([^.]+)\\.', (list) => `חסר: ${inText(list)}.`],
   ['Not reported: ([^.]+)\\.', (list) => `לא דווח: ${hebrewMetrics(list)}.`],
   ['Not enough history yet: ([^.]+)\\.', (list) => `עדיין אין מספיק היסטוריה: ${hebrewMetrics(list)}.`],
   ['Some figures are missing in every period.', 'בכל תקופה חסרים חלק מהנתונים.'],
@@ -35,11 +38,11 @@ const RULES: Rule[] = [
   ['Valuation is shown only for common shares.', 'המכפילים מוצגים רק למניות רגילות.'],
   ['Add a Finnhub API key to see valuation.', 'כדי לראות מכפילים צריך להוסיף מפתח API של Finnhub.'],
   ['The share price is not available right now.', 'מחיר המניה לא זמין כרגע.'],
-  ['Alpha Vantage does not provide EPS.', 'ב-Alpha Vantage אין נתוני רווח למניה (EPS).'],
+  ['Alpha Vantage does not provide EPS.', 'ב-Alpha Vantage אין נתוני רווח למניה.'],
   // Notices
   ['Quarterly EPS is empty because Alpha Vantage, the source of these quarters, does not include it in its statements. '
     + 'The annual view has EPS from the SEC. Quarterly share counts are shares outstanding, not diluted shares.',
-    'הרווח למניה (EPS) הרבעוני ריק, כי הרבעונים האלה מגיעים מ-Alpha Vantage, והדוחות שם לא כוללים אותו. '
+    'הרווח למניה הרבעוני ריק, כי הרבעונים האלה מגיעים מ-Alpha Vantage, והדוחות שם לא כוללים אותו. '
     + 'בתצוגה השנתית הוא מוצג לפי נתוני ה-SEC. מספר המניות הרבעוני הוא מספר המניות הקיימות, ללא דילול.'],
   ['The SEC has no financial statements for this symbol. It may be a fund, or a company that listed recently.',
     'אין ב-SEC דוחות כספיים לסימול הזה. ייתכן שזו קרן, או חברה שהונפקה לאחרונה.'],
@@ -81,8 +84,8 @@ const RULES: Rule[] = [
   ['Gemini could not be reached.', 'לא ניתן היה להתחבר ל-Gemini.'],
   ['Gemini gave no usable answer.', 'לא התקבלה תשובה תקינה מ-Gemini.'],
   // Sources
-  ['SEC filings \\(([^)]+)\\)', (forms) => `דוחות ל-SEC (${forms})`],
-  ['Company results releases (6-K)', 'הודעות של החברה על תוצאות (6-K)'],
+  ['SEC filings \\(([^)]+)\\)', () => 'הדוחות הרשמיים של החברה'],
+  ['Company results releases (6-K)', 'הודעות של החברה על תוצאותיה'],
 ];
 
 const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

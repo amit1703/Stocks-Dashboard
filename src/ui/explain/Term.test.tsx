@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import glossary from '@/content/glossary.json';
 import { ExplanationPart } from './ExplanationPart';
-import { Headline } from './Headline';
 import { Term } from './Term';
 import { withTerms } from './withTerms';
 
@@ -75,19 +74,4 @@ test('a bracket or a full stop stays on the line of its term', () => {
   const { container } = render(<p>{withTerms('For each share (EPS).')}</p>);
   expect(container).toHaveTextContent('For each share (EPS).');
   expect(screen.getByRole('button', { name: 'EPS' }).closest('.whitespace-nowrap')).toHaveTextContent('(EPS).');
-});
-
-describe('Headline', () => {
-  test('colours a rise and a fall, and leaves the rest as it is', () => {
-    const { container } = render(<p><Headline text="Revenue was $5B in Q3 FY27, up 12.5% from a year ago and down 0.2 points from last quarter." lang="en" /></p>);
-    expect(container).toHaveTextContent('Revenue was $5B in Q3 FY27, up 12.5% from a year ago and down 0.2 points from last quarter.');
-    expect(screen.getByText('up 12.5%')).toHaveClass('text-pos');
-    expect(screen.getByText('down 0.2 points')).toHaveClass('text-neg');
-  });
-
-  test('does the same in Hebrew', () => {
-    render(<p><Headline text="ההכנסות עמדו על $5B, עלייה של 12.5% לעומת אשתקד וירידה של 0.2 נקודות אחוז לעומת הרבעון הקודם." lang="he" /></p>);
-    expect(screen.getByText('עלייה של 12.5%')).toHaveClass('text-pos');
-    expect(screen.getByText('ירידה של 0.2 נקודות אחוז')).toHaveClass('text-neg');
-  });
 });

@@ -2,7 +2,7 @@ import type { CardId } from '@/src/contract/ids';
 import type { CardData } from '@/src/contract/types';
 import type { Messages } from '@/src/i18n/messages';
 
-type GroupId = keyof Messages['groups'];
+export type GroupId = keyof Messages['groups'];
 
 /** The charts in reading order, under the questions they answer. The order is that of CARD_IDS. */
 const CARD_GROUPS: { id: GroupId; cards: CardId[] }[] = [
@@ -21,6 +21,14 @@ export function layOutCards(cards: CardData[]): LaidOutGroup[] {
   return CARD_GROUPS
     .map(({ id, cards: ids }) => ({ id, cards: ids.flatMap((cardId) => shown.get(cardId) ?? []) }))
     .filter((group) => group.cards.length > 0);
+}
+
+/** What the stock page draws: valuation has no history, so it stands in the tiles. The lead of a group is its first chart with figures. */
+export function chartGroups(cards: CardData[]): { id: GroupId; lead: CardData; rest: CardData[] }[] {
+  return layOutCards(cards).filter(({ id }) => id !== 'price').map(({ id, cards: all }) => {
+    const lead = all.find((card) => card.status !== 'unavailable') ?? all[0];
+    return { id, lead, rest: all.filter((card) => card !== lead) };
+  });
 }
 
 /** The charts a company has, in the order of the page. */

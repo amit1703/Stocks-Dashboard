@@ -3,7 +3,7 @@
 import type { JSX } from 'react';
 import { formatValue } from '@/src/contract/format';
 import type { CardData, Period } from '@/src/contract/types';
-import { calendarLabel, metricLabel } from '@/src/i18n/labels';
+import { calendarLabel, metricLabel, periodLabel } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import { Change } from './Change';
@@ -38,7 +38,7 @@ export function FiguresTable({ card, periods, count, currency }: {
         <tbody className="divide-y divide-panel-border">
           {newestFirst.map(({ period, index }) => (
             <tr key={period.key}>
-              <th scope="row" title={calendarLabel(period.calendarLabel, lang)} className="whitespace-nowrap py-2 text-start font-normal">{period.label}</th>
+              <th scope="row" title={calendarLabel(period.calendarLabel, lang)} className="whitespace-nowrap py-2 text-start font-normal">{periodLabel(period.label, lang)}</th>
               {card.series.flatMap((s) => [
                 <td key={s.metric} className={`${cell} font-medium`}><Ltr>{formatValue(s.points[index].value, s.unit, currency)}</Ltr></td>,
                 ...changes.map((c) => (

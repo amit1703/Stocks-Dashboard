@@ -45,6 +45,14 @@ The menu has Watchlist, Fundamentals, Technical and Glossary. The watchlist is t
 
 The figures come from the same company pages as `/stock/NVDA`, at most four companies at a time, and a company is loaded again only when its stored page is more than three days old. TSM reports to the SEC only once a year, so it is on the list only with an Alpha Vantage key, and takes 3 of its 25 daily requests once a week.
 
+### The page of a stock
+
+`/stock/NVDA` opens with the figures of the latest period and the valuation multiples. Each one leads to its chart. Under them is one chart for each question (growth, profitability, cash, balance sheet), and a button opens the other charts of that question. Which charts belong together, and which comes first, is decided by the order in `src/ui/stock/groups.ts`.
+
+The sentence above a chart says where the company stands without repeating the figures. The rules are in `src/explain/sentences.ts`, and the wording is in `src/explain/phrases.ts`.
+
+Up to five headlines about the company are at the bottom of this page, and under the chart on the Technical page. They come from the company's SEC filings, Yahoo Finance and Finnhub, also for a company that is not in the watchlist, and are fetched at most every 30 minutes.
+
 ## News
 
 The home page shows the first news beside the watchlist, and `/news` shows all of it: filings and articles about the companies in it, and news about the economy, politics and AI. It updates when you open the page, at most once every 30 minutes, and when you press Refresh. It needs no key.
@@ -61,6 +69,7 @@ With `GEMINI_API_KEY`, each filter of the news gets a short summary, and on Hebr
 - The titles, descriptions, publishers and dates of public news are sent to Google, with the tickers of your watchlist that each story mentions. On the free tier Google uses what it receives to improve its products; on the paid tier it does not. Articles from Finnhub are not sent, because its terms do not allow it, so they are not in the summary and stay in English.
 - The headlines at the top of the screen are translated first, 10 of them, and the rest follow in batches of 30. Once Hebrew has been used, new headlines are translated when they arrive, also while the page is in English.
 - The 150 most important stories are translated. Under "Also in", titles stay in English. The original headline is one press away.
+- The headlines on the page of a stock are translated when it is opened in Hebrew, at most five at a time.
 - After an error, for example when the limit is used up, the next attempt is 10 minutes later.
 
 The prompts are in `src/news/summarize.ts` and `src/news/translate.ts`.
@@ -97,7 +106,7 @@ The button at the top of every page switches between them, and the choice is rem
 | --- | --- |
 | Explanations and the glossary | `content/` for English, `content/he/` for Hebrew |
 | Text of the interface | `src/i18n/messages.ts` |
-| Names of metrics and cards | `src/i18n/labels.ts` for Hebrew, `src/contract/ids.ts` for English |
+| Names of metrics, cards and periods | `src/i18n/labels.ts` for Hebrew, `src/contract/ids.ts` for English |
 | Sentences about the latest figures | `src/explain/phrases.ts` |
 
 The server writes its notes in English, and `src/i18n/notes.ts` holds the Hebrew for each. A new note without one is shown in English.

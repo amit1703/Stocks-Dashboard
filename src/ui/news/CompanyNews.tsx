@@ -1,0 +1,65 @@
+'use client';
+
+import { useEffect, useState, type JSX } from 'react';
+import { isolateLatin } from '@/src/i18n/bidi';
+import { translateFiling } from '@/src/i18n/filings';
+import { formatDay } from '@/src/i18n/labels';
+import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
+import { Ltr } from '@/src/i18n/Ltr';
+import type { CompanyNews as News } from '@/src/news/types';
+import { fetchCompanyNews } from './newsApi';
+
+/** A few headlines about one company. The page never waits for them, and they never wait for their translation. */
+export function CompanyNews({ ticker }: { ticker: string }): JSX.Element {
+  const lang = useLang();
+  const t = useMessages();
+  const [news, setNews] = useState<News | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+    const show = (next: News) => { if (current) setNews(next); };
+    setFailed(false);
+    fetchCompanyNews(ticker, lang).then((loaded) => {
+      show(loaded);
+      const untranslated = loaded.stories.some((story) => story.kind !== 'filing' && !loaded.translations[story.id]);
+      // A headline that cannot be translated stays as it was published.
+      if (current && lang === 'he' && untranslated) fetchCompanyNews(ticker, lang, true).then(show, () => {});
+    }, () => { if (current) setFailed(true); });
+    return () => { current = false; };
+  }, [ticker, lang]);
+
+  const translations = lang === 'he' ? news?.translations ?? {} : {};
+  return (
+    <section aria-labelledby="company-news-title">
+      <h2 id="company-news-title" className="text-sm font-medium tracking-wide text-muted uppercase">{t.companyNews.title}</h2>
+      {failed && !news && <p className="mt-4 text-muted">{t.companyNews.failed}</p>}
+      {!failed && !news && <p role="status" className="mt-4 text-muted">{t.companyNews.loading}</p>}
+      {news?.stories.length === 0 && <p className="mt-4 text-muted">{t.companyNews.none}</p>}
+      {news && news.stories.length > 0 && (
+        <ul className="mt-3 space-y-4">
+          {news.stories.map((story) => {
+            const translation = translations[story.id];
+            const filing = story.kind === 'filing';
+            const hebrew = translation !== undefined || (lang === 'he' && filing);
+            return (
+              <li key={story.id}>
+                <a
+                  href={story.url} target="_blank" rel="noopener noreferrer" dir={hebrew ? 'rtl' : 'ltr'} title={translation && story.title}
+                  className="line-clamp-2 leading-snug font-medium hover:underline rtl:text-right"
+                >
+                  {translation ? isolateLatin(translation.title) : filing ? translateFiling(story.title, lang) : story.title}
+                </a>
+                <p className="mt-0.5 flex gap-x-3 text-sm text-muted">
+                  <Ltr>{story.publisher}</Ltr>
+                  <time dateTime={story.publishedAt}>{formatDay(story.publishedAt, lang)}</time>
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {news?.stories.some((story) => translations[story.id]) && <p className="mt-4 text-xs text-muted">{t.companyNews.translated}</p>}
+    </section>
+  );
+}

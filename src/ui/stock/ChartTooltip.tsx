@@ -3,7 +3,7 @@
 import type { JSX } from 'react';
 import { formatValue } from '@/src/contract/format';
 import type { CardData, Period } from '@/src/contract/types';
-import { calendarLabel, metricLabel } from '@/src/i18n/labels';
+import { calendarLabel, metricLabel, periodLabel } from '@/src/i18n/labels';
 import { dirOf } from '@/src/i18n/lang';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
@@ -25,7 +25,7 @@ export function ChartTooltip({ active, label, card, periods, currency }: {
     // The chart around it always runs left to right.
     <div dir={dirOf(lang)} className="rounded-2xl border border-panel-border bg-panel px-4 py-3 text-xs shadow-lg">
       <div className="mb-1.5 flex gap-2">
-        <span className="font-semibold">{period.label}</span>
+        <span className="font-semibold">{periodLabel(period.label, lang)}</span>
         <span className="text-muted">{calendarLabel(period.calendarLabel, lang)}</span>
       </div>
       <div className="flex flex-col gap-1.5">

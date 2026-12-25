@@ -1,6 +1,6 @@
-import { METRIC_UNITS, type MetricId } from '@/src/contract/ids';
-import type { Period, Series } from '@/src/contract/types';
-import { describePace, describeSeries } from './sentences';
+import { METRIC_UNITS, type CardId, type MetricId } from '@/src/contract/ids';
+import type { CardData, Period, Series } from '@/src/contract/types';
+import { describeCashAgainstDebt, describeInventoryAgainstRevenue, describeMove, describePace, describeStreak } from './sentences';
 
 type Row = [value: number | null, yoy?: number | null, qoq?: number | null];
 
@@ -36,111 +36,83 @@ function series(metric: MetricId, periods: Period[], rows: Row[]): Series {
 const q8 = quarters(8, 2027, 3);
 const grown = (yoys: number[], last: Row): Row[] => [...yoys.map((y): Row => [100e9, y, 0.1]), last];
 
-describe('describeSeries', () => {
-  test('states value, both changes and the growth streak', () => {
-    const rev = series('revenue', q8, grown([1, 1, 1, 1, 1, 1, 0.71], [115_844_000_000, 1.032, 0.204]));
-    expect(describeSeries(rev, q8, 'quarterly', 'USD')).toBe(
-      'Revenue was $115.8B in Q3 FY27, up 103.2% from a year ago and up 20.4% from last quarter. It has grown year over year in 8 of the last 8 quarters.');
+describe('describeMove', () => {
+  const move = (metric: MetricId, rows: Row[], view: 'quarterly' | 'annual' = 'quarterly', periods = view === 'annual' ? years(5, 2026) : q8) =>
+    describeMove(series(metric, periods, rows), periods, view);
+
+  test('compares with a year ago and with last quarter, without figures', () => {
+    expect(move('revenue', [[1e9, 1.032, 0.204]])).toBe('Revenue rose from a year ago and from last quarter.');
+    expect(move('grossMargin', [[0.734, 0.014, -0.002]])).toBe('Gross margin rose from a year ago, but fell from last quarter.');
+    expect(move('sharesDiluted', [[3e8, -0.012, 0.0004]])).toBe('Diluted shares fell from a year ago and barely changed from last quarter.');
+    expect(move('revenue', [[1e9, 0.0049, 0.1]])).toBe('Revenue barely changed from a year ago, but rose from last quarter.');
   });
 
-  test('counts only the quarters that grew', () => {
-    const rev = series('revenue', q8, grown([0.1, -0.1, 0, 0.1, 0.1, 0.1, 0.1], [100e9, -0.2, 0.1]));
-    expect(describeSeries(rev, q8, 'quarterly', 'USD')).toMatch(/It has grown year over year in 5 of the last 8 quarters\.$/);
-  });
-
-  test('uses points for percent metrics, and has no streak for them', () => {
-    const gm = series('grossMargin', q8, grown([0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01], [0.734, -0.012, 0.0004]));
-    expect(describeSeries(gm, q8, 'quarterly', 'USD')).toBe(
-      'Gross margin was 73.4% in Q3 FY27, down 1.2 points from a year ago and flat from last quarter.');
-  });
-
-  test('calls a change under half a percent flat', () => {
-    const rev = (yoy: number) => describeSeries(series('revenue', q8, [[1e9, yoy, null]]), q8, 'quarterly', 'USD');
-    expect(rev(-0.0049)).toBe('Revenue was $1.0B in Q3 FY27, flat from a year ago.');
-    expect(rev(-0.005)).toBe('Revenue was $1.0B in Q3 FY27, down 0.5% from a year ago.');
-  });
-
-  test('drops the clause of a missing change', () => {
-    const q9 = quarters(9, 2026, 3);
-    expect(describeSeries(series('revenue', q9, [[980_800_000, null, 0.12]]), q9, 'quarterly', 'USD'))
-      .toBe('Revenue was $980.8M in Q3 FY26, up 12.0% from last quarter.');
-    expect(describeSeries(series('revenue', q9, [[980_800_000]]), q9, 'quarterly', 'USD'))
-      .toBe('Revenue was $980.8M in Q3 FY26.');
+  test('drops the comparison that is missing, and is null when both are', () => {
+    expect(move('revenue', [[1e9, null, 0.12]])).toBe('Revenue rose from last quarter.');
+    expect(move('revenue', [[1e9, -0.1, null]])).toBe('Revenue fell from a year ago.');
+    expect(move('revenue', [[1e9]])).toBeNull();
+    expect(move('revenue', [])).toBeNull();
   });
 
   test('uses the latest quarter that has a value', () => {
-    const rev = series('revenue', q8, [[2e9, 0.5, 0.1], [null]]);
-    expect(describeSeries(rev, q8, 'quarterly', 'USD')).toMatch(/^Revenue was \$2\.0B in Q2 FY27, /);
+    expect(move('revenue', [[2e9, -0.5, -0.1], [null]])).toBe('Revenue fell from a year ago and from last quarter.');
   });
 
-  test('is null when nothing was reported', () => {
-    expect(describeSeries(series('revenue', q8, []), q8, 'quarterly', 'USD')).toBeNull();
+  test('says that a company loses money or burns cash, and whether more than before', () => {
+    expect(move('netIncome', [[-1e9], [0], [0], [0], [-3e9]])).toBe('The company is losing money, more than a year ago.');
+    expect(move('netIncome', [[-3e9], [0], [0], [0], [-1e9]])).toBe('The company is losing money, less than a year ago.');
+    expect(move('netIncome', [[3e9], [0], [0], [0], [-1e9, -1.3]])).toBe('The company is losing money.');
+    expect(move('freeCashFlow', [[-3e9], [-1e9]], 'annual')).toBe('The company is spending more cash than it makes, and the gap is smaller than the previous year.');
   });
 
-  test('says that a loss or cash burn is negative', () => {
-    const fcf = series('freeCashFlow', q8, [[-1.2e9, -1.5, null]]);
-    expect(describeSeries(fcf, q8, 'quarterly', 'USD')).toBe(
-      'Free cash flow was negative at -$1.2B in Q3 FY27, down 150.0% from a year ago.');
-  });
-
-  test('gives the year-ago value when a percentage from a loss would be meaningless', () => {
-    const net = series('netIncome', q8, [[-3e9], [-2e9], [-2e9], [-2e9], [-1e9]]);
-    expect(describeSeries(net, q8, 'quarterly', 'USD')).toBe(
-      'Net income was negative at -$1.0B in Q3 FY27. A year earlier it was -$3.0B. Last quarter it was -$2.0B.');
-  });
-
-  test('compares with the previous year in the annual view', () => {
-    const y5 = years(5, 2026);
-    expect(describeSeries(series('revenue', y5, [[1e9], [2e9, 1]]), y5, 'annual', 'USD'))
-      .toBe('Revenue was $2.0B in FY26, up 100.0% from the previous year.');
-    expect(describeSeries(series('netIncome', y5, [[-2e9], [1e9]]), y5, 'annual', 'USD'))
-      .toBe('Net income was $1.0B in FY26. A year earlier it was -$2.0B.');
-  });
-
-  test('uses plural grammar for plural labels', () => {
-    const shares = series('sharesDiluted', q8, grown([0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1], [342e6, 0.021, 0.006]));
-    expect(describeSeries(shares, q8, 'quarterly', 'USD')).toBe(
-      'Diluted shares were 342.00M in Q3 FY27, up 2.1% from a year ago and up 0.6% from last quarter. They have grown year over year in 8 of the last 8 quarters.');
-  });
-
-  test('ties a valuation multiple to the current price, not to the quarter', () => {
-    expect(describeSeries(series('pe', q8, [[41.26]]), q8, 'quarterly', 'USD')).toBe(
-      'P/E is 41.3x at the current share price, using the four quarters through Q3 FY27.');
-    const y2 = years(2, 2026);
-    expect(describeSeries(series('pe', y2, [[41.26]]), y2, 'annual', 'USD')).toBe('P/E is 41.3x at the current share price.');
+  test('says that a loss turned into a profit', () => {
+    expect(move('netIncome', [[-2e9], [1e9]], 'annual')).toBe('The company makes a profit, after a loss the previous year.');
   });
 
   test('finds the year-ago value by its quarter when a quarter is absent', () => {
     const gap = quarters(6, 2027, 3).filter((p) => p.key !== 'FY2027-Q1');
-    const net = series('netIncome', gap, [[-5e9], [-3e9], [-2e9], [-2e9], [-1e9]]);
-    expect(describeSeries(net, gap, 'quarterly', 'USD')).toMatch(/A year earlier it was -\$3\.0B\. Last/);
-    const noYearAgo = quarters(6, 2027, 3).filter((p) => p.key !== 'FY2026-Q3');
-    const net2 = series('netIncome', noYearAgo, [[-5e9], [-3e9], [-2e9], [-2e9], [-1e9]]);
-    expect(describeSeries(net2, noYearAgo, 'quarterly', 'USD')).toBe('Net income was negative at -$1.0B in Q3 FY27. Last quarter it was -$2.0B.');
+    expect(move('netIncome', [[-5e9], [-3e9], [-9e9], [-9e9], [-4e9]], 'quarterly', gap)).toBe('The company is losing money, more than a year ago.');
   });
 
-  test('claims no streak over quarters that are absent', () => {
-    const gap = quarters(9, 2027, 3).filter((p) => p.key !== 'FY2027-Q1');
-    const rev = series('revenue', gap, grown([1, 1, 1, 1, 1, 1, 1], [1e9, 1, 0.1]));
-    expect(describeSeries(rev, gap, 'quarterly', 'USD')).not.toMatch(/grown/);
-  });
-
-  test('does not count a flat quarter as growth', () => {
-    const rev = series('revenue', q8, grown([0.004, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1], [1e9, 0.004, 0.1]));
-    expect(describeSeries(rev, q8, 'quarterly', 'USD')).toMatch(/in 6 of the last 8 quarters\.$/);
-  });
-
-  test('leaves out changes that a possible stock split distorts', () => {
-    const shares = series('sharesDiluted', q8, grown([0.1, 0.1, 0.1, 0.1, 0.1, 9, 9], [1e9, 9, 0.01]));
+  test('does not describe a change that a possible stock split distorts', () => {
+    const shares = series('sharesDiluted', q8, [[1e9, 9, 9], [1e9, 9, 0.01]]);
     shares.points[6].flags = ['possibleSplit'];
-    expect(describeSeries(shares, q8, 'quarterly', 'USD')).toBe(
-      'Diluted shares were 1.00B in Q3 FY27. A recent jump of more than 40% may be a stock split that is not adjusted for here, so the changes are left out.');
+    expect(describeMove(shares, q8, 'quarterly')).toMatch(/^A recent jump of more than 40% may be a stock split/);
+  });
+});
+
+describe('describeStreak', () => {
+  const streak = (rows: Row[], periods = q8, metric: MetricId = 'revenue') => describeStreak(series(metric, periods, rows), periods, 'quarterly');
+
+  test('counts the quarters that grew, a flat one not among them', () => {
+    expect(streak(grown([1, 1, 1, 1, 1, 1, 0.71], [1e9, 1.032]))).toBe('It has grown year over year in 8 of the last 8 quarters.');
+    expect(streak(grown([0.004, -0.1, 0.1, 0.1, 0.1, 0.1, 0.1], [1e9, 0.1]))).toMatch(/in 6 of the last 8 quarters\.$/);
+    expect(streak(grown([1, 1, 1, 1, 1, 1, 1], [1e9, 1]), q8, 'sharesDiluted')).toMatch(/^They have grown/);
   });
 
-  test('gives the last quarter value when only that quarter was a loss', () => {
-    const net = series('netIncome', q8, [[1e9], [1e9], [1e9], [-5e8], [2e9, 1, null]]);
-    expect(describeSeries(net, q8, 'quarterly', 'USD')).toBe(
-      'Net income was $2.0B in Q3 FY27, up 100.0% from a year ago. Last quarter it was -$500.0M.');
+  test('claims nothing over absent quarters or for percentages', () => {
+    const gap = quarters(9, 2027, 3).filter((p) => p.key !== 'FY2027-Q1');
+    expect(streak(grown([1, 1, 1, 1, 1, 1, 1], [1e9, 1]), gap)).toBeNull();
+    expect(streak(grown([1, 1, 1, 1, 1, 1, 1], [0.7, 1]), q8, 'grossMargin')).toBeNull();
+  });
+});
+
+describe('sentences that compare two series', () => {
+  const card = (id: CardId, values: [MetricId, number | null][]): CardData =>
+    ({ id, status: 'ok', sourceLabel: '', series: values.map(([metric, value]) => series(metric, q8, [[value]])) });
+
+  test.each([
+    [50, 30, 'The company has more cash than debt.'], [30, 50, 'The company has more debt than cash.'],
+    [50, 49, 'The company has about as much cash as debt.'], [50, null, null],
+  ])('cash %s against debt %s', (cash, debt, text) => {
+    expect(describeCashAgainstDebt(card('cashDebt', [['cashAndInvestments', cash], ['totalDebt', debt]]))).toBe(text);
+  });
+
+  test.each([
+    [1, 0.5, 'Inventory is growing faster than revenue.'], [0.2, 0.5, 'Inventory is growing more slowly than revenue.'],
+    [0.5, 0.505, 'Inventory and revenue are growing at about the same pace.'], [-0.1, 0.5, null], [0.1, -0.2, null], [null, 0.5, null],
+  ])('inventory growth %s against revenue growth %s', (inventory, revenue, text) => {
+    expect(describeInventoryAgainstRevenue(card('inventory', [['inventoryGrowthYoY', inventory], ['revenueGrowthYoY', revenue]]))).toBe(text);
   });
 });
 

@@ -5,9 +5,9 @@ import {
   Area, Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import { formatValue } from '@/src/contract/format';
-import { CARD_DEFS, METRIC_UNITS } from '@/src/contract/ids';
+import { CARD_DEFS, METRIC_UNITS, type MetricId } from '@/src/contract/ids';
 import type { CardData, Period } from '@/src/contract/types';
-import { metricLabel } from '@/src/i18n/labels';
+import { metricLabel, periodLabel } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import { axisTicks, formatTick, stackScales, toChartRows } from './chartData';
@@ -20,8 +20,18 @@ const DIGIT_WIDTH = 7.6;
 
 export type ChartSize = 'page' | 'standard' | 'small';
 const HEIGHTS: Record<ChartSize, string> = {
-  page: 'h-[340px] lg:h-[500px]', standard: 'h-[300px] lg:h-[400px]', small: 'h-[200px] lg:h-[240px]',
+  page: 'h-[340px] lg:h-[500px]', standard: 'h-[240px] lg:h-[340px]', small: 'h-[200px] lg:h-[240px]',
 };
+
+/** A period under the axis. In Hebrew a quarter takes two lines, "רבעון 3" over "2027": in one line only a few would fit. */
+function PeriodTick({ x, y, payload, text }: { x?: number | string; y?: number | string; payload?: { value: string }; text: (key: string) => string }): JSX.Element {
+  const lines = text(payload!.value).split(', ');
+  return (
+    <text x={x} y={y} textAnchor="middle" {...TICK}>
+      {lines.map((line, i) => <tspan key={line} x={x} dy={i === 0 ? '0.71em' : '1.25em'}>{line}</tspan>)}
+    </text>
+  );
+}
 
 const FEW = 12;
 
@@ -39,8 +49,10 @@ function dotted(values: (number | null)[]): Set<number> {
 }
 
 /** Series on the right axis in CARD_DEFS measure something else, so they get their own strip under the main plot. */
-export function MetricChart({ card, periods, count, currency, size = 'standard' }: {
+export function MetricChart({ card, periods, count, currency, size = 'standard', legendValue = () => false }: {
   card: CardData; periods: Period[]; count: number; currency: string; size?: ChartSize;
+  /** Which measures show their latest figure in the legend: those that stand nowhere else on the page. */
+  legendValue?: (metric: MetricId) => boolean;
 }): JSX.Element {
   const lang = useLang();
   const t = useMessages();
@@ -83,7 +95,8 @@ export function MetricChart({ card, periods, count, currency, size = 'standard' 
     ...lowerTicks.map((v) => [plotted('right', v), 'right', v] as const),
   ].map(([position, axis, v]) => [position, tickLabel(v, axis)]));
   const axisWidth = Math.ceil(Math.max(...[...tickText.values()].map((t) => t.length)) * DIGIT_WIDTH) + 16;
-  const labels = new Map(rows.map((row) => [row.period, row.label]));
+  const labels = new Map(rows.map((row) => [row.period, periodLabel(row.label, lang)]));
+  const tickOf = (key: string) => labels.get(key) ?? key;
   // Every second label on a long range, counted from the end so the latest period keeps its label.
   const labelled = rows.map((row) => row.period)
     .filter((_, i) => rows.length <= MAX_LABELS || (rows.length - 1 - i) % 2 === 0);
@@ -110,8 +123,10 @@ export function MetricChart({ card, periods, count, currency, size = 'standard' 
             <XAxis
               dataKey="period"
               ticks={labelled}
-              tickFormatter={(key: string) => labels.get(key) ?? key}
-              tick={TICK}
+              // Recharts measures this text to decide which labels fit.
+              tickFormatter={(key: string) => tickOf(key).split(', ')[0]}
+              tick={<PeriodTick text={tickOf} />}
+              height={[...labels.values()].some((label) => label.includes(', ')) ? 40 : 30}
               tickLine={false}
               axisLine={false}
               minTickGap={6}
@@ -174,7 +189,7 @@ export function MetricChart({ card, periods, count, currency, size = 'standard' 
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      {series.length > 1 && (
+      {(series.length > 1 || legendValue(series[0].metric)) && (
         <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-sm text-muted">
           {series.map((s) => {
             const latest = card.series.find((c) => c.metric === s.metric)!.points.findLast((p) => p.value !== null);
@@ -186,7 +201,7 @@ export function MetricChart({ card, periods, count, currency, size = 'standard' 
                   style={{ background: s.color }}
                 />
                 <span>{metricLabel(s.metric, lang)}</span>
-                {latest && <Ltr className="font-medium text-text">{formatValue(latest.value, METRIC_UNITS[s.metric], currency)}</Ltr>}
+                {latest && legendValue(s.metric) && <Ltr className="font-medium text-text">{formatValue(latest.value, METRIC_UNITS[s.metric], currency)}</Ltr>}
               </li>
             );
           })}
