@@ -65,6 +65,16 @@ body {
 }
 
 /*
+ * A part that needs the width, such as the technical chart, is wider than the column of the page on a wide screen:
+ * as wide as the pages were before the column was narrowed (up to 1664 px), and centred on the column.
+ */
+@utility wide-part {
+  @media (width >= 81rem) {
+    margin-inline: min(0px, calc((1200px - min(100vw - 6rem, 1664px)) / 2));
+  }
+}
+
+/*
  * On a touch screen a button or a menu link takes a finger over at least 44 by 44 pixels, however small it is drawn.
  * It is in the base layer, so that an utility such as `absolute` or `sticky` still decides where the button stands.
  */

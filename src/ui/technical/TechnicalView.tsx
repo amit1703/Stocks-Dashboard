@@ -178,7 +178,7 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
 
         <section
           ref={section} aria-label={t.chartLabel(ticker)}
-          className={isFull ? 'fixed inset-0 z-50 flex flex-col gap-3 bg-bg p-3 sm:p-5' : 'space-y-3'}
+          className={isFull ? 'fixed inset-0 z-50 flex flex-col gap-3 bg-bg p-3 sm:p-5' : 'wide-part space-y-3'}
         >
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
             <div className="flex items-center justify-between gap-2.5 max-sm:w-full">
