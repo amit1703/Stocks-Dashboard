@@ -3,7 +3,7 @@
  "checkedAt": "2026-12-25T10:30:00.000Z",
  "working": false,
  "waiting": 1,
- "days": 10,
+ "days": 30,
  "picture": {
   "madeAt": "2026-12-25T10:31:00.000Z",
   "agree": [

@@ -2,23 +2,26 @@
 
 import Link from 'next/link';
 import { Fragment, useState, type JSX } from 'react';
+import { formatDate, formatDay } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import { stockPath } from '@/src/ui/shell/paths';
-import type { Mood, StockTalk, VoicePerson, VoicesPage } from '@/src/voices/types';
+import type { Mood, StockTalk, VideoLink, VoicePerson, VoicesPage } from '@/src/voices/types';
 import { Credit, MOOD_COLOR, Said, type Names } from './parts';
 
 const STOCKS_SHOWN = 10;
 const MARK: Record<Mood, string> = { bullish: '▲', mixed: '◆', bearish: '▼', none: '–' };
 
-/** A mood as a mark and a word. On a phone only the mark is seen, and the word is still read aloud. */
-function MoodCell({ mood }: { mood: Mood | undefined }): JSX.Element {
+/** A mood as a mark and a word, with the day it was said. On a phone the word is only read aloud. */
+function MoodCell({ mood, link }: { mood: Mood | undefined; link?: VideoLink }): JSX.Element {
+  const lang = useLang();
   const t = useMessages().voices;
   if (!mood || mood === 'none') return <td className="px-1 py-3.5 text-center text-faint md:text-start"><span aria-hidden="true">–</span><span className="sr-only">{t.moods.none}</span></td>;
   return (
-    <td className={`px-1 py-3.5 text-center font-semibold whitespace-nowrap md:text-start ${MOOD_COLOR[mood]}`}>
+    <td className={`px-1 py-2.5 text-center font-semibold whitespace-nowrap md:text-start ${MOOD_COLOR[mood]}`}>
       <span aria-hidden="true" className="text-base md:me-1.5 md:text-[11px]">{MARK[mood]}</span>
       <span className="sr-only md:not-sr-only">{t.moods[mood]}</span>
+      {link && <span className="block text-[11px] leading-tight font-normal text-muted md:mt-0.5 md:text-xs">{link.kept ? formatDate(link.publishedAt, lang) : formatDay(link.publishedAt, lang)}</span>}
     </td>
   );
 }
@@ -98,7 +101,10 @@ export function StockTable({ page, names }: { page: VoicesPage; names: Names }):
                         {name !== ticker && <Ltr className="mt-0.5 block truncate text-[13px] text-muted rtl:text-right">{name}</Ltr>}
                       </button>
                     </th>
-                    {people.map(({ id }) => <MoodCell key={id} mood={opinions.find(({ personId }) => personId === id)?.mood} />)}
+                    {people.map(({ id }) => {
+                      const opinion = opinions.find(({ personId }) => personId === id);
+                      return <MoodCell key={id} mood={opinion?.mood} link={opinion?.link} />;
+                    })}
                   </tr>
                   {isOpen && <tr className="border-b border-line"><td colSpan={people.length + 1}><Reasons talk={talk} names={names} /></td></tr>}
                 </Fragment>

@@ -114,11 +114,12 @@ The prompts are in `src/news/summarize.ts` and `src/news/translate.ts`.
 
 ## Investors
 
-`/investors` shows what a few investors say in their YouTube videos of the last 10 days: where they agree and differ, and a table of who thinks what: a row for the whole market and one for each stock, with a column for each person. A row opens to the reasons. The same by person is folded, and opens on the person's name. Every opinion names the person and links to the video, for a stock to the moment in it. The screen starts with the people in `src/voices/people.ts`; the others are added on the screen. The screen needs `GEMINI_API_KEY`.
+`/investors` shows what a few investors say in their YouTube videos of the last 30 days: where they agree and differ, and a table of who thinks what: a row for the whole market and one for each stock, with a column for each person. A row opens to the reasons. The same by person is folded, and opens on the person's name. Every opinion names the person and links to the video, for a stock to the moment in it. The screen starts with the people in `src/voices/people.ts`; the others are added on the screen. The screen needs `GEMINI_API_KEY`.
 
 - **It works by itself.** While the dashboard runs, also with no page open, it checks the channels every half hour and summarizes each new video once. The timer starts in `instrumentation.ts`. After a break it catches up on the videos of the last 10 days.
+- **A video counts for 30 days**, on this screen and on the pages of the stocks. Until 90 days what it said about a stock is still on the page of that stock, folded under what was said before. Then it is deleted with its summary. A video that you added by hand stays, and counts, until you remove it. Only videos of the last 10 days are ever summarized on their own, so an old one is never paid for again. These numbers are at the top of `src/server/voices.ts`.
 - **Add a YouTuber** takes a link to a channel, or to any of its videos, and follows the channel. A channel with more than 40 videos a month is added only after you saw what it costs.
-- **The switch** beside each person turns the following off and on. Off, nothing new is summarized, and the summaries of the last 60 days stay under the name. On, the videos of the last 10 days are summarized. "Remove investor", under the person's name, takes someone off the screen; the summaries stay stored.
+- **The switch** beside each person turns the following off and on. Off, nothing new is summarized, and the summaries stay on the screen until their 30 days are over. On, the videos of the last 10 days are summarized. "Remove investor", under the person's name, takes someone off the screen; the summaries stay stored until they are deleted by their age.
 - **Add a video** takes a link to one video, of any age. It counts in the views of its person, with its full date, until you remove it. Someone who is not in the list is added with the switch off, so only that video is summarized. Reading the links is in `src/voices/link.ts` and `src/voices/lookup.ts`, and needs no key.
 - **Remove video**, beside each video under a person's name, is for one that was analyzed badly or should not count. It leaves the table, the general picture and the pages of the stocks, and is not found again. Undo brings it back with its summary; adding its link has it analyzed anew.
 - New videos come from YouTube's own feed of each channel, without a key. Only regular videos are read, no Shorts and no live streams.
@@ -130,7 +131,7 @@ The prompts are in `src/news/summarize.ts` and `src/news/translate.ts`.
 - The model can misunderstand, or mix up who said what when several people talk. A point of the general picture is dropped when it has no video, or a figure that the notes of its videos do not contain.
 - `npm run voices-check` summarizes the newest video of the first person in the list and prints the result, without storing it.
 
-On the page of a stock, beside its news at the bottom, is what these people said about it in the last 60 days, and in videos of any age that you added by hand: bullish or bearish, and why. It comes from the stored summaries, so it costs nothing.
+On the page of a stock, beside its news at the bottom, is what these people think of it: bullish or bearish, and why. What they said before that, up to 90 days back, is folded under each one. It comes from the stored summaries, so it costs nothing.
 
 The prompts are in `src/voices/watch.ts` and `src/voices/picture.ts`, and the limits are constants at the top of `src/server/voices.ts`.
 
