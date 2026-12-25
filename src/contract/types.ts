@@ -48,7 +48,7 @@ export interface CompanyPageData {
 }
 export interface SearchResult { ticker: string; name: string; }
 /** One line about the market. asOf and change as in StockPrice. */
-export interface MarketIndex { id: 'sp500' | 'nasdaq'; value: number; change: number | null; asOf: string }
+export interface MarketIndex { id: 'sp500' | 'nasdaq'; value: number; change: number | null; asOf: string; trend: number[] } // trend: as in WatchlistItem.priceTrend
 export interface WatchlistItem {
   ticker: string; name: string;
   price: StockPrice | null;

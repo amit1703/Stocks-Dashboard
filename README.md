@@ -43,7 +43,7 @@ Search finds a company by its ticker, by its name, and for the well-known ones a
 
 ## Home
 
-The home page is a short picture of the other screens, and each part leads to its own: how the S&P 500 and the Nasdaq moved, the three stocks of your watchlist that moved most on the last trading day, the next three reports, where the investors you follow agree and differ, three charts that stand out, and three headlines. The code is in `src/ui/home/`.
+The home page is a short picture of the other screens, and each part leads to its own. It opens with a greeting by the time of day and one line about the day, made from the figures by fixed rules in `src/ui/home/today.ts`. Under it: how the S&P 500 and the Nasdaq moved, the three stocks of your watchlist that moved most on the last trading day, the next three reports, where the investors you follow agree and differ, three charts that stand out, and three headlines. The code is in `src/ui/home/`.
 
 - Every part shows at once what is stored, and loads on its own, so a slow source holds up only its own part.
 - Opening it sends nothing to Gemini. The opinions are the ones that Today had written. In Hebrew, headlines that were already translated come first; new ones are translated when `/news` is opened.

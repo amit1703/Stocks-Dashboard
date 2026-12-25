@@ -32,20 +32,20 @@ export function HomeInvestors(): JSX.Element {
   const picture = page?.picture;
   const names: Names = Object.fromEntries(page?.people.map(({ id, name }) => [id, name]) ?? []);
   return (
-    <HomePart id="investors" title={home.investors} more={{ name: home.investorsMore, href: '/today' }}>
+    <HomePart id="investors" tint="violet" title={home.investors} more={{ name: home.investorsMore, href: '/today' }}>
       {failed && <p role="alert" className="py-4 text-warn">{t.failed}</p>}
       {!failed && !picture && <p className="py-4 text-muted">{page ? t.empty : loading}</p>}
       {page && picture && (
         <>
-          <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-1" aria-label={t.onMarket}>
+          <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2" aria-label={t.onMarket}>
             {page.people.filter(({ id }) => picture.people[id]).map(({ id, name }) => (
-              <li key={id}>{name[lang]} <span className={`font-medium ${MOOD_COLOR[picture.people[id].mood]}`}>{t.moods[picture.people[id].mood]}</span></li>
+              <li key={id}>{name[lang]} <span className={`ms-1 inline-block rounded-full bg-panel px-3 py-0.5 text-sm font-medium ${MOOD_COLOR[picture.people[id].mood]}`}>{t.moods[picture.people[id].mood]}</span></li>
             ))}
           </ul>
           <ul className="mt-5 space-y-5">
             {mainPoints(picture).map(({ kind, text, links }) => (
               <li key={text.en} className="max-w-[62ch]">
-                {kind && <p className="text-sm text-muted">{home[kind]}</p>}
+                {kind && <p className="text-sm font-medium text-violet">{home[kind]}</p>}
                 <p className="text-lg leading-relaxed"><Said text={text} /></p>
                 <p className="mt-1 flex flex-wrap gap-x-4">{links.map((link) => <Credit key={link.url} link={link} names={names} />)}</p>
               </li>
