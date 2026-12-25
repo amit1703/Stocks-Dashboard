@@ -144,10 +144,10 @@ test('in Hebrew a translation that failed says why, and one press tries again', 
   fetchMock.mockImplementation(answer({ ...ai.he, summary: null, translations: {}, more: false, failed: { summary: reason, headlines: reason } }));
   render(<LanguageProvider lang="he"><NewsPanel /></LanguageProvider>);
   await screen.findByText(/חלק מהכותרות עדיין באנגלית/);
-  const failure = screen.getByText(/לא ניתן היה לכתוב את סיכום/);
+  const failure = await screen.findByText(/לא ניתן היה לכתוב את סיכום/); // the two parts answer in any order
   expect(stripIsolates(failure.textContent ?? '')).toContain('Gemini ענה באנגלית במקום בעברית.');
   fetchMock.mockImplementation(answer(ai.he));
   await userEvent.click(within(failure).getByRole('button', { name: 'לנסות שוב' }));
   await waitFor(() => expect(screen.queryByText(/חלק מהכותרות עדיין באנגלית/)).toBeNull());
-  expect(fetchMock.mock.calls.map(([url]) => url)).toContain('/api/news/ai?lang=he&part=summary&retry=1');
+  await waitFor(() => expect(fetchMock.mock.calls.map(([url]) => url)).toContain('/api/news/ai?lang=he&part=summary&retry=1'));
 });
