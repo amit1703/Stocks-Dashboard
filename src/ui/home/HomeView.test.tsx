@@ -76,7 +76,7 @@ test('a part that fails says so, and the others are shown', async () => {
   expect(await screen.findByText('The prices could not be loaded right now.')).toBeInTheDocument();
   expect(screen.getAllByText(/Could not load your watchlist/)).toHaveLength(2);
   expect(screen.getByText('This could not be loaded. Try again.')).toBeInTheDocument();
-  expect(screen.getByText(/Nvidia supplier expands|Federal Reserve/)).toBeInTheDocument();
+  expect(screen.getByText(/Nvidia supplier expands/)).toBeInTheDocument();
 });
 
 test('is in Hebrew', async () => {

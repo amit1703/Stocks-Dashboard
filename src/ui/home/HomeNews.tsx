@@ -51,7 +51,7 @@ export function HomeNews({ className }: { className?: string }): JSX.Element {
     <HomePart id="news" title={t.home.news} more={{ name: t.newsAll, href: newsPath() }} className={className}>
       {state === 'failed' && <p role="alert" className="py-4 text-warn">{t.newsFailed}</p>}
       {stories.length === 0 && state !== 'failed' && <p className="py-4 text-muted">{state === 'updating' ? t.loading : t.home.noNews}</p>}
-      <ul className="mt-2 grid gap-x-16 lg:grid-cols-3">
+      <ul className="mt-2 grid grid-cols-1 gap-x-16 wrap-anywhere lg:grid-cols-3">
         {stories.map((story) => <Story key={story.id} story={story} translation={translations[story.id]} />)}
       </ul>
       {stories.some(({ id }) => translations[id]) && <p className="mt-2 text-sm text-muted">{t.newsTranslated}</p>}

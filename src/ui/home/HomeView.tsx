@@ -20,7 +20,7 @@ export function HomeView(): JSX.Element {
     <>
       <h1 className="text-5xl font-semibold tracking-tight sm:text-6xl">{t.home.title}</h1>
       <div className="mt-5"><MarketLine /></div>
-      <div className="mt-12 grid gap-x-20 gap-y-14 lg:grid-cols-2">
+      <div className="mt-12 grid grid-cols-1 gap-x-20 gap-y-14 lg:grid-cols-2">
         <Movers {...watchlist} />
         <Reports {...watchlist} />
         <HomeInvestors />
