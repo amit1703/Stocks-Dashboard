@@ -30,6 +30,9 @@ export interface Picture {
 export interface StockOpinion { personId: string; mood: StockMood; text: Text; link: VideoLink; }
 export interface StockTalk { ticker: string; name: string; opinions: StockOpinion[]; }   // one of each person, the newest
 
+/** What one person said about one stock, the newest first and never empty. */
+export interface PersonOnStock { person: string; name: Text; opinions: StockOpinion[]; }
+
 export interface VoicePerson {
   id: string; name: Text; channel: string; url: string;
   videos: (VideoLink & { read: boolean })[];   // newest first

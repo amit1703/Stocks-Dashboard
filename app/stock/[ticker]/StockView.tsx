@@ -11,10 +11,11 @@ import { chartGroups } from '@/src/ui/stock/groups';
 import { MarketTiles, Tiles } from '@/src/ui/stock/Tiles';
 import { useViewChoice } from '@/src/ui/stock/useViewChoice';
 
+const VOICES = 'investors';
 const NEWS = 'company-news';
 const REVIEW = 'ai-review';
 
-export function StockView({ page, review, news }: { page: CompanyPageData; review?: ReactNode; news?: ReactNode }): JSX.Element {
+export function StockView({ page, review, voices, news }: { page: CompanyPageData; review?: ReactNode; voices?: ReactNode; news?: ReactNode }): JSX.Element {
   const t = useMessages();
   // Some foreign companies report to the SEC only once a year.
   const quarterlyAvailable = page.quarterly.periods.length > 0;
@@ -23,6 +24,7 @@ export function StockView({ page, review, news }: { page: CompanyPageData; revie
   const sections = [
     ...chartGroups(cards).map(({ id }) => ({ id, title: t.groups[id] })),
     ...(review ? [{ id: REVIEW, title: t.review.title }] : []),
+    ...(voices ? [{ id: VOICES, title: t.voices.onStock.menu }] : []),
     ...(news ? [{ id: NEWS, title: t.news }] : []),
   ];
   const bar = 'bg-bg/90 backdrop-blur';
@@ -49,6 +51,7 @@ export function StockView({ page, review, news }: { page: CompanyPageData; revie
       <div className="mt-8 space-y-16 lg:col-span-2">
         <CardGrid page={page} view={view} range={range} />
         {review && <div id={REVIEW} className="scroll-mt-44 lg:scroll-mt-40">{review}</div>}
+        {voices && <div id={VOICES} className="scroll-mt-44 lg:scroll-mt-40">{voices}</div>}
         {news && <div id={NEWS} className="scroll-mt-44 lg:scroll-mt-40">{news}</div>}
       </div>
     </div>

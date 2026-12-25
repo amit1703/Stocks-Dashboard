@@ -5,7 +5,7 @@ import { openDb } from '@/src/store/db';
 import { replaceTickers } from '@/src/store/tickers';
 import { PEOPLE } from '@/src/voices/people';
 import type { LiveDeps } from './live';
-import { readVoices, startVoices, type VoicesDeps } from './voices';
+import { readVoices, startVoices, voicesOnStock, type VoicesDeps } from './voices';
 
 beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
 
@@ -165,4 +165,19 @@ test('without a key the videos are listed, and a note says what to add', async (
   const page = await run(false, { generate: null });
   expect(page).toMatchObject({ enabled: false, waiting: 1, note: expect.stringContaining('GEMINI_API_KEY') });
   expect(page.people[0].videos).toHaveLength(1);
+});
+
+test('the page of a stock shows up to three opinions of each person, also older ones, without asking Gemini', async () => {
+  const { deps, upload, run, generate, wait } = setup();
+  for (const n of [11, 12, 13, 14]) upload(NEIL, n, `2026-12-${n + 9}T00:00:00Z`);
+  upload(AMIT, 15, '2026-12-19T00:00:00Z');
+  await run();
+  const calls = generate.mock.calls.length;
+  wait(20 * 24 * HOUR);
+  const people = voicesOnStock('NVDA', deps);
+  expect(people.map(({ person, opinions }) => [person, opinions.map((o) => o.text.en)])).toEqual([[NEIL.id, ['14', '13', '12']], [AMIT.id, ['15']]]);
+  expect(voicesOnStock('AMD', deps)).toEqual([]);
+  expect(generate).toHaveBeenCalledTimes(calls);
+  wait(60 * 24 * HOUR);
+  expect(voicesOnStock('NVDA', deps)).toEqual([]);
 });
