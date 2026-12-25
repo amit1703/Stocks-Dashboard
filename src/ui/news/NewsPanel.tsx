@@ -18,8 +18,9 @@ function Section({ title, stories, translations }: { title: string; stories: New
   if (stories.length === 0) return null;
   return (
     <section aria-label={title} className="mt-8">
-      <h3 className="pb-1 text-sm font-medium tracking-wide text-muted uppercase">{title} ({stories.length})</h3>
-      <ul>
+      <h2 className="pb-1 text-sm font-medium tracking-wide text-muted uppercase">{title} ({stories.length})</h2>
+      {/* Not wider than a line is read, which also keeps Hebrew and English stories near each other. */}
+      <ul className="max-w-[52rem]">
         {(open ? stories : stories.slice(0, SHORT)).map((story) => <Story key={story.id} story={story} translation={translations[story.id]} />)}
       </ul>
       {stories.length > SHORT && (
@@ -80,6 +81,7 @@ export function NewsPanel({ initialFilter = 'all' }: { initialFilter?: NewsCateg
         {empty && <p className="py-6 text-lg">{t.newsEmpty}</p>}
         {ai?.enabled && stories.length > 0 && (
           <NewsSummary
+            heading="h2"
             points={ai.summary?.categories[filter]} writing={summarizing && !ai.summary}
             madeAt={ai.summary ? when(ai.summary.madeAt, lang) : undefined}
           />
@@ -100,7 +102,7 @@ export function NewsPanel({ initialFilter = 'all' }: { initialFilter?: NewsCateg
           <Section translations={translations} title={t.newsFilings} stories={filings} />
         </div>
         {(problems.length > 0 || ai?.note) && (
-          <ul className="mt-6 text-sm text-muted">
+          <ul className="mt-6 space-y-2 text-sm whitespace-pre-line text-muted">
             {ai?.note && <li>{translateNote(ai.note, lang)}</li>}
             {problems.map(({ source, note }) => <li key={source}>{t.newsSources[source]}: {note && translateNote(note, lang)}</li>)}
           </ul>

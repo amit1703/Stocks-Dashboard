@@ -1,5 +1,5 @@
 import { METRIC_LABELS, type MetricId } from '@/src/contract/ids';
-import { isolateLatin } from './bidi';
+import { isolateLatin, settingLine } from './bidi';
 import { formatDate, metricLabel } from './labels';
 import type { Lang } from './lang';
 
@@ -52,7 +52,7 @@ const RULES: Rule[] = [
   ['Some share figures may not be adjusted for a stock split.', 'ייתכן שחלק מנתוני המניות לא הותאמו לפיצול מניות.'],
   [`The latest figures available for this company are for the period that ended on ${DATE}\\. It may have published newer reports.`,
     (d) => `הנתונים האחרונים שיש לחברה הזאת הם לתקופה שהסתיימה ב-${hebrewDate(d)}. ייתכן שהיא פרסמה מאז דוחות חדשים יותר.`],
-  ['Add ALPHAVANTAGE_API_KEY to .env.local to see quarters.', 'כדי לראות רבעונים צריך להוסיף את ALPHAVANTAGE_API_KEY לקובץ .env.local.'],
+  ['Add ALPHAVANTAGE_API_KEY to .env.local to see quarters.', `כדי לראות רבעונים צריך להוסיף מפתח לקובץ ההגדרות.${settingLine('ALPHAVANTAGE_API_KEY')}`],
   ['Alpha Vantage could not provide quarters right now: its daily limit may be used up. Try again tomorrow.',
     'לא התקבלו כרגע רבעונים מ-Alpha Vantage. ייתכן שהמכסה היומית נגמרה, ואפשר לנסות שוב מחר.'],
   ['Alpha Vantage has no quarters for it either.', 'גם ב-Alpha Vantage אין רבעונים שלה.'],
@@ -73,18 +73,18 @@ const RULES: Rule[] = [
   // News sources
   ['Could not be reached.', 'לא ניתן היה להתחבר.'],
   ['Some of it could not be loaded.', 'חלק מהחדשות לא נטענו.'],
-  ['Add SEC_CONTACT to .env.local to see filings.', 'כדי לראות דיווחים צריך להוסיף את SEC_CONTACT לקובץ .env.local.'],
+  ['Add SEC_CONTACT to .env.local to see filings.', `כדי לראות דיווחים צריך להוסיף פרטי קשר לקובץ ההגדרות.${settingLine('SEC_CONTACT')}`],
   ['Some companies in the watchlist are not in the SEC list.', 'חלק מהחברות ברשימת המעקב לא מופיעות ברשימה של ה-SEC.'],
   // Summaries and translations of the news
-  ['Add GEMINI_API_KEY to .env.local to see AI summaries and Hebrew headlines.', 'כדי לראות סיכומים וכותרות בעברית צריך להוסיף את GEMINI_API_KEY לקובץ .env.local.'],
-  ['Gemini did not accept the key. Check GEMINI_API_KEY in .env.local.', 'המפתח של Gemini לא התקבל. צריך לבדוק את GEMINI_API_KEY בקובץ .env.local.'],
-  ['The credit of the Gemini key is used up. Add credit, or put a free key in GEMINI_API_KEY in .env.local.', 'הקרדיט של המפתח של Gemini נגמר. אפשר להוסיף קרדיט, או לשים מפתח חינמי ב-GEMINI_API_KEY בקובץ .env.local.'],
-  ['Gemini does not offer this model. Check GEMINI_MODEL in .env.local.', 'המודל הזה לא זמין ב-Gemini. צריך לבדוק את GEMINI_MODEL בקובץ .env.local.'],
+  ['Add GEMINI_API_KEY to .env.local to see AI summaries and Hebrew headlines.', `כדי לראות סיכומים וכותרות בעברית צריך להוסיף מפתח לקובץ ההגדרות.${settingLine('GEMINI_API_KEY')}`],
+  ['Gemini did not accept the key. Check GEMINI_API_KEY in .env.local.', `המפתח של Gemini לא התקבל. צריך לבדוק אותו בקובץ ההגדרות.${settingLine('GEMINI_API_KEY')}`],
+  ['The credit of the Gemini key is used up. Add credit, or put a free key in GEMINI_API_KEY in .env.local.', `הקרדיט של המפתח של Gemini נגמר. אפשר להוסיף קרדיט, או לשים מפתח חינמי בקובץ ההגדרות.${settingLine('GEMINI_API_KEY')}`],
+  ['Gemini does not offer this model. Check GEMINI_MODEL in .env.local.', `המודל הזה לא זמין ב-Gemini. צריך לבדוק את שמו בקובץ ההגדרות.${settingLine('GEMINI_MODEL')}`],
   ['The Gemini limit is used up for now. Try again later.', 'המכסה של Gemini נגמרה כרגע. אפשר לנסות שוב מאוחר יותר.'],
   ['Gemini could not be reached.', 'לא ניתן היה להתחבר ל-Gemini.'],
   ['Gemini gave no usable answer.', 'לא התקבלה תשובה תקינה מ-Gemini.'],
   // The videos of the Today screen
-  ['Add GEMINI_API_KEY to .env.local to see what is said in the videos.', 'כדי לראות מה נאמר בסרטונים צריך להוסיף את GEMINI_API_KEY לקובץ .env.local.'],
+  ['Add GEMINI_API_KEY to .env.local to see what is said in the videos.', `כדי לראות מה נאמר בסרטונים צריך להוסיף מפתח לקובץ ההגדרות.${settingLine('GEMINI_API_KEY')}`],
   ['The daily number of videos was reached. The others will be summarized tomorrow.', 'הגענו למספר הסרטונים היומי. האחרים יסוכמו מחר.'],
   ['Some channels could not be checked.', 'חלק מהערוצים לא נבדקו.'],
   // Sources

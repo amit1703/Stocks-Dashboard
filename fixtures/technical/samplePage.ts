@@ -1,4 +1,5 @@
 import { loadSamplePage } from '@/fixtures';
+import { companyName } from '@/src/companies/names';
 import {
   DEFAULT_SETTINGS, type AnchoredVwap, type Candle, type Channel, type Level, type LinePoint, type Opinion,
   type Pivot, type Readout, type TechnicalPageData, type Timeframe, type TrendLine,
@@ -184,7 +185,7 @@ export function samplePage(ticker: string, timeframe: Timeframe): TechnicalPageD
   const levels = levelsOf(daily, pivots);
   const channel = channelOf(daily);
   return {
-    ticker: ticker.toUpperCase(), name: loadSamplePage(ticker)?.company.name ?? ticker.toUpperCase(), currency: 'USD', timeframe,
+    ticker: ticker.toUpperCase(), name: companyName(ticker, loadSamplePage(ticker)?.company.name ?? ticker.toUpperCase()), currency: 'USD', timeframe,
     candles, lines: linesFor(daily, candles, timeframe), anchoredVwaps: anchorsFor(daily, candles, timeframe),
     levels, hiddenLevels: [], pivots: isDaily ? pivots : [],
     trendLines: isDaily ? [trendLineOf(daily)] : [], channel: isDaily ? channel : null,

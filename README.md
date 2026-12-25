@@ -37,7 +37,9 @@ After a change to `.env.local`, stop it and start it again.
 
 ## Screens
 
-The menu has Watchlist, Fundamentals, Technical, News, Today and Glossary, and each always leads to the same place: Fundamentals to the strong companies and Technical to the interesting charts. The watchlist is the home page, under one line on how the S&P 500 and the Nasdaq moved. On the page of a stock, two buttons beside its name move between its fundamentals and its chart.
+The menu has Watchlist, Fundamentals, Technical, News and Today, and each always leads to the same place: Fundamentals to the strong companies and Technical to the interesting charts. The watchlist is the home page, under one line on how the S&P 500 and the Nasdaq moved. The glossary is at the foot of every page. On the page of a stock, two buttons beside its name move between its fundamentals and its chart.
+
+Search finds a company by its ticker, by its name, and for the well-known ones also by its name in Hebrew. The Hebrew names are in `src/companies/otherNames.ts`. Every screen shows the same short name for a company: from the two lists of large companies, from `src/companies/names.ts`, or else the SEC's name without "Inc" and the like.
 
 ## Watchlist and prices
 
@@ -57,7 +59,7 @@ In both opening lists and in the search results, a check marks the stocks of you
 
 ### The page of a stock
 
-`/stock/NVDA` opens with the market cap, 52-week range, next report and valuation multiples, and under them the figures of the latest period, which lead to their charts. Under them is one chart for each question (growth, profitability, cash, balance sheet), and a button opens the other charts of that question. Which charts belong together, and which comes first, is decided by the order in `src/ui/stock/groups.ts`.
+`/stock/NVDA` opens with the market cap, 52-week range, next report and valuation multiples, and under them the figures of the latest period, which lead to their charts. Under them are the charts of each question (growth, profitability, cash, balance sheet), two in a row. On a phone each question opens with one chart, and a button opens the others. Which charts belong together, and which comes first, is decided by the order in `src/ui/stock/groups.ts`.
 
 The sentence above a chart says where the company stands without repeating the figures. The rules are in `src/explain/sentences.ts`, and the wording is in `src/explain/phrases.ts`.
 
@@ -67,7 +69,7 @@ Up to five headlines about the company are at the bottom of this page, and under
 
 The home page shows the summary and five headlines, and `/news` shows everything: filings and articles about the companies in it, and news about the economy, politics and AI. It updates when you open the page, at most once every 30 minutes, and when you press Refresh. It needs no key.
 
-The sources are in `src/news/sources.ts`, the words that decide what counts as macro, policy or AI are in `src/news/topics.ts`, and the order of the stories is decided in `src/news/rank.ts`.
+The sources are in `src/news/sources.ts`, the words that decide what counts as macro, policy or AI are in `src/news/topics.ts`, and the order of the stories is decided in `src/news/rank.ts`. Stock-picking columns, articles made by a program and crypto sites come after all other stories; the words and sites are at the top of that file.
 
 ### Summaries and translation
 

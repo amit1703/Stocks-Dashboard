@@ -169,7 +169,7 @@ export function VoicesPanel(): JSX.Element {
 
       {failed && <p role="alert" className="mt-8 text-warn">{t.failed}</p>}
       {!page && !failed && <p className="mt-8 text-muted">{messages.loading}</p>}
-      {page?.note && <p role="status" className="mt-8 text-warn">{translateNote(page.note, lang)}</p>}
+      {page?.note && <p role="status" className="mt-8 whitespace-pre-line text-warn">{translateNote(page.note, lang)}</p>}
       {page?.working && (
         <div role="status" className="mt-8">
           <p>{t.working(page.waiting)}</p>

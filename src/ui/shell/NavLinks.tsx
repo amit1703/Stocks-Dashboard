@@ -6,7 +6,7 @@ import type { JSX } from 'react';
 import { useMessages } from '@/src/i18n/LanguageProvider';
 import { newsPath } from './paths';
 
-/** The screens of the site, in the top bar. Each link always leads to the same place; a stock has its own buttons in StockScreens. */
+/** The screens of the site, in the top bar. Each link always leads to the same place; a stock has its own buttons in StockScreens, and the glossary is in SiteFooter. */
 export function NavLinks({ className = '' }: { className?: string }): JSX.Element {
   const t = useMessages();
   const { nav } = t.technical.shell;
@@ -17,7 +17,6 @@ export function NavLinks({ className = '' }: { className?: string }): JSX.Elemen
     { name: nav.technical, href: '/technical', current: screen === 'technical' },
     { name: t.news, href: newsPath(), current: screen === 'news' },
     { name: t.voices.menu, href: '/today', current: screen === 'today' },
-    { name: nav.glossary, href: '/glossary', current: screen === 'glossary' },
   ];
   return (
     <nav aria-label={nav.label} className={className}>

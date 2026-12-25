@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type JSX, type KeyboardEvent } from 'react';
 import type { SearchResult } from '@/src/contract/types';
@@ -17,6 +18,7 @@ interface Answer { query: string; results: SearchResult[] | null; isSetupMissing
 
 export function SearchBox(): JSX.Element {
   const t = useMessages();
+  const { nav } = t.technical.shell;
   const router = useRouter();
   const pathname = usePathname();
   const listId = useId();
@@ -34,13 +36,18 @@ export function SearchBox(): JSX.Element {
   const showList = open && query.length >= MIN_LENGTH;
   const watchlist = useWatchlist(showList && results.length > 0);
 
-  function go(ticker: string) {
+  // A search made on the Technical screen stays on it.
+  const mainPath = pathname.startsWith('/technical') ? technicalPath : stockPath;
+
+  function finish() {
     openFirst.current = false;
     setText('');
     setAnswer(null);
     setOpen(false);
-    // A search made on the Technical screen stays on it.
-    router.push(pathname.startsWith('/technical') ? technicalPath(ticker) : stockPath(ticker));
+  }
+  function go(ticker: string) {
+    finish();
+    router.push(mainPath(ticker));
   }
   function close() {
     openFirst.current = false;
@@ -128,7 +135,7 @@ export function SearchBox(): JSX.Element {
         className="w-full rounded-full border border-transparent bg-panel px-5 py-2 text-base placeholder:text-muted focus:border-rule focus:outline-none"
       />
       {showList && (
-        <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl bg-panel shadow-lg shadow-black/40">
+        <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden max-md:end-auto max-md:w-[calc(100vw-2.5rem)] sm:max-md:w-[calc(100vw-4rem)] rounded-2xl bg-panel shadow-lg shadow-black/40">
           {results.length > 0 ? (
             <div className="flex">
               <ul id={listId} role="listbox" aria-label={t.companies} className="min-w-0 flex-1">
@@ -151,15 +158,26 @@ export function SearchBox(): JSX.Element {
                   </li>
                 ))}
               </ul>
-              {/* Beside the options and as high as they are, because an option cannot hold a button. */}
+              {/* Beside the options and as high as they are, because an option cannot hold a link or a button. */}
               <div>
                 {results.map(({ ticker }) => (
-                  <WatchlistToggle key={ticker} ticker={ticker} watchlist={watchlist} className="block h-11" onMouseDown={(event) => event.preventDefault()} />
+                  <div key={ticker} className="flex h-11 items-center">
+                    {[{ name: nav.fundamentals, href: stockPath(ticker) }, { name: nav.technical, href: technicalPath(ticker) }].map(({ name, href }) => (
+                      <Link
+                        key={href} href={href} aria-label={`${name} ${ticker}`} onClick={finish} onMouseDown={(event) => event.preventDefault()}
+                        // On a phone the names need the room, and the result itself already leads to this screen.
+                        className={`flex h-11 items-center px-2 text-sm text-muted hover:text-text hover:underline ${href === mainPath(ticker) ? 'max-sm:hidden' : ''}`}
+                      >
+                        {name}
+                      </Link>
+                    ))}
+                    <WatchlistToggle ticker={ticker} watchlist={watchlist} onMouseDown={(event) => event.preventDefault()} />
+                  </div>
                 ))}
               </div>
             </div>
           ) : (
-            <p role="status" className="px-5 py-2.5 text-muted">
+            <p role="status" className="px-5 py-2.5 whitespace-pre-line text-muted">
               {!current ? t.searching : current.results ? t.noCompanyFound
                 : current.isSetupMissing ? t.searchNeedsSetup
                   : t.searchFailed}

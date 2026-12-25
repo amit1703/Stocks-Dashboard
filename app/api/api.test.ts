@@ -36,7 +36,9 @@ test('GET /api/company returns the page, or 404 for an unknown ticker', async ()
 
 test('GET /api/search returns matches', async () => {
   const response = await search(new Request(url('/api/search?q=nv')));
-  expect(await response.json()).toEqual([{ ticker: 'NVDA', name: 'NVIDIA Corp' }]);
+  expect(await response.json()).toEqual([{ ticker: 'NVDA', name: 'NVIDIA' }]);
+  const hebrew = await search(new Request(url(`/api/search?q=${encodeURIComponent('אנבידיה')}`)));
+  expect(await hebrew.json()).toEqual([{ ticker: 'NVDA', name: 'NVIDIA' }]);
 });
 
 test('POST and DELETE /api/watchlist change the list', async () => {

@@ -49,7 +49,7 @@ test('an unknown ticker is not found, and costs only the ticker list', async () 
 test('SEC figures are fetched once in 24 hours, and the price every 12 hours while the market is closed', async () => {
   const { deps, secFetch, fetchCandles, wait } = setup();
   const page = await getCompanyPage('nvda', deps);
-  expect(page.company).toMatchObject({ ticker: 'NVDA', name: 'NVIDIA CORP', cik: '0001045810', companyType: 'semiconductor' });
+  expect(page.company).toMatchObject({ ticker: 'NVDA', name: 'NVIDIA', cik: '0001045810', companyType: 'semiconductor' });
   expect(page.price).toMatchObject({ value: 200, change: 0.25, high52w: 200.5, low52w: 159.5, asOf: '2026-12-24T00:00:00.000Z' });
   expect(secFetch).toHaveBeenCalledTimes(3);
   wait(23 * HOUR);
@@ -158,7 +158,7 @@ test('a failing price service keeps the last price, or leaves valuation out with
 
 test('search uses the SEC list, and an old list is refreshed without waiting', async () => {
   const { deps, secFetch, wait } = setup();
-  expect(await searchCompanies('nvid', deps)).toEqual([{ ticker: 'NVDA', name: 'NVIDIA CORP' }]);
+  expect(await searchCompanies('nvid', deps)).toEqual([{ ticker: 'NVDA', name: 'NVIDIA' }]);
   await searchCompanies('taiw', deps);
   expect(secFetch).toHaveBeenCalledTimes(1);
   wait(8 * 24 * HOUR);
@@ -167,15 +167,22 @@ test('search uses the SEC list, and an old list is refreshed without waiting', a
   expect(secFetch).toHaveBeenCalledTimes(2);
 });
 
+test('search finds a well-known company by its Hebrew name or its short name, before others that only contain the text', async () => {
+  const { deps } = setup();
+  expect(await searchCompanies('אנבידיה', deps)).toEqual([{ ticker: 'NVDA', name: 'NVIDIA' }]);
+  expect(await searchCompanies('tsmc', deps)).toEqual([{ ticker: 'TSM', name: 'TSMC' }]);
+  expect(await searchCompanies('אפל', deps)).toEqual([]);   // not in this list of the SEC
+});
+
 test('the watchlist has the growth of the last visit to a company', async () => {
   const { deps } = setup();
   const page = await getCompanyPage('NVDA', deps);
   await addToWatchlist('nvda', deps);
   await addToWatchlist('TSM', deps);
   const [nvda, tsm] = await listWatchlist(deps);
-  expect(nvda).toMatchObject({ ticker: 'NVDA', name: 'NVIDIA CORP', price: page.price });
+  expect(nvda).toMatchObject({ ticker: 'NVDA', name: 'NVIDIA', price: page.price });
   expect(nvda.revenueGrowthYoY).toBeGreaterThan(0);
-  expect(tsm).toEqual({ ticker: 'TSM', name: 'TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD', price: null, priceTrend: [], nextReport: null, revenueGrowthYoY: null });
+  expect(tsm).toEqual({ ticker: 'TSM', name: 'TSMC', price: null, priceTrend: [], nextReport: null, revenueGrowthYoY: null });
   await removeFromWatchlist('nvda', deps);
   expect((await listWatchlist(deps)).map((i) => i.ticker)).toEqual(['TSM']);
 });

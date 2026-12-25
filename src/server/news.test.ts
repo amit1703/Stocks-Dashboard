@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { openDb } from '@/src/store/db';
 import { putCached } from '@/src/store/cache';
+import { listNews, saveNews } from '@/src/store/news';
 import { replaceTickers } from '@/src/store/tickers';
 import { addTicker, removeTicker } from '@/src/store/watchlist';
 import type { LiveDeps } from './live';
@@ -40,7 +41,7 @@ const titles = (feed: { stories: { title: string }[] }) => feed.stories.map((s) 
 test('collects from every source, and one that fails does not stop the others', async () => {
   const { deps } = setup();
   const feed = await updateNews({}, deps);
-  expect(titles(feed)).toEqual(['Fed cuts rates', 'NVIDIA CORP: Quarterly results (8-K)', 'Nvidia signs a deal']);
+  expect(titles(feed)).toEqual(['Fed cuts rates', 'NVIDIA: Quarterly results (8-K)', 'Nvidia signs a deal']);
   expect(feed.sources.find((s) => s.source === 'marketwatch')).toMatchObject({ ok: false, note: 'Could not be reached.' });
   expect(feed.sources.find((s) => s.source === 'yahoo')).toMatchObject({ ok: true });
   expect(feed.newSince).toBeNull();
@@ -92,13 +93,25 @@ test('when everything fails the stored news stays, with its old time', async () 
   expect(later.sources.every((s) => !s.ok)).toBe(true);
 });
 
+test('a stored filing takes the new wording of its title, and an article keeps its own', () => {
+  const db = openDb(':memory:');
+  const at = new Date('2026-12-24T10:00:00Z');
+  const item = (kind: 'filing' | 'article', title: string) => ({
+    id: kind, source: 'sec' as const, kind, publisher: 'p', title, summary: '', url: 'https://a.com', publishedAt: at.toISOString(),
+    topics: [], general: true, tickers: [],
+  });
+  saveNews(db, [item('filing', 'NVIDIA CORP: Quarterly report (10-Q)'), item('article', 'As published')], at);
+  saveNews(db, [item('filing', 'NVIDIA: Quarterly report (10-Q)'), item('article', 'Reworded')], at);
+  expect(listNews(db, [], at).map(({ title }) => title)).toEqual(['NVIDIA: Quarterly report (10-Q)', 'As published']);
+});
+
 test('older filings are listed apart, for 30 days', async () => {
   const { deps, wait } = setup();
   await updateNews({}, deps);
   wait(8 * 24 * 60 * MINUTE);
   const feed = readNews(deps);
   expect(feed.stories).toEqual([]);
-  expect(feed.filings.map((s) => s.title)).toEqual(['NVIDIA CORP: Quarterly results (8-K)']);
+  expect(feed.filings.map((s) => s.title)).toEqual(['NVIDIA: Quarterly results (8-K)']);
 });
 
 test('of the posts by Trump, only those that can move the market are kept', async () => {

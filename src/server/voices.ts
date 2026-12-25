@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import sample from '@/fixtures/voices.json';
+import { companyName } from '@/src/companies/names';
 import { geminiClient, GeminiError, type Generate } from '@/src/news/gemini';
 import { defaultFetch } from '@/src/news/sources';
 import { countCallsSince, recordCall } from '@/src/store/cache';
@@ -72,9 +73,10 @@ const keyOf = (videos: ReadVideo[]) => createHash('sha256').update(JSON.stringif
 function stockTalk(videos: ReadVideo[], db: Database): StockTalk[] {
   const talks = new Map<string, StockTalk>();
   for (const video of videos) {
-    for (const { ticker, name, mood, text, at } of video.notes.stocks) {
-      if (!findTicker(db, ticker)) continue; // a ticker that does not exist is a mistake of the model
-      const talk = talks.get(ticker) ?? { ticker, name, opinions: [] };
+    for (const { ticker, mood, text, at } of video.notes.stocks) {
+      const row = findTicker(db, ticker);
+      if (!row) continue; // a ticker that does not exist is a mistake of the model
+      const talk = talks.get(ticker) ?? { ticker, name: companyName(ticker, row.name), opinions: [] };
       talks.set(ticker, talk);
       if (talk.opinions.every(({ personId }) => personId !== video.personId)) {
         talk.opinions.push({ personId: video.personId, mood, text, link: linkOf(video, at) });
@@ -191,17 +193,17 @@ async function round(deps: VoicesDeps, state: State, force: boolean): Promise<vo
 }
 
 /**
- * Asks the channels for new videos, and summarizes those that were not yet. Returns at once with what is stored;
- * `done` is settled when the work is. Only one round runs at a time.
+ * Asks the channels for new videos, and summarizes those that were not yet. `done` is
+ * settled when all of it is finished, which can take many minutes. Only one round runs at a time.
  */
-export function startVoices(options: { force?: boolean } = {}, given?: VoicesDeps): { page: VoicesPage; done: Promise<void> } {
-  if (!given && isFixtureMode()) return { page: readVoices(), done: Promise.resolve() };
+export function startVoices(options: { force?: boolean } = {}, given?: VoicesDeps): { done: Promise<void> } {
+  if (!given && isFixtureMode()) return { done: Promise.resolve() };
   const deps = given ?? voicesDeps();
   const state = stateOf(deps.live.db);
   state.task ??= round(deps, state, options.force === true)
     .catch((error) => console.warn('The videos could not be updated:', error))
     .finally(() => { state.task = undefined; });
-  return { page: readVoices(deps), done: state.task };
+  return { done: state.task };
 }
 
 /** Checks the channels for as long as the dashboard runs, whether a page is open or not. */

@@ -21,9 +21,9 @@ export function WatchlistRow({ item, pricesDay, onRemove, move }: {
   const { nav } = t.technical.shell;
   const { ticker, name, price, priceTrend, revenueGrowthYoY, nextReport } = item;
   return (
-    <li className="group @container flex items-start rounded-3xl px-4 hover:bg-panel">
+    <li className="@container flex items-start px-4">
       <div className="min-w-0 flex-1 py-6">
-        <Link href={stockPath(ticker)} className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <span className="min-w-0 flex-1 basis-full @lg:basis-56">
             <span dir="ltr" className="block text-2xl leading-tight font-medium @2xl:text-[1.75rem] rtl:text-right">{name}</span>
             <Ltr className="mt-0.5 block text-sm text-muted rtl:text-right">{ticker}</Ltr>
@@ -34,7 +34,7 @@ export function WatchlistRow({ item, pricesDay, onRemove, move }: {
             {price && <span className="block"><Ltr className={changeColour(price.change)}>{formatChange(price.change, 'pct')}</Ltr></span>}
             {price && price.asOf !== pricesDay && <span className="block text-xs text-muted">{t.priceFrom(formatDay(price.asOf, lang))}</span>}
           </span>
-        </Link>
+        </div>
         <p className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted">
           {nextReport && <span>{t.nextReport(formatDay(nextReport.date, lang), nextReport.estimated)}</span>}
           {revenueGrowthYoY !== null && <span>{t.growthInYear(formatChange(revenueGrowthYoY, 'pct'))}</span>}
@@ -43,7 +43,7 @@ export function WatchlistRow({ item, pricesDay, onRemove, move }: {
           {[{ screen: nav.fundamentals, href: stockPath(ticker) }, { screen: nav.technical, href: technicalPath(ticker) }].map(({ screen, href }) => (
             <Link
               key={href} href={href} aria-label={`${screen} ${ticker}`}
-              className="flex min-h-10 flex-1 items-center justify-center rounded-full bg-panel px-5 text-sm font-medium group-hover:bg-panel-border hover:ring-1 hover:ring-rule @lg:flex-none"
+              className="flex min-h-10 flex-1 items-center justify-center rounded-full bg-panel px-5 text-sm font-medium hover:bg-panel-border @lg:flex-none"
             >
               {screen}
             </Link>

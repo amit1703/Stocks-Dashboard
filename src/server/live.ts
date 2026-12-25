@@ -1,4 +1,5 @@
 import type { RawFact, StatementSource } from '@/src/sources/types';
+import { companyName, tickersNamed } from '@/src/companies/names';
 import type { SearchResult, SourceId, StockPrice } from '@/src/contract/types';
 import { createAlphaVantageSource, fetchAlphaVantageJson } from '@/src/sources/alphavantage';
 import { fetchReportCalendar, type ReportCalendar } from '@/src/sources/alphavantage/calendar';
@@ -67,6 +68,7 @@ function createDeps(): LiveDeps {
 const shared = globalThis as { __liveDeps?: LiveDeps };
 export const liveDeps = (): LiveDeps => (shared.__liveDeps ??= createDeps());
 
+const MAX_RESULTS = 8;
 const MAX_ALPHA_VANTAGE_CALLS = 22; // of 25 a day; one company takes 3
 const CALENDAR_PATIENCE = 4000;     // milliseconds
 const DATE = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
@@ -97,7 +99,14 @@ export async function ensureTickers(deps: LiveDeps): Promise<void> {
 export async function searchLive(q: string, deps: LiveDeps): Promise<SearchResult[]> {
   if (!q.trim()) return [];
   await ensureTickers(deps);
-  return searchTickers(deps.db, q);
+  return bestFirst(q, tickersNamed(q).flatMap((ticker) => findTicker(deps.db, ticker) ?? []), searchTickers(deps.db, q));
+}
+
+/** The ticker that was typed, then well-known companies of that name, and then whatever else has the text in it. */
+export function bestFirst(q: string, named: SearchResult[], others: SearchResult[]): SearchResult[] {
+  const typed = others.filter(({ ticker }) => ticker === q.trim().toUpperCase());
+  const byTicker = new Map([...typed, ...named, ...others].map(({ ticker, name }) => [ticker, { ticker, name: companyName(ticker, name) }]));
+  return [...byTicker.values()].slice(0, MAX_RESULTS);
 }
 
 // ---- company page --------------------------------------------------------------------------------
@@ -164,7 +173,7 @@ async function buildPage(row: TickerRow, deps: LiveDeps, resultsOnly: boolean): 
   ].filter(Boolean).join(' ');
 
   const page = assemblePage({
-    ticker: row.ticker, name: row.name, cik: row.cik, sic: record.sic ?? undefined,
+    ticker: row.ticker, name: companyName(row.ticker, row.name), cik: row.cik, sic: record.sic ?? undefined,
     secFacts: sec.body, foreignQuarterFacts: foreign.facts, foreignSource: foreign.source,
     quote: price, nextReport: storedNextReport(row, deps), override: getOverride(row.ticker), now: new Date(sec.fetchedAt),
     staleNotice: stale || undefined, noMultiples: NOT_COMMON.test(row.ticker) ? 'Valuation is shown only for common shares.' : undefined, quarterlyHint: foreign.hint,

@@ -1,12 +1,16 @@
 import type { NewsItem, StoredNewsItem } from '@/src/news/types';
 import type { Database } from './db';
 
-/** Adds new items and new companies on known items. The time an item was first seen never changes. */
+/**
+ * Adds new items and new companies on known items. The time an item was first seen never changes. The title of a
+ * filing is written here and not by a publisher, so a new wording replaces the stored one.
+ */
 export function saveNews(db: Database, items: NewsItem[], now: Date): void {
   const insert = db.prepare(`INSERT INTO news
     (id, source, kind, publisher, title, summary, url, topics, form, general, published_at, first_seen_at)
     VALUES (@id, @source, @kind, @publisher, @title, @summary, @url, @topics, @form, @general, @publishedAt, @firstSeenAt)
-    ON CONFLICT (id) DO UPDATE SET general = max(general, excluded.general)`);
+    ON CONFLICT (id) DO UPDATE SET general = max(general, excluded.general),
+      title = CASE WHEN kind = 'filing' THEN excluded.title ELSE title END`);
   const link = db.prepare(`INSERT INTO news_tickers (news_id, ticker, named) VALUES (?, ?, ?)
     ON CONFLICT (news_id, ticker) DO UPDATE SET named = max(named, excluded.named)`);
   db.transaction(() => {

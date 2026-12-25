@@ -13,3 +13,6 @@ export const isolate = (text: string): string => START + text + END;
 export const isolateLatin = (text: string): string => text.replace(LATIN_RUN, (run) => isolate(run));
 
 export const stripIsolates = (text: string): string => text.replaceAll(START, '').replaceAll(END, '');
+
+/** The name of a setting under a Hebrew sentence, on a line of its own. Shown where line breaks are kept. */
+export const settingLine = (name: string): string => `\n${isolate(`.env.local: ${name}`)}`;

@@ -53,7 +53,7 @@ afterEach(() => vi.restoreAllMocks());
 
 test('the daily page', async () => {
   const page = await setup().page();
-  expect(page).toMatchObject({ ticker: 'NVDA', name: 'NVIDIA CORP', source: 'yahoo', notices: [], asOf: { t: DAILY.at(-1)!.t, complete: true } });
+  expect(page).toMatchObject({ ticker: 'NVDA', name: 'NVIDIA', source: 'yahoo', notices: [], asOf: { t: DAILY.at(-1)!.t, complete: true } });
   expect(page.candles).toEqual(DAILY.slice(-1260));
   expect(Object.keys(page.lines).sort()).toEqual(['cci20', 'ema21', 'ema9', 'sma200d', 'sma200w', 'volumeAvg50']);
   for (const line of Object.values(page.lines)) expect(line.at(-1)!.v).not.toBeNull();
@@ -152,7 +152,7 @@ test('a ticker nobody knows is not found, and one the SEC does not list uses its
   expect((await getTechnicalPage('SPYX', '1d', DEFAULT_SETTINGS, deps)).name).toBe('SPYX');
   deps.db.exec('DELETE FROM tickers; DELETE FROM cache');
   deps.fetchSecJson = async () => { throw down; };
-  expect(await getTechnicalPage('NVDA', '1d', DEFAULT_SETTINGS, deps)).toMatchObject({ name: 'NVDA', candles: { length: 1260 } });
+  expect(await getTechnicalPage('NVDA', '1d', DEFAULT_SETTINGS, deps)).toMatchObject({ name: 'NVIDIA', candles: { length: 1260 } });
 });
 
 test('old prices are shown with their date when no source answers, and without any the page is unavailable', async () => {
@@ -261,7 +261,7 @@ test('a chart does not wait for an SEC that hangs', async () => {
     const opened = getTechnicalPage('NVDA', '1d', DEFAULT_SETTINGS, deps);
     await vi.advanceTimersByTimeAsync(10_000);
     const page = await Promise.race([opened, Promise.resolve().then(() => new Promise((r) => { setTimeout(r, 1); vi.advanceTimersByTime(1); }))]);
-    expect(page).toMatchObject({ name: 'NVDA', candles: { length: 1260 } });
+    expect(page).toMatchObject({ name: 'NVIDIA', candles: { length: 1260 } });
   } finally {
     vi.useRealTimers();
   }
