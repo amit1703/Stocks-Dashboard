@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 import StockError from '@/app/stock/[ticker]/error';
 import StockLoading from '@/app/stock/[ticker]/loading';
 import StockNotFound from '@/app/stock/[ticker]/not-found';
-import { SetupNeeded } from '@/app/stock/[ticker]/SetupNeeded';
+import { SetupNeeded } from '@/src/ui/shell/SetupNeeded';
 import { StockView } from '@/app/stock/[ticker]/StockView';
 import { loadSamplePage, SAMPLE_TICKERS } from '@/fixtures';
 import { getGlossary } from '@/src/explain/terms';

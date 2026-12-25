@@ -1,11 +1,18 @@
 import { formatValue } from '@/src/contract/format';
 import type { NewsSourceId } from '@/src/news/types';
 import type { PointFlag } from '@/src/contract/types';
+import type { Concern, Obstacle, Reason } from '@/src/strength/strength';
 import type { SetupEvent, SetupGroup } from '@/src/technical/setups';
 import type { CandleSourceId, Stance, Timeframe, TrendState } from '@/src/technical/types';
 import type { OverlaySwitch } from '@/src/ui/technical/overlays';
 import { isolate, isolateLatin } from './bidi';
 import type { Lang } from './lang';
+
+/** Facts as one sentence. `and` stands before the last one, with its spaces: in Hebrew it is part of the next word. */
+function sentence(facts: string[], and: string, capital = true): string {
+  const text = facts.length > 1 ? `${facts.slice(0, -1).join(', ')}${and}${facts.at(-1)}` : facts.join('');
+  return `${capital ? text.charAt(0).toUpperCase() + text.slice(1) : text}.`;
+}
 
 /** The text of the interface. Explanations are in content/, and sentences about the figures in src/explain/phrases.ts. */
 const en = {
@@ -24,7 +31,6 @@ const en = {
   watchlist: 'Watchlist',
   watchlistIntro: 'The companies you follow, with the growth of their latest reported results. Each one opens to its quarterly numbers or to its price chart.',
   watchlistEmpty: 'Your watchlist is empty. Search for a company to add it.',
-  noStock: 'No stock to open yet. Search for a company.',
   watchlistFailed: 'Could not load your watchlist. Reload the page to try again.',
   watchlistRemove: (ticker: string) => `Remove ${ticker} from watchlist`,
   watchlistRemoveFailed: (ticker: string) => `Could not remove ${ticker}. Try again.`,
@@ -118,6 +124,38 @@ const en = {
   setupNeeded: 'One setting is missing',
   setupNeededBody: 'The SEC gives its data only to programs that say who is asking. Add this line, with your own name and '
     + 'email address, to the file .env.local in the project folder, then stop the dashboard and start it again.',
+
+  // Fundamentals without a stock.
+  strong: {
+    title: 'Strong tech and AI companies',
+    intro: 'Large technology and AI companies whose latest results show a healthy business, the fastest growing first. The bars and the percentage are revenue. This describes the reports and is not advice. The share price is not part of the check.',
+    loading: 'Checking the reports of the large companies. The first time takes a little longer.',
+    failed: 'The company data is not available right now. Try again in a moment.',
+    none: 'No company passes all the checks right now.',
+    growth: 'in a year',
+    revenueTrend: (period: string) => `Revenue over the last periods, up to ${period}`,
+    why: (reasons: Reason[]) => sentence(reasons.map((reason) => ({
+      marginUp: 'profitability is improving',
+      marginGood: 'profitability is good',
+      netCash: 'there is more cash than debt',
+      debtCovered: 'debt is modest next to its cash flow',
+    } satisfies Record<Reason, string>)[reason]), ' and '),
+    watch: (concerns: Concern[]) => `Weaker: ${sentence(concerns.map((concern) => ({
+      growsSlower: 'growth is slower than a year ago',
+      marginDown: 'profitability fell from the year before',
+      cashFlowTurned: 'free cash flow was negative in the latest quarter',
+    } satisfies Record<Concern, string>)[concern]), ' and ', false)}`,
+    others: (count: number) => `Checked, but not on the list (${count})`,
+    whyNot: (obstacles: Obstacle[]) => sentence(obstacles.map((obstacle) => {
+      if (obstacle.kind === 'outdated') return 'the latest figures available are too old';
+      if (obstacle.kind === 'missing') return `no figure for ${{ growth: 'revenue growth', margin: 'profitability', cashFlow: 'free cash flow', debt: 'debt' }[obstacle.check]}`;
+      return { growth: 'revenue growth is below 10%', margin: 'profitability is low', cashFlow: 'free cash flow is negative', debt: 'debt is high next to its cash flow' }[obstacle.check];
+    }), ' and '),
+    rulesTitle: 'How the companies were chosen',
+    rules: 'A company is listed when its quarterly revenue grew at least 10% in a year, its operating profit is at least 20% of revenue, or at least 10% and improving, its free cash flow is positive, and three years of it would repay the debt that its cash does not cover. Profitability and cash flow are for the last twelve months.',
+    checked: (count: number) => (count === 1 ? '1 company was checked.' : `${count} companies were checked.`),
+    missing: (tickers: string) => `No figures for: ${tickers}.`,
+  },
 
   // The Technical screen. Each part is edited by one workstream of docs/superpowers/plans/2026-12-24-technical-screen.md.
   technical: {
@@ -273,7 +311,6 @@ const he: Messages = {
   watchlist: 'רשימת מעקב',
   watchlistIntro: 'החברות שבמעקב, עם קצב הצמיחה בתוצאות האחרונות שלהן. ליד כל חברה יש כפתור למספרים שלה לפי רבעונים וכפתור לגרף המחיר.',
   watchlistEmpty: 'רשימת המעקב ריקה. אפשר לחפש חברה ולהוסיף אותה.',
-  noStock: 'עוד אין מניה לפתוח. אפשר לחפש חברה.',
   watchlistFailed: 'לא ניתן היה לטעון את רשימת המעקב. אפשר לרענן את העמוד ולנסות שוב.',
   watchlistRemove: (ticker) => `הסרת ${ticker} מרשימת המעקב`,
   watchlistRemoveFailed: (ticker) => `לא ניתן היה להסיר את ${ticker}. אפשר לנסות שוב.`,
@@ -367,6 +404,37 @@ const he: Messages = {
   setupNeeded: 'חסרה הגדרה אחת',
   setupNeededBody: isolateLatin('ה-SEC נותן נתונים רק לתוכנות שאומרות מי מבקש אותם. צריך להוסיף את השורה הזאת, עם שם וכתובת מייל אמיתיים, '
     + 'לקובץ .env.local בתיקיית הפרויקט, ואז לעצור את הדשבורד ולהפעיל אותו שוב.'),
+
+  strong: {
+    title: 'חברות טכנולוגיה ובינה מלאכותית חזקות',
+    intro: 'חברות גדולות שהתוצאות האחרונות שלהן מראות עסק במצב טוב, מהצמיחה המהירה לאיטית. העמודות והאחוז הם של ההכנסות. זה תיאור של הדוחות, ולא המלצה. מחיר המניה לא נכלל בבדיקה.',
+    loading: 'בודק את הדוחות של החברות הגדולות. הבדיקה הראשונה לוקחת קצת יותר זמן.',
+    failed: 'נתוני החברות לא זמינים כרגע. אפשר לנסות שוב בעוד רגע.',
+    none: 'אין כרגע חברה שעומדת בכל התנאים.',
+    growth: 'צמיחה בשנה',
+    revenueTrend: (period) => `ההכנסות בתקופות האחרונות, עד ${isolate(period)}`,
+    why: (reasons) => sentence(reasons.map((reason) => ({
+      marginUp: 'הרווחיות משתפרת',
+      marginGood: 'הרווחיות טובה',
+      netCash: 'יש יותר מזומן מחוב',
+      debtCovered: 'החוב סביר ביחס לתזרים',
+    })[reason]), ' ו'),
+    watch: (concerns) => `פחות טוב: ${sentence(concerns.map((concern) => ({
+      growsSlower: 'הצמיחה איטית יותר מאשר לפני שנה',
+      marginDown: 'הרווחיות ירדה לעומת השנה הקודמת',
+      cashFlowTurned: 'התזרים החופשי היה שלילי ברבעון האחרון',
+    })[concern]), ' ו')}`,
+    others: (count) => `נבדקו ולא נכנסו לרשימה (${count})`,
+    whyNot: (obstacles) => sentence(obstacles.map((obstacle) => {
+      if (obstacle.kind === 'outdated') return 'הנתונים האחרונים שזמינים ישנים מדי';
+      if (obstacle.kind === 'missing') return `אין נתון על ${{ growth: 'צמיחת ההכנסות', margin: 'הרווחיות', cashFlow: 'התזרים החופשי', debt: 'החוב' }[obstacle.check]}`;
+      return { growth: 'ההכנסות צמחו בפחות מ-10% או ירדו', margin: 'הרווחיות נמוכה', cashFlow: 'התזרים החופשי שלילי', debt: 'החוב גבוה ביחס לתזרים' }[obstacle.check];
+    }), ' ו'),
+    rulesTitle: 'איך נבחרו החברות',
+    rules: 'חברה נכנסת לרשימה כשההכנסות ברבעון האחרון צמחו ב-10% לפחות בשנה, הרווח התפעולי הוא 20% מההכנסות לפחות, או 10% לפחות ובשיפור, התזרים החופשי חיובי, ושלוש שנים כאלה של תזרים מספיקות לכסות את החוב שהמזומן לא מכסה. הרווחיות והתזרים הם של 12 החודשים האחרונים.',
+    checked: (count) => (count === 1 ? 'נבדקה חברה אחת.' : `נבדקו ${count} חברות.`),
+    missing: (tickers) => `אין נתונים עבור: ${isolate(tickers)}.`,
+  },
 
   // The Technical screen. Each part is edited by one workstream of docs/superpowers/plans/2026-12-24-technical-screen.md.
   technical: {
