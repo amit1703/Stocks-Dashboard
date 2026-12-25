@@ -7,7 +7,7 @@ import type { SetupEvent, SetupGroup } from '@/src/technical/setups';
 import { STRONG_VOLUME, type CandleSourceId, type Channel, type Level, type Timeframe, type TrendLine, type TrendState } from '@/src/technical/types';
 import type { KeyLineRole } from '@/src/ui/technical/chartModel';
 import type { OverlaySwitch } from '@/src/ui/technical/overlays';
-import type { Mood } from '@/src/voices/types';
+import type { AddError, Mood } from '@/src/voices/types';
 import type { Piece } from '@/src/ui/home/today';
 import { isolate, isolateLatin, settingLine } from './bidi';
 import { periodLabel } from './labels';
@@ -36,6 +36,9 @@ function monthsInHebrew(sessions: number): string {
 /** How far the price is from something, in words. Under a twentieth of a percent it would read as 0.0%. */
 const apart = (pct: number, above: string, below: string, at: string): string =>
   (Math.abs(pct) < 0.05 ? at : `${isolate(`${Math.abs(pct).toFixed(1)}%`)} ${pct > 0 ? above : below}`);
+
+/** About 10 agorot for the summary of one video, with a paid key. */
+const shekels = (videos: number): string => (videos < 10 ? `בערך ${videos * 10} אגורות` : `בערך ${isolate(String(videos < 100 ? videos / 10 : Math.round(videos / 10)))} ש"ח`);
 
 /** The text of the interface. Explanations are in content/, and sentences about the figures in src/explain/phrases.ts. */
 const en = {
@@ -280,6 +283,44 @@ const en = {
     videos: (count: number) => (count === 1 ? '1 video' : `${count} videos`),
     noVideos: 'No new videos in these days.',
     notRead: 'not summarized yet',
+    kept: 'added by you',
+    removeVideo: 'Remove',
+    unfollow: 'Stop following',
+    unfollowed: (channel: string) => `You no longer follow ${channel}.`,
+    undo: 'Undo',
+    nobody: 'You follow nobody yet. Add a YouTuber with the button at the top of the page.',
+    // A pasted link. The costs are by the prices of December 2026: about 3 cents for a video of 20 to 30 minutes.
+    add: {
+      open: { person: 'Add a YouTuber', video: 'Add a video' },
+      label: { person: 'Link to a YouTube channel', video: 'Link to a YouTube video' },
+      hint: {
+        person: 'New videos of the channel will be summarized on their own. A link to one of its videos works too.',
+        video: 'For a video of an investor in your list that still matters, however old. It stays here until you remove it.',
+      },
+      example: { person: 'https://www.youtube.com/@…', video: 'https://www.youtube.com/watch?v=…' },
+      submit: 'Add',
+      busy: 'Checking…',
+      close: 'Close',
+      sure: 'Add it anyway',
+      follow: (channel: string) => `Follow ${channel} and add the video`,
+      personAdded: (channel: string, waiting: number, monthly: number | null) => `You now follow ${channel}. ${
+        waiting === 0 ? 'There is nothing new to summarize right now.' : waiting === 1 ? '1 recent video is being summarized.' : `${waiting} recent videos are being summarized.`}${
+        monthly === null ? '' : ` The channel publishes about ${monthly} videos a month, which costs about $${(monthly * 0.03).toFixed(2)}.`}`,
+      videoAdded: (channel: string, waiting: boolean) => `The video was added to ${channel}${waiting ? ' and is being summarized. It takes a minute or two' : ''}.`,
+      problems: {
+        no_link: () => 'This is not a link to a channel or a video. In YouTube, open it and copy the address at the top of the browser, or press Share and copy the link.',
+        other_site: () => 'Only YouTube works for now.',
+        playlist: () => 'This is a link to a playlist. Open the channel or one video in it, and copy that link.',
+        channel_link: () => 'This is a link to a channel and not to a video. To follow it, use "Add a YouTuber".',
+        not_found: () => 'YouTube has no such page, or it is private. Check that the whole link was copied.',
+        no_videos: (channel: string) => `No regular videos were found for ${channel}. Channels with only live streams or Shorts cannot be followed yet.`,
+        unavailable: () => 'YouTube did not answer as expected. Try again in a moment.',
+        already: (channel: string) => `This is already in your list: ${channel}.`,
+        many_videos: (channel: string, monthly: number) => `${channel} publishes about ${monthly} videos a month. Summarizing all of them costs about $${(monthly * 0.03).toFixed(2)} a month.`,
+        unknown_channel: (channel: string) => `The video is by ${channel}, who is not in your list yet.`,
+        sample: () => 'Nothing can be added to the sample data.',
+      } satisfies Record<AddError, (channel: string, monthly: number) => string> as Record<AddError, (channel: string, monthly: number) => string>,
+    },
     onYouTube: (channel: string) => `${channel} on YouTube`,
     watch: (person: string, title: string) => `Watch ${person}: ${title}`,
     onStock: {
@@ -826,6 +867,43 @@ const he: Messages = {
     videos: (count) => (count === 1 ? 'סרטון אחד' : `${count} סרטונים`),
     noVideos: 'אין סרטונים חדשים בימים האלה.',
     notRead: 'עדיין לא סוכם',
+    kept: 'נוסף ידנית',
+    removeVideo: 'הסרה',
+    unfollow: 'הפסקת מעקב',
+    unfollowed: (channel) => `הפסקת לעקוב אחרי ${isolate(channel)}.`,
+    undo: 'ביטול',
+    nobody: 'עדיין אין אחרי מי לעקוב. אפשר להוסיף יוטיובר בכפתור שבראש העמוד.',
+    add: {
+      open: { person: 'הוספת יוטיובר', video: 'הוספת סרטון' },
+      label: { person: 'קישור לערוץ יוטיוב', video: 'קישור לסרטון ביוטיוב' },
+      hint: {
+        person: 'סרטונים חדשים של הערוץ יסוכמו מעצמם. גם קישור לאחד הסרטונים שלו מתאים.',
+        video: 'לסרטון של משקיע שכבר ברשימה ועדיין חשוב, גם אם הוא ישן. הסרטון נשאר כאן עד שמסירים אותו.',
+      },
+      example: { person: 'https://www.youtube.com/@…', video: 'https://www.youtube.com/watch?v=…' },
+      submit: 'הוספה',
+      busy: 'בודק…',
+      close: 'סגירה',
+      sure: 'להוסיף בכל זאת',
+      follow: (channel) => `לעקוב אחרי ${isolate(channel)} ולהוסיף את הסרטון`,
+      personAdded: (channel, waiting, monthly) => `מעכשיו עוקבים אחרי ${isolate(channel)}. ${
+        waiting === 0 ? 'אין כרגע סרטון חדש לסכם.' : waiting === 1 ? 'סרטון אחד מהימים האחרונים מסוכם עכשיו.' : `${waiting} סרטונים מהימים האחרונים מסוכמים עכשיו.`}${
+        monthly === null ? '' : ` הערוץ מעלה בערך ${monthly} סרטונים בחודש, בעלות של ${shekels(monthly)}.`}`,
+      videoAdded: (channel, waiting) => `הסרטון נוסף אצל ${isolate(channel)}${waiting ? ' ומסוכם עכשיו. זה לוקח דקה או שתיים' : ''}.`,
+      problems: {
+        no_link: () => 'זה לא קישור לערוץ או לסרטון. צריך לפתוח אותו ביוטיוב ולהעתיק את הכתובת שלמעלה בדפדפן, או ללחוץ על "שיתוף" ולהעתיק את הקישור.',
+        other_site: () => 'בינתיים אפשר להוסיף רק מיוטיוב.',
+        playlist: () => 'זה קישור לפלייליסט. צריך לפתוח את הערוץ או סרטון אחד מתוכו, ולהעתיק את הקישור שלו.',
+        channel_link: () => 'זה קישור לערוץ ולא לסרטון. כדי לעקוב אחריו יש את "הוספת יוטיובר".',
+        not_found: () => 'אין עמוד כזה ביוטיוב, או שהוא פרטי. כדאי לבדוק שהקישור הועתק במלואו.',
+        no_videos: (channel) => `לא נמצאו סרטונים רגילים אצל ${isolate(channel)}. עדיין אי אפשר לעקוב אחרי ערוצים שיש בהם רק שידורים חיים או Shorts.`,
+        unavailable: () => 'לא התקבלה תשובה תקינה מיוטיוב. אפשר לנסות שוב עוד רגע.',
+        already: (channel) => `זה כבר ברשימה: ${isolate(channel)}.`,
+        many_videos: (channel, monthly) => `${isolate(channel)} מעלה בערך ${monthly} סרטונים בחודש. הסיכום של כולם עולה ${shekels(monthly)} בחודש.`,
+        unknown_channel: (channel) => `הסרטון הוא של ${isolate(channel)}, שעדיין לא ברשימה.`,
+        sample: () => 'אי אפשר להוסיף לנתונים לדוגמה.',
+      },
+    },
     onYouTube: (channel) => `${isolate(channel)} ביוטיוב`,
     watch: (person, title) => `לצפייה: ${person}, ${isolate(title)}`,
     onStock: {

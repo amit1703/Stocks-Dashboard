@@ -143,6 +143,7 @@
      "title": "Sample video: my plan for next year",
      "url": "https://www.youtube.com/watch?v=sample00001",
      "publishedAt": "2026-12-24T18:00:00.000Z",
+     "id": "sample00001",
      "read": true
     },
     {
@@ -150,6 +151,7 @@
      "title": "Sample video: chip stocks",
      "url": "https://www.youtube.com/watch?v=sample00002",
      "publishedAt": "2026-12-21T18:00:00.000Z",
+     "id": "sample00002",
      "read": true
     }
    ]
@@ -168,6 +170,7 @@
      "title": "Sample video: the weekly show",
      "url": "https://www.youtube.com/watch?v=sample00003",
      "publishedAt": "2026-12-19T18:00:00.000Z",
+     "id": "sample00003",
      "read": true
     }
    ]
@@ -186,6 +189,7 @@
      "title": "Sample video: data centers",
      "url": "https://www.youtube.com/watch?v=sample00004",
      "publishedAt": "2026-12-22T18:00:00.000Z",
+     "id": "sample00004",
      "read": true
     },
     {
@@ -193,6 +197,7 @@
      "title": "Sample video: what I bought",
      "url": "https://www.youtube.com/watch?v=sample00005",
      "publishedAt": "2026-12-18T18:00:00.000Z",
+     "id": "sample00005",
      "read": false
     }
    ]

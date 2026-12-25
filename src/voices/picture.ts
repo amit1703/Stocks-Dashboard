@@ -5,7 +5,7 @@ import { videoUrl } from './feed';
 import { PEOPLE, type Person } from './people';
 import type { Picture, Point, Video, VideoLink, VideoNotes } from './types';
 
-export type ReadVideo = Video & { notes: VideoNotes };
+export type ReadVideo = Video & { notes: VideoNotes; kept?: boolean };
 
 const MAX_POINTS = 4;
 
@@ -24,6 +24,7 @@ Every point:
 - One or two short, plain sentences, the same content in "en" (English) and in "he" (natural, simple Hebrew).
 - In "videos", the number of every note it is based on. A point in agree or disagree needs notes of at least two people.
 - Only what those notes say, with no background, figures or reasons of your own. Write figures in digits, exactly as in the notes.
+- "today" is the current day. A note marked "older" is of an older video that the reader chose, because it still matters. Do not leave it out for its age, but when a point rests only on such notes, begin it with the month they are from, and never present it as new.
 - When someone changed their mind, write what they think now, and that it changed.
 - Under people, do not name the person. In Hebrew avoid verbs that show the gender of a person.
 - No advice and no predictions of your own.
@@ -55,19 +56,20 @@ const answerSchema = z.object({
   people: z.array(z.object({ id: z.string(), mood: z.enum(['bullish', 'bearish', 'mixed', 'none']), macro: pointsSchema, companies: pointsSchema })),
 });
 
-export const linkOf = ({ id, personId, title, publishedAt }: Video, at?: number | null): VideoLink => ({ personId, title, url: videoUrl(id, at), publishedAt });
+export const linkOf = ({ id, personId, title, publishedAt, kept }: Video & { kept?: boolean }, at?: number | null): VideoLink =>
+  ({ personId, title, url: videoUrl(id, at), publishedAt, ...(kept && { kept }) });
 
 /** `videos` holds the videos that were read, the newest first. */
 export async function drawPicture(videos: ReadVideo[], now: Date, generate: Generate, people: Person[] = PEOPLE): Promise<Picture> {
   const speaking = people.filter(({ id }) => videos.some((video) => video.personId === id));
-  const input = videos.map(({ personId, title, publishedAt, notes }, i) => ({
-    number: i + 1, person: personId, title, date: publishedAt.slice(0, 10), mood: notes.mood,
+  const input = videos.map(({ personId, title, publishedAt, notes, kept }, i) => ({
+    number: i + 1, person: personId, title, date: publishedAt.slice(0, 10), ...(kept && { older: true }), mood: notes.mood,
     macro: notes.macro.map((point) => point.text.en), companies: notes.companies.map((point) => point.text.en),
     stocks: notes.stocks.map(({ ticker, name, mood, text: { en } }) => ({ ticker, name, mood, text: en })),
   }));
   const answer = answerSchema.parse(await generate({
     system: SYSTEM, schema: schemaFor(speaking.map(({ id }) => id)),
-    input: { people: speaking.map(({ id, name }) => ({ id, ...name })), videos: input },
+    input: { today: now.toISOString().slice(0, 10), people: speaking.map(({ id, name }) => ({ id, ...name })), videos: input },
   }));
 
   /** A point is kept only with its videos, and when each of its figures appears in the notes of one of them. */
