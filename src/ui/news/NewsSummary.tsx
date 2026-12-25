@@ -6,7 +6,7 @@ import { TITLE } from '@/src/ui/shell/type';
 
 /**
  * What the AI wrote about one category, as the largest words of the screen: the first point is large, and the others
- * follow it in the size of text. Every point links to the stories it is based on.
+ * follow it in the size of text, in two columns on a wide screen so that no line is too long to read. Every point links to the stories it is based on.
  */
 export function NewsSummary({ points, madeAt, writing }: { points?: NewsPoint[]; madeAt?: string; writing: boolean }): JSX.Element | null {
   const lang = useLang();
@@ -17,9 +17,9 @@ export function NewsSummary({ points, madeAt, writing }: { points?: NewsPoint[];
       <h2 className="sr-only">{t.newsSummary}</h2>
       {points ? (
         <>
-          <ul className="space-y-3.5">
+          <ul className="grid gap-x-16 gap-y-3.5 lg:grid-cols-2">
             {points.map(({ text, links }, i) => (
-              <li key={text} className={i === 0 ? `${TITLE} lg:text-[34px]` : 'text-[17px] leading-relaxed text-soft'}>
+              <li key={text} className={i === 0 ? `${TITLE} lg:col-span-2 lg:mb-2 lg:text-[34px]` : 'text-[17px] leading-relaxed text-soft'}>
                 {lang === 'he' ? isolateLatin(text) : text}
                 {links.map(({ url, title, publisher }) => (
                   <a
