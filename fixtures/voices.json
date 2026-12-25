@@ -1,0 +1,277 @@
+{
+ "enabled": true,
+ "checkedAt": "2026-12-25T10:30:00.000Z",
+ "working": false,
+ "waiting": 1,
+ "days": 10,
+ "picture": {
+  "madeAt": "2026-12-25T10:31:00.000Z",
+  "agree": [
+   {
+    "text": {
+     "en": "Spending on data centers will keep growing in 2027, so demand for chips stays high.",
+     "he": "ההשקעה במרכזי נתונים תמשיך לגדול ב-2027, ולכן הביקוש לשבבים יישאר גבוה."
+    },
+    "links": [
+     {
+      "personId": "sample-a",
+      "title": "Sample video: chip stocks",
+      "url": "https://www.youtube.com/watch?v=sample00002",
+      "publishedAt": "2026-12-21T18:00:00.000Z"
+     },
+     {
+      "personId": "sample-c",
+      "title": "Sample video: data centers",
+      "url": "https://www.youtube.com/watch?v=sample00004",
+      "publishedAt": "2026-12-22T18:00:00.000Z"
+     }
+    ]
+   }
+  ],
+  "disagree": [
+   {
+    "text": {
+     "en": "Sample investor A expects a rate cut in the spring. Sample investor B expects rates to stay where they are all year.",
+     "he": "משקיע לדוגמה א מצפה להורדת ריבית באביב. משקיע לדוגמה ב מצפה שהריבית תישאר ללא שינוי כל השנה."
+    },
+    "links": [
+     {
+      "personId": "sample-a",
+      "title": "Sample video: my plan for next year",
+      "url": "https://www.youtube.com/watch?v=sample00001",
+      "publishedAt": "2026-12-24T18:00:00.000Z"
+     },
+     {
+      "personId": "sample-b",
+      "title": "Sample video: the weekly show",
+      "url": "https://www.youtube.com/watch?v=sample00003",
+      "publishedAt": "2026-12-19T18:00:00.000Z"
+     }
+    ]
+   }
+  ],
+  "people": {
+   "sample-a": {
+    "mood": "bullish",
+    "macro": [
+     {
+      "text": {
+       "en": "A rate cut in the spring would help growth stocks.",
+       "he": "הורדת ריבית באביב תעזור למניות צמיחה."
+      },
+      "links": [
+       {
+        "personId": "sample-a",
+        "title": "Sample video: my plan for next year",
+        "url": "https://www.youtube.com/watch?v=sample00001",
+        "publishedAt": "2026-12-24T18:00:00.000Z"
+       }
+      ]
+     }
+    ],
+    "companies": [
+     {
+      "text": {
+       "en": "Chip makers are cheaper than their growth suggests.",
+       "he": "יצרניות השבבים זולות ביחס לקצב הצמיחה שלהן."
+      },
+      "links": [
+       {
+        "personId": "sample-a",
+        "title": "Sample video: chip stocks",
+        "url": "https://www.youtube.com/watch?v=sample00002",
+        "publishedAt": "2026-12-21T18:00:00.000Z"
+       }
+      ]
+     }
+    ]
+   },
+   "sample-b": {
+    "mood": "mixed",
+    "macro": [
+     {
+      "text": {
+       "en": "Rates stay where they are, and the market moves sideways until the summer.",
+       "he": "הריבית תישאר ללא שינוי, והשוק ינוע לצדדים עד הקיץ."
+      },
+      "links": [
+       {
+        "personId": "sample-b",
+        "title": "Sample video: the weekly show",
+        "url": "https://www.youtube.com/watch?v=sample00003",
+        "publishedAt": "2026-12-19T18:00:00.000Z"
+       }
+      ]
+     }
+    ],
+    "companies": []
+   },
+   "sample-c": {
+    "mood": "bullish",
+    "macro": [],
+    "companies": [
+     {
+      "text": {
+       "en": "Power is what limits new data centers, more than chips.",
+       "he": "מה שמגביל מרכזי נתונים חדשים הוא חשמל, יותר משבבים."
+      },
+      "links": [
+       {
+        "personId": "sample-c",
+        "title": "Sample video: data centers",
+        "url": "https://www.youtube.com/watch?v=sample00004",
+        "publishedAt": "2026-12-22T18:00:00.000Z"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "people": [
+  {
+   "id": "sample-a",
+   "name": {
+    "en": "Sample investor A",
+    "he": "משקיע לדוגמה א"
+   },
+   "channel": "Sample Channel A",
+   "url": "https://www.youtube.com/",
+   "videos": [
+    {
+     "personId": "sample-a",
+     "title": "Sample video: my plan for next year",
+     "url": "https://www.youtube.com/watch?v=sample00001",
+     "publishedAt": "2026-12-24T18:00:00.000Z",
+     "read": true
+    },
+    {
+     "personId": "sample-a",
+     "title": "Sample video: chip stocks",
+     "url": "https://www.youtube.com/watch?v=sample00002",
+     "publishedAt": "2026-12-21T18:00:00.000Z",
+     "read": true
+    }
+   ]
+  },
+  {
+   "id": "sample-b",
+   "name": {
+    "en": "Sample investor B",
+    "he": "משקיע לדוגמה ב"
+   },
+   "channel": "Sample Channel B",
+   "url": "https://www.youtube.com/",
+   "videos": [
+    {
+     "personId": "sample-b",
+     "title": "Sample video: the weekly show",
+     "url": "https://www.youtube.com/watch?v=sample00003",
+     "publishedAt": "2026-12-19T18:00:00.000Z",
+     "read": true
+    }
+   ]
+  },
+  {
+   "id": "sample-c",
+   "name": {
+    "en": "Sample investor C",
+    "he": "משקיע לדוגמה ג"
+   },
+   "channel": "Sample Channel C",
+   "url": "https://www.youtube.com/",
+   "videos": [
+    {
+     "personId": "sample-c",
+     "title": "Sample video: data centers",
+     "url": "https://www.youtube.com/watch?v=sample00004",
+     "publishedAt": "2026-12-22T18:00:00.000Z",
+     "read": true
+    },
+    {
+     "personId": "sample-c",
+     "title": "Sample video: what I bought",
+     "url": "https://www.youtube.com/watch?v=sample00005",
+     "publishedAt": "2026-12-18T18:00:00.000Z",
+     "read": false
+    }
+   ]
+  }
+ ],
+ "stocks": [
+  {
+   "ticker": "NVDA",
+   "name": "NVIDIA",
+   "opinions": [
+    {
+     "personId": "sample-a",
+     "mood": "bullish",
+     "text": {
+      "en": "Owns it, and sees the fall of the last weeks as a chance to buy more.",
+      "he": "המניה כבר בתיק, והירידה של השבועות האחרונים היא הזדמנות להוסיף."
+     },
+     "link": {
+      "personId": "sample-a",
+      "title": "Sample video: chip stocks",
+      "url": "https://www.youtube.com/watch?v=sample00002&t=312s",
+      "publishedAt": "2026-12-21T18:00:00.000Z"
+     }
+    },
+    {
+     "personId": "sample-b",
+     "mood": "mixed",
+     "text": {
+      "en": "Strong results, but the price already counts on another year like this one.",
+      "he": "התוצאות חזקות, אבל המחיר כבר מניח עוד שנה כזאת."
+     },
+     "link": {
+      "personId": "sample-b",
+      "title": "Sample video: the weekly show",
+      "url": "https://www.youtube.com/watch?v=sample00003&t=1840s",
+      "publishedAt": "2026-12-19T18:00:00.000Z"
+     }
+    }
+   ]
+  },
+  {
+   "ticker": "NBIS",
+   "name": "Nebius",
+   "opinions": [
+    {
+     "personId": "sample-c",
+     "mood": "bullish",
+     "text": {
+      "en": "Contracts already signed cover most of the planned growth.",
+      "he": "חוזים שכבר נחתמו מכסים את רוב הצמיחה המתוכננת."
+     },
+     "link": {
+      "personId": "sample-c",
+      "title": "Sample video: data centers",
+      "url": "https://www.youtube.com/watch?v=sample00004&t=95s",
+      "publishedAt": "2026-12-22T18:00:00.000Z"
+     }
+    }
+   ]
+  },
+  {
+   "ticker": "SNOW",
+   "name": "Snowflake",
+   "opinions": [
+    {
+     "personId": "sample-a",
+     "mood": "bearish",
+     "text": {
+      "en": "Sold it, because growth is slowing while the price stays high.",
+      "he": "המניה נמכרה, כי הצמיחה מאטה והמחיר נשאר גבוה."
+     },
+     "link": {
+      "personId": "sample-a",
+      "title": "Sample video: my plan for next year",
+      "url": "https://www.youtube.com/watch?v=sample00001&t=640s",
+      "publishedAt": "2026-12-24T18:00:00.000Z"
+     }
+    }
+   ]
+  }
+ ]
+}

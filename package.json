@@ -11,7 +11,8 @@
     "fixtures:pages": "tsx scripts/make-real-pages.ts",
     "fixtures:sec": "tsx scripts/record-sec.ts",
     "live-check": "tsx scripts/live-check.ts",
-    "technical-check": "tsx scripts/technical-check.ts"
+    "technical-check": "tsx scripts/technical-check.ts",
+    "voices-check": "tsx scripts/voices-check.ts"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",

@@ -10,14 +10,20 @@ const DAYS = 600;
 /** The same candles upside down, so that a breakout becomes a breakdown. */
 const flip = (candles: Candle[]): Candle[] => candles.map(({ t, o, h, l, c, v }) => ({ t, o: 2e4 / o, h: 2e4 / l, l: 2e4 / h, c: 2e4 / c, v }));
 
-/** Invented candles, with seeds that give at least one stock in every group. */
+/** The same candles on a steady rise, which adds up to a third in three months. */
+const lift = (candles: Candle[]): Candle[] => candles.map(({ t, o, h, l, c, v }, i) => {
+  const by = 1.004 ** (i - DAYS);
+  return { t, o: o * by, h: h * by, l: l * by, c: c * by, v };
+});
+
+/** Invented candles, with seeds that give a stock in every group but one, because there are fewer tickers than groups. */
 const CANDLES: Record<typeof SAMPLE_TICKERS[number], () => Candle[]> = {
-  NVDA: () => syntheticDaily(DAYS, 2),
-  MSFT: () => syntheticDaily(DAYS, 1),
-  AMD: () => syntheticDaily(DAYS, 16),
-  SNOW: () => flip(syntheticDaily(DAYS, 2)),
-  NBIS: () => syntheticDaily(DAYS, 14),
-  TSM: () => syntheticDaily(DAYS, 5).map((bar, i) => (i === DAYS - 1 ? { ...bar, v: 3e6 } : bar)),
+  NVDA: () => syntheticDaily(DAYS, 161),
+  MSFT: () => syntheticDaily(DAYS, 45),
+  AMD: () => lift(syntheticDaily(DAYS, 2)),
+  SNOW: () => flip(syntheticDaily(DAYS, 338)),
+  NBIS: () => syntheticDaily(DAYS, 211),
+  TSM: () => syntheticDaily(DAYS, 3).map((bar, i) => (i === DAYS - 1 ? { ...bar, v: 3e6 } : bar)),
 };
 
 /** The real rules on invented prices. */

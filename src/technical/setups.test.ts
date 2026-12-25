@@ -2,105 +2,122 @@ import { fromCloses } from '@/fixtures/technical/synthetic';
 import { findSetup, type SetupEvent } from './setups';
 import { DEFAULT_SETTINGS, type Candle, type Mark } from './types';
 
-/** Waves between 90 and 110, so that both ends become levels. It ends in the middle, on the way up.
- *  Too short for a 200-day average, which the waves would cross all the time. */
-const WAVES = Array.from({ length: 181 }, (_, i) => 100 + 10 * Math.sin((2 * Math.PI * i) / 20));
-/** The same, ending in the middle on the way down. */
-const FALLING = WAVES.slice(0, -10);
-const find = (daily: Candle[], { marks = [], complete = true }: { marks?: Mark[]; complete?: boolean } = {}) =>
-  findSetup(daily, { settings: DEFAULT_SETTINGS, marks, complete });
-const setup = (closes: number[], options?: { marks?: Mark[]; complete?: boolean }) => find(fromCloses(closes), options);
-const eventOf = <K extends SetupEvent['kind']>(closes: number[], kind: K, of: string, options?: { marks?: Mark[] }) =>
-  setup(closes, options)?.events.find((e): e is Extract<SetupEvent, { kind: K }> => e.kind === kind && 'of' in e && e.of === of);
+/** Four waves of 40 days between 90 and 110, ending in the middle on the way up. Highs reach half a dollar further. */
+const WAVES = Array.from({ length: 161 }, (_, i) => 100 + 10 * Math.sin((2 * Math.PI * i) / 40));
+const RISE = [102, 104, 106, 108];
+/** Upside down around 100. */
+const flip = (closes: number[]) => closes.map((close) => 200 - close);
+interface Options { marks?: Mark[]; complete?: boolean; }
+const find = (daily: Candle[], { marks = [], complete = true }: Options = {}) => findSetup(daily, { settings: DEFAULT_SETTINGS, marks, complete });
+const setup = (closes: number[], options?: Options) => find(fromCloses(closes), options);
+const eventOf = <K extends SetupEvent['kind']>(found: ReturnType<typeof find>, kind: K) =>
+  found?.events.find((event): event is Extract<SetupEvent, { kind: K }> => event.kind === kind);
+const mark = (kind: Mark['kind'], value: number): Mark => ({ id: 1, ticker: 'X', kind, value });
 
-test('a close above a resistance is a breakout, and the chart shows where it was', () => {
-  const found = setup([...WAVES, 104, 108, 113])!;
-  expect(found.group).toBe('breakout');
-  expect(found.events[0]).toMatchObject({ kind: 'break', of: 'level', direction: 'up', daysAgo: 0, price: expect.closeTo(110.5, 0) });
-  expect(found).toMatchObject({ close: 113, changePct: expect.closeTo(4.63, 1) });
-  expect(found.closes).toHaveLength(63);
-  expect(found.guide).toHaveLength(63);
-  expect(new Set(found.guide)).toEqual(new Set([(found.events[0] as { price: number }).price]));
+test('a sharp close above a price that turned back several rises is a breakout, with the facts behind it', () => {
+  const found = setup([...WAVES, ...RISE, 113])!;
+  expect(found).toMatchObject({ group: 'breakout', close: 113, changePct: expect.closeTo(4.63, 1) });
+  const event = eventOf(found, 'break')!;
+  expect(event).toMatchObject({ direction: 'up', daysAgo: 0, pctAway: expect.closeTo(2.26, 1), volume: 1 });
+  expect(event.line).toMatchObject({ price: 110.5, held: 165, yearExtreme: false, own: false });
+  expect(event.line.touches.map((touch) => touch.price)).toEqual([110.5, 110.5, 110.5, 110.5]);
 });
 
-test('a breakout is shown for three days, with its age', () => {
-  expect(eventOf([...WAVES, 104, 108, 113, 114, 115], 'break', 'level')).toMatchObject({ daysAgo: 2 });
-  expect(eventOf([...WAVES, 104, 108, 113, 114, 115, 116], 'break', 'level')).toBeUndefined();
+test('the small chart has six months, the line, and the touches that it still shows', () => {
+  const { closes, guide, touches } = setup([...WAVES, ...RISE, 113])!;
+  expect(closes).toHaveLength(126);
+  expect(guide).toEqual(Array(126).fill(110.5));
+  expect(touches).toHaveLength(3);
+  for (const { i, price } of touches) expect(closes[i] + 0.5).toBeCloseTo(price);
 });
 
-test('a breakout that fell back is not one', () => {
-  expect(eventOf([...WAVES, 104, 108, 113, 107], 'break', 'level')).toBeUndefined();
+test('a breakout is news for five days, with its age', () => {
+  expect(eventOf(setup([...WAVES, ...RISE, 113, 113, 113, 113, 113]), 'break')).toMatchObject({ daysAgo: 4 });
+  expect(eventOf(setup([...WAVES, ...RISE, 113, 113, 113, 113, 113, 113]), 'break')).toBeUndefined();
 });
 
-test('a day inside the zone does not hide the breakout after it', () => {
-  expect(eventOf([...WAVES, 104, 108, 110.4, 113], 'break', 'level')).toMatchObject({ direction: 'up', daysAgo: 0 });
+test('no breakout: one that fell back, one by a hair, and one without a sharp rise or volume', () => {
+  expect(eventOf(setup([...WAVES, ...RISE, 113, 109]), 'break')).toBeUndefined();
+  expect(eventOf(setup([...WAVES, ...RISE, 110.6]), 'break')).toBeUndefined();
+  const creeping = fromCloses([...WAVES, ...RISE, 109, 110, 111]);
+  expect(eventOf(find(creeping), 'break')).toBeUndefined();
+  creeping.at(-1)!.v = 1500;
+  expect(eventOf(find(creeping), 'break')).toMatchObject({ daysAgo: 0, volume: 1.5 });
 });
 
-test('of several levels passed at once, the furthest is named', () => {
-  const marks: Mark[] = [{ id: 1, ticker: 'X', kind: 'level', value: 115 }];
-  expect(eventOf([...WAVES, 104, 108, 118], 'break', 'level', { marks })).toMatchObject({ price: 115 });
+// This is what made the first version name breakouts that nobody could see on the chart.
+test('a price that was closed above in the last three months is no line', () => {
+  const closes = [...WAVES.slice(0, 120), 104, 109, 113, 109, 104, ...WAVES.slice(120), ...RISE, 112];
+  expect(eventOf(setup(closes), 'break')).toBeUndefined();
 });
 
-test('a level that was hidden is not mentioned', () => {
-  const marks: Mark[] = [{ id: 1, ticker: 'X', kind: 'hiddenLevel', value: 110.5 }];
-  expect(eventOf([...WAVES, 104, 108, 113], 'break', 'level', { marks })).toBeUndefined();
+test('one turn is no line, unless it is the high of the year', () => {
+  const once = (days: number) => [...Array.from({ length: days }, (_, i) => 80 + (20 * i) / days), 98, 95, 92, ...Array(70).fill(90), 92, 95, 98, 102];
+  expect(eventOf(setup(once(100)), 'break')).toBeUndefined();
+  expect(eventOf(setup(once(200)), 'break')).toMatchObject({ line: { yearExtreme: true, touches: [expect.anything()], held: 252 } });
 });
 
-test('a price just under a resistance and rising is before a breakout', () => {
-  const found = setup([...WAVES, 103, 106, 109.6])!;
+test('a rising price less than a day of trading below the line is close to a breakout', () => {
+  const found = setup([...WAVES, ...RISE, 109.5])!;
   expect(found.group).toBe('nearBreakout');
-  expect(eventOf([...WAVES, 103, 106, 109.6], 'near', 'level')).toMatchObject({
-    side: 'below', inside: false, price: expect.closeTo(110.5, 0), pctAway: expect.closeTo(0.8, 0),
-  });
+  expect(eventOf(found, 'near')).toMatchObject({ side: 'above', line: { price: 110.5 }, pctAway: expect.closeTo(0.91, 1), recentPct: expect.closeTo(9.5, 1) });
 });
 
-test('a price that entered the zone from below is at the resistance', () => {
-  expect(eventOf([...WAVES, 103, 106, 110.5], 'near', 'level')).toMatchObject({ side: 'below', inside: true });
+test('a price far from the line, or falling away from it, is not close to a breakout', () => {
+  expect(eventOf(setup([...WAVES, 102, 104, 106]), 'near')).toBeUndefined();
+  expect(eventOf(setup([...WAVES, ...RISE, 110, 110, 109.9, 109.8, 109.7, 109.6, 109.5]), 'near')).toBeUndefined();
 });
 
-test('a price that moves away from a resistance, or is far from it, is not near it', () => {
-  expect(eventOf([...WAVES, 104, 107, 109.9, 109.8, 109.7, 109.6, 109.5, 109.4], 'near', 'level')).toBeUndefined();
-  expect(eventOf([...WAVES, 103, 105], 'near', 'level')).toBeUndefined();
+test('the same downwards: a broken support, and a price that falls to one', () => {
+  const broken = setup(flip([...WAVES, ...RISE, 113]))!;
+  expect(broken.group).toBe('breakdown');
+  expect(eventOf(broken, 'break')).toMatchObject({ direction: 'down', pctAway: expect.closeTo(-2.79, 1), line: { price: 89.5, held: 165 } });
+  const near = setup(flip([...WAVES, ...RISE, 109.5]))!;
+  expect(near.group).toBe('nearSupport');
+  expect(eventOf(near, 'near')).toMatchObject({ side: 'below', line: { price: 89.5 }, pctAway: expect.closeTo(-1.1, 1), recentPct: expect.closeTo(-9.5, 1) });
 });
 
-test('the same downwards: a broken support, and a price just above one', () => {
-  expect(setup([...FALLING, 96, 92, 87])).toMatchObject({ group: 'breakdown' });
-  expect(eventOf([...FALLING, 96, 92, 87], 'break', 'level')).toMatchObject({ direction: 'down', price: expect.closeTo(89.5, 0) });
-  expect(setup([...FALLING, 97, 94, 90.4])).toMatchObject({ group: 'nearSupport' });
-  expect(eventOf([...FALLING, 97, 94, 90.4], 'near', 'level')).toMatchObject({ side: 'above', inside: false });
+test('a line of the owner counts without touches, and a hidden one does not count', () => {
+  const quiet = Array<number>(60).fill(100);
+  expect(eventOf(setup([...quiet, 102], { marks: [mark('level', 101)] }), 'break')).toMatchObject({ line: { price: 101, touches: [], own: true } });
+  expect(eventOf(setup([...WAVES, ...RISE, 113], { marks: [mark('hiddenLevel', 110.5)] }), 'break')).toBeUndefined();
+  expect(eventOf(setup(flip([...WAVES, ...RISE, 113]), { marks: [mark('hiddenLevel', 89.5)] }), 'break')).toBeUndefined();
 });
 
-test('a close on the other side of the 200-day average, whose line the chart then shows', () => {
-  const closes = [...Array(300).fill(100), 98, 98, 98, 98, 98, 98, 103];
-  expect(eventOf(closes, 'break', 'sma200d')).toMatchObject({ direction: 'up', daysAgo: 0, price: expect.closeTo(99.96, 1) });
-  const { guide } = setup(closes)!;
-  expect(guide![0]).toBe(100);
-  expect(guide!.at(-1)).toBeCloseTo(99.96, 1);
+test('while the session is open, the volume of a break today is not known yet', () => {
+  expect(eventOf(setup([...WAVES, ...RISE, 113], { complete: false }), 'break')).toMatchObject({ volume: null });
+  expect(eventOf(setup([...WAVES, ...RISE, 113, 114], { complete: false }), 'break')).toMatchObject({ daysAgo: 1, volume: 1 });
 });
 
-test('a price that comes down to its 200-day average is near it', () => {
-  const closes = [...Array(300).fill(100), 104, 104, 104, 104, 103, 102, 100.5];
-  expect(eventOf(closes, 'near', 'sma200d')).toMatchObject({ side: 'above', inside: false, pctAway: expect.closeTo(-0.4, 0) });
+test('a cross of the 200-day average after a long time on one side, with the average as the line', () => {
+  const above = Array.from({ length: 300 }, (_, i) => 80 + i / 10);
+  const below = Array<number>(45).fill(96);
+  const found = setup([...above, ...below, 103])!;
+  expect(found.group).toBe('average');
+  expect(eventOf(found, 'average')).toMatchObject({ direction: 'up', daysAgo: 0, held: 45, price: expect.closeTo(100.7, 0) });
+  expect(found.guide!.at(-1)).toBe(eventOf(found, 'average')!.price);
+  expect(eventOf(setup([...above, ...below.slice(10), 103]), 'average')).toBeUndefined();
 });
 
-test('volume of at least twice its average, and a CCI beyond 200', () => {
-  const daily = fromCloses(Array(100).fill(100));
+test('strong momentum is a rise of a fifth in three months that holds near its high', () => {
+  const rise = Array.from({ length: 400 }, (_, i) => 100 * 1.004 ** i);
+  expect(setup(rise)).toMatchObject({ group: 'momentum', guide: null, events: [{ kind: 'momentum', risePct: expect.closeTo(28.6, 0), pctFromHigh: 0 }] });
+  expect(eventOf(setup(rise.map((_, i) => 100 * 1.002 ** i)), 'momentum')).toBeUndefined();
+  expect(eventOf(setup([...rise, rise.at(-1)! * 0.93]), 'momentum')).toBeUndefined();
+});
+
+test('volume of at least twice its average, with the move of that day; while the session is open, of the day before', () => {
+  const daily = fromCloses([...Array<number>(99).fill(100), 100.5]);
   daily[99].v = 3000;
-  expect(find(daily)).toMatchObject({ group: 'unusual', guide: null, events: [{ kind: 'volume', ratio: expect.closeTo(2.88, 1) }] });
+  expect(find(daily)).toMatchObject({ group: 'unusual', guide: null, touches: [], events: [{ kind: 'volume', ratio: expect.closeTo(2.88, 1), movePct: expect.closeTo(0.5) }] });
+  expect(find(daily, { complete: false })).toBeNull();
   daily[99].v = 1500;
-  expect(find(daily)).toBeNull();
-  const jump = setup([...Array(100).fill(100), 100.2, 99.8, 100.2, 99.8, 100.2, 104])!;
-  expect(jump.events).toContainEqual({ kind: 'momentum', cci: expect.any(Number) });
-});
-
-test('while the session is open, volume is that of the last finished day', () => {
-  const daily = fromCloses(Array(100).fill(100));
   daily[98].v = 3000;
   expect(find(daily)).toBeNull();
-  expect(find(daily, { complete: false })).toMatchObject({ group: 'unusual' });
+  expect(find(daily, { complete: false })).toMatchObject({ events: [{ kind: 'volume', movePct: 0 }] });
 });
 
 test('a quiet stock and one with a few days of history have nothing to show', () => {
   expect(setup(Array(300).fill(100))).toBeNull();
-  for (const days of [1, 5, 6, 10, 20]) expect(setup(WAVES.slice(0, days))?.events.some((e) => e.kind === 'break') ?? false).toBe(false);
+  for (const days of [1, 2, 5, 6, 14, 15, 20]) expect(setup(WAVES.slice(0, days))).toBeNull();
 });

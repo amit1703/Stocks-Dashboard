@@ -39,7 +39,8 @@ interface Drawn {
   levels: LevelsPrimitive;
   profile: ProfilePrimitive;
   earnings: EarningsPrimitive;
-  pivots: ISeriesMarkersPluginApi<Time>;
+  /** Pivots, and the touches and the break of a key line. */
+  markers: ISeriesMarkersPluginApi<Time>;
   /** Everything a switch can remove. */
   series: Map<ISeriesApi<SeriesType>, ChartItem>;
 }
@@ -115,7 +116,7 @@ export function TechnicalChart({ page, on, reportedAt, onCandleClick, onItemClic
     candles.attachPrimitive(levels);
     const earnings = new EarningsPrimitive(reach());
     candles.attachPrimitive(earnings);
-    drawn.current = { chart, candles, levels, profile, earnings, pivots: createSeriesMarkers(candles, []), series: new Map() };
+    drawn.current = { chart, candles, levels, profile, earnings, markers: createSeriesMarkers(candles, []), series: new Map() };
 
     const candleAt = (event: MouseEventParams) => latest.current.candles.get(event.time as number) ?? null;
     const itemAt = ({ hoveredInfo }: MouseEventParams): ChartItem | null => {
@@ -180,7 +181,7 @@ export function TechnicalChart({ page, on, reportedAt, onCandleClick, onItemClic
 
   useEffect(() => {
     if (!drawn.current) return;
-    const { chart, candles, levels, profile, earnings, pivots, series } = drawn.current;
+    const { chart, candles, levels, profile, earnings, markers, series } = drawn.current;
     const styles = getComputedStyle(container.current!);
     const color = (value: string) => value.replace(/var\((--[\w-]+)\)/, (_, name: string) => styles.getPropertyValue(name).trim());
 
@@ -242,15 +243,25 @@ export function TechnicalChart({ page, on, reportedAt, onCandleClick, onItemClic
       series.set(added, { kind: 'overlay', id: segment.overlay });
     }
     levels.setLevels(
-      model.levels.map((level) => ({ ...level, color: color(level.color) })),
+      [...model.levels, ...model.keyLines.map(({ role, ...line }) => ({ ...line, name: t.keyLines[role] }))]
+        .map((level) => ({ ...level, color: color(level.color) })),
       { background: color('var(--bg)'), font: `500 12px ${styles.fontFamily}` },
     );
     profile.setCandles(model.profile, { up: color('var(--candle-up)59'), down: color('var(--muted)66') });
     earnings.setMarks(model.earnings, { color: OVERLAY_COLORS.earnings, background: color('var(--bg)'), fontFamily: styles.fontFamily });
-    pivots.setMarkers(model.markers.map(({ time, side }) => ({
-      time: time as UTCTimestamp, position: side === 'high' ? 'aboveBar' as const : 'belowBar' as const,
-      shape: side === 'high' ? 'arrowDown' as const : 'arrowUp' as const, color: color('var(--text)'), size: 0.6,
-    })));
+    const beside = (side: 'high' | 'low') => (side === 'high' ? 'aboveBar' as const : 'belowBar' as const);
+    markers.setMarkers([
+      ...model.markers.map(({ time, side }) => ({
+        time: time as UTCTimestamp, position: beside(side), shape: side === 'high' ? 'arrowDown' as const : 'arrowUp' as const, color: color('var(--text)'), size: 0.6,
+      })),
+      ...model.touches.map(({ time, side }) => ({
+        time: time as UTCTimestamp, position: beside(side), shape: 'circle' as const, color: color('var(--text)'), size: 0.8,
+      })),
+      ...model.breaks.map(({ time, direction }) => ({
+        time: time as UTCTimestamp, position: beside(direction === 'up' ? 'low' : 'high'), size: 1.4,
+        shape: direction === 'up' ? 'arrowUp' as const : 'arrowDown' as const, color: color(direction === 'up' ? 'var(--candle-up)' : 'var(--candle-down)'),
+      })),
+    ].sort((a, b) => a.time - b.time));
     chart.panes().forEach((pane, i) => { if (paneIds[i]) pane.setStretchFactor(STRETCH[paneIds[i]]); });
 
     // Another stock or timeframe starts at its newest candles. Anything else keeps the place the reader scrolled to.
@@ -262,7 +273,7 @@ export function TechnicalChart({ page, on, reportedAt, onCandleClick, onItemClic
       chart.timeScale().setVisibleLogicalRange({ from: last - bars + 1, to: last + Math.ceil(bars * EMPTY_AT_END) });
     }
     shown.current = { candles: page.candles, view };
-  }, [model, page, lang]);
+  }, [model, page, lang, t]);
 
   // Time runs left to right in both languages.
   return <div ref={container} dir="ltr" role="group" aria-label={t.chartLabel(page.ticker)} data-testid="technical-chart" className={CHART_HEIGHT} />;

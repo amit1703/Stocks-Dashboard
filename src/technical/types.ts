@@ -1,5 +1,6 @@
 import type { Lang } from '@/src/i18n/lang';
 import type { Notice } from '@/src/contract/types';
+import type { Setup } from './setups';
 
 export type Timeframe = '1d' | '4h' | '1h';            // what a chart can show
 export type FetchInterval = '1d' | '1h' | '5m';        // what a source is asked for
@@ -46,6 +47,9 @@ export const CHANNEL_BARS = [60, 120, 250] as const;
 export interface TechSettings { pivotStrength: typeof PIVOT_STRENGTHS[number]; channelBars: typeof CHANNEL_BARS[number]; }
 export const DEFAULT_SETTINGS: TechSettings = { pivotStrength: 5, channelBars: 120 };
 
+/** Volume that confirms a break, against its 50-day average. It is here because the texts, which every page loads, need it too. */
+export const STRONG_VOLUME = 1.3;
+
 export interface TechnicalPageData {
   ticker: string; name: string; currency: string; timeframe: Timeframe;
   candles: Candle[];                                  // oldest first: '1d' last 1,260; '4h' and '1h' all (about 2 years)
@@ -55,6 +59,7 @@ export interface TechnicalPageData {
   pivots: Pivot[];                   // pivots: '1d' only
   trendLines: TrendLine[]; channel: Channel | null;   // '1d' only
   readout: Readout;                                   // always from daily candles
+  setup: Setup | null;                                // what stands out now, as in the list of interesting charts; from daily candles
   settings: TechSettings;
   asOf: { t: number; complete: boolean };             // the last bar, and whether its session has ended
   source: CandleSourceId; fetchedAt: string; notices: Notice[];
