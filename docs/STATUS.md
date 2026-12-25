@@ -29,6 +29,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - The strong companies on Fundamentals: checked on December 25, 2026 on live SEC figures of all 30 companies, in both languages, at desktop and phone size. 19 passed.
 - The Technical screen: the chart page of a stock with its indicators, levels, trend lines, channel, marks and state in figures. Checked in a browser with real IBM prices from Alpha Vantage's public demo (10 years of daily candles, and 21 sessions of 5-minute bars), at desktop and phone size, in both languages.
 - The interesting charts, on live prices from Yahoo Finance on December 25, 2026, under `npm run dev`: all 171 stocks of `bigStocks.ts` had prices, the first scan took about 12 seconds, and 23 stocks stood out. The charts of six of them were looked at. Breakdowns and unusual volume did not occur that day and were seen only on past prices.
+- The order of the interesting charts (watchlist, strong companies, the other large stocks folded away) and the marks between the two lists: opened on December 25, 2026 with live prices and live SEC figures under `npm run dev`, in Hebrew at desktop and phone size and in English at desktop size. On a first run the reports arrive a few seconds after the prices.
 
 - The Today screen, on December 25, 2026: the feeds of the four channels were read for real, by the timer, with no page open. The screen was opened with sample opinions, in both languages, at desktop and phone size.
 
@@ -57,7 +58,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - **The watchlist** shows the revenue growth from your last visit to each company. A company you never opened has none.
 - **Days of the next reports** marked "around" are estimates, and days from the calendar can still be moved by the company.
 - **The stock split warning** also appears where a company listed on the stock market and its share count jumped (SNOW, PLTR, CRWV). Nothing is wrong with the figures there.
-- **The strong companies** are found by fixed limits, so a company just under one is left out. Debt is taken as the reports name it: a company without a debt figure (PLTR, ANET) passes that check, and nothing is said about its debt. AppLovin is left out because it no longer reports capex, so it has no free cash flow figure.
+- **The strong companies** are found by fixed limits, so a company just under one is left out. Debt is taken as the reports name it: a company without a debt figure (PLTR, ANET) passes that check, and its cash is shown in place of cash minus debt. AppLovin is left out because it no longer reports capex, so it has no free cash flow figure.
 - **NVDA** did not report capex separately for the first three quarters of fiscal 2023, and **SNOW** its share count for Q1 of fiscal 2025. They show as missing.
 - **AMZN** has no R&D figure, because it reports "technology and infrastructure" instead.
 - **Banks and insurers** show only what fits: JPM has no revenue, margins or cash flow cards.

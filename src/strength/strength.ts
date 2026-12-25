@@ -30,6 +30,7 @@ export interface Strength {
   /** Operating margin of the last twelve months, or the net margin of a company that reports no operating profit. */
   margin: { metric: 'operatingMargin' | 'netMargin'; value: number | null };
   freeCashFlow: number | null;           // of the last twelve months
+  cash: number | null;                   // the latest known
   netCash: number | null;                // cash minus debt; null when no debt is reported
   currency: string;                      // of the two amounts
   checks: Record<Check, CheckResult>;    // of the latest figures, also when they are outdated
@@ -104,7 +105,7 @@ export function assessStrength(page: CompanyPageData, now: Date): Strength | nul
 
   return {
     period: latest.label, revenueTrend: revenue.slice(-TREND_PERIODS),
-    growth, margin: { metric, value: margin }, freeCashFlow, netCash, currency: page.company.currency, checks,
+    growth, margin: { metric, value: margin }, freeCashFlow, cash, netCash, currency: page.company.currency, checks,
     concerns: obstacles.length === 0 ? concerns : [], obstacles,
   };
 }

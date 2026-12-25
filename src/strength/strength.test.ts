@@ -24,7 +24,7 @@ const last4 = (before: number | null, after: number | null) => [before, before, 
 
 test('a healthy company passes, and its figures are of the last twelve months', () => {
   expect(check()).toMatchObject({ obstacles: [], concerns: [], currency: 'USD',
-    growth: 0.2, freeCashFlow: 40, netCash: 10, period: 'Q3 FY27' });
+    growth: 0.2, freeCashFlow: 40, cash: 50, netCash: 10, period: 'Q3 FY27' });
   expect(check().margin).toEqual({ metric: 'operatingMargin', value: expect.closeTo(0.3) });
 });
 

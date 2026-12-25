@@ -21,6 +21,12 @@ export const formatBarDate = (t: number, timeframe: Timeframe, lang: Lang) =>
 const formatBarHour = (t: number, timeframe: Timeframe, lang: Lang) =>
   format(t, timeframe, lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
+/** Dates of daily candles that stand together in a sentence. They carry the year only where it is not the same one. */
+export function formatDays(times: number[], lang: Lang): string[] {
+  const years = new Set(times.map((t) => new Date(t * 1000).getUTCFullYear()));
+  return times.map((t) => (years.size > 1 ? formatBarDate(t, '1d', lang) : formatTick(t, 'day', '1d', lang)));
+}
+
 /** The date of a candle, with the hour on a chart finer than a day. */
 export const formatBarTime = (t: number, timeframe: Timeframe, lang: Lang): string =>
   (timeframe === '1d' ? formatBarDate(t, timeframe, lang) : `${formatBarDate(t, timeframe, lang)}, ${formatBarHour(t, timeframe, lang)}`);

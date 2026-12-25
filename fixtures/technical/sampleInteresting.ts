@@ -39,7 +39,7 @@ export function sampleInteresting(): InterestingCharts {
     return setup ? [{ ticker, name: companyName(ticker, page.company.name), ...setup, oldPricesT: null, own: OWN.has(ticker), strong }] : [];
   });
   return {
-    stocks, ownScanned: OWN.size, scanned: Object.keys(CANDLES).length, failed: [], waiting: 0, strongWaiting: false, sources: ['sample'],
+    stocks, ownScanned: OWN.size, scanned: Object.keys(CANDLES).length, failed: [], waiting: 0, strongChecked: Object.keys(CANDLES).length, strongWaiting: false, sources: ['sample'],
     asOf: { t: Date.UTC(2026, 11, 24) / 1000, complete: true },
   };
 }
