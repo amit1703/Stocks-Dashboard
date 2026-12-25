@@ -28,8 +28,11 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - The strong companies on Fundamentals: checked on December 25, 2026 on live SEC figures of all 30 companies, in both languages, at desktop and phone size. 19 passed.
 - The Technical screen: the chart page of a stock with its indicators, levels, trend lines, channel, marks and state in figures. Checked in a browser with real IBM prices from Alpha Vantage's public demo (10 years of daily candles, and 21 sessions of 5-minute bars), at desktop and phone size, in both languages.
 
+- The Today screen, on December 25, 2026: the feeds of the four channels were read for real, by the timer, with no page open. The screen was opened with sample opinions, in both languages, at desktop and phone size.
+
 ## Not verified
 
+- **What Gemini writes about a video.** Google accepted the form of the request, but there was no valid key, so no real video was summarized. How well it tells the speakers of a podcast apart, the Hebrew, the time a video takes and the real limits of the free tier are unknown. `npm run voices-check` tries one video.
 - **The interesting charts on live prices.** The rules were run on two years of real IBM prices, and the screen was opened with sample prices only. How long 30 stocks take to load from Yahoo Finance is not known.
 - **The Hebrew of the AI reading.** The prompt now asks for no Latin letters, and asks again when some are left. Not tried with the real Gemini since that change.
 - **Gemini's answers.** Summaries and translations are tested only on hand-written answers. With a wrong key, Google's real answer was received and explained on the page. The quality of the Hebrew, the time an answer takes and the limits of the free tier are unknown until a key is added.
@@ -64,6 +67,8 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - **News older than the feeds.** A feed holds only its latest items, so after a few days without opening the dashboard some headlines are missing. SEC filings are always complete for 30 days.
 - **CNBC and the BLS** refused automated requests, so they are not used. Inflation and jobs figures appear only when an article covers them.
 
+- **Today** depends on two feeds that YouTube does not document: the list of regular videos of a channel, and its 15 latest entries. If they stop, the page says that channels could not be checked.
+- **Today: Amit Kukreja** is read through the weekly podcast Basis Points, which has other speakers too, because the videos of the main channel are nearly all live streams.
 - **Technical: holidays and early closes** are not known to the refresh rule. On such a day the last candle is called unfinished until 16:00 New York.
 - **Technical: Anchored VWAP** on the daily chart is computed from daily candles, so it differs slightly from one made of minute bars.
 - **Technical: no pre-market or after-hours prices**, and prices are not adjusted for dividends.

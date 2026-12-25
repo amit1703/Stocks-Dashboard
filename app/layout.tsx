@@ -22,7 +22,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <div className="sticky top-0 z-40 bg-bg/90 backdrop-blur">
             {/* On a phone the screens take the first row, and the search box and the language the second. */}
             <div className="mx-auto flex max-w-[1760px] flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4 md:gap-x-8 sm:px-8 xl:px-12">
-              <NavLinks className="flex w-full justify-between gap-x-1 text-sm min-[400px]:text-[15px] md:w-auto md:justify-start md:gap-x-7 md:text-base" />
+              <NavLinks className="flex w-full justify-between gap-x-1 text-[13px] min-[400px]:text-sm min-[440px]:text-[15px] md:w-auto md:justify-start md:gap-x-7 md:text-base" />
               <div className="min-w-0 flex-1 md:max-w-md"><SearchBox /></div>
               <LanguageButton className="shrink-0 cursor-pointer rounded-full bg-panel px-4 py-1.5 text-sm hover:bg-panel-border md:ms-auto" />
             </div>

@@ -31,13 +31,13 @@ After a change to `.env.local`, stop it and start it again.
 | `SEC_CONTACT` | A name and email address, sent to the SEC with every request as it requires. The only setting that is needed |
 | `ALPHAVANTAGE_API_KEY` | Quarterly figures of foreign companies, and the days of the next reports. Nebius's quarters work without it |
 | `FINNHUB_API_KEY` | More news about the companies in the watchlist |
-| `GEMINI_API_KEY` | An AI summary for each news category, headlines in Hebrew, and the AI reading on the Technical screen |
+| `GEMINI_API_KEY` | An AI summary for each news category, headlines in Hebrew, the AI reading on the Technical screen, and the whole Today screen |
 | `GEMINI_MODEL` | Another Gemini model than the default, `gemini-3.5-flash-lite` |
 | `TWELVEDATA_API_KEY` | Prices, asked for only when Yahoo Finance does not answer |
 
 ## Screens
 
-The menu has Watchlist, Fundamentals, Technical, News and Glossary, and each always leads to the same place: Fundamentals to the strong companies and Technical to the interesting charts. The watchlist is the home page, under one line on how the S&P 500 and the Nasdaq moved. On the page of a stock, two buttons beside its name move between its fundamentals and its chart.
+The menu has Watchlist, Fundamentals, Technical, News, Today and Glossary, and each always leads to the same place: Fundamentals to the strong companies and Technical to the interesting charts. The watchlist is the home page, under one line on how the S&P 500 and the Nasdaq moved. On the page of a stock, two buttons beside its name move between its fundamentals and its chart.
 
 ## Watchlist and prices
 
@@ -83,6 +83,21 @@ With `GEMINI_API_KEY`, each filter of the news gets a short summary, and on Hebr
 - After an error, for example when the limit is used up, the next attempt is 10 minutes later.
 
 The prompts are in `src/news/summarize.ts` and `src/news/translate.ts`.
+
+## Today
+
+`/today` shows what a few investors say in their YouTube videos of the last 10 days: where they agree and differ, whether each one is bullish or bearish, and what they think of each stock. Every opinion names the person and links to the video, for a stock to the moment in it. The people are in `src/voices/people.ts`, and you can edit the list. The screen needs `GEMINI_API_KEY`.
+
+- **It works by itself.** While the dashboard runs, also with no page open, it checks the channels every half hour and summarizes each new video once. The timer starts in `instrumentation.ts`. After a break it catches up on the videos of the last 10 days.
+- New videos come from YouTube's own feed of each channel, without a key. Only regular videos are read, no Shorts and no live streams.
+- Gemini gets the public address of the video and watches it itself. Nothing about you or your watchlist is sent. On the free tier Google uses what it receives to improve its products.
+- The free tier allows 8 hours of YouTube video a day. The dashboard sends at most 12 videos in 24 hours, a minute apart, so the first days after a break can take longer. When the limit is reached, the page says so and the work goes on later. When prepaid credit is used up the page says that too; Google does not move such a key to the free tier by itself.
+- On the paid tier, four people with about 45 videos a month cost up to about $2 a month with the default model, by the prices of December 2026.
+- A video that fails is tried again after half an hour, and then less and less often. "Check now" tries at once.
+- The model can misunderstand, or mix up who said what when several people talk. A point of the general picture is dropped when it has no video, or a figure that the notes of its videos do not contain.
+- `npm run voices-check` summarizes the newest video of the first person in the list and prints the result, without storing it.
+
+The prompts are in `src/voices/watch.ts` and `src/voices/picture.ts`, and the limits are constants at the top of `src/server/voices.ts`.
 
 ## Technical
 

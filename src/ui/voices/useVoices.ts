@@ -1,0 +1,38 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { VoicesPage } from '@/src/voices/types';
+
+const POLL = 5000; // while videos are being summarized, which takes minutes
+
+async function send(init?: RequestInit): Promise<VoicesPage> {
+  const response = await fetch('/api/voices', init);
+  if (!response.ok) throw new Error(`Request for the videos failed with status ${response.status}`);
+  return response.json();
+}
+const start = (force: boolean) => send({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ force }) });
+
+/** Shows what is stored, asks for new videos, and follows the work until it is done. */
+export function useVoices(): { page: VoicesPage | null; failed: boolean; checkNow: () => void } {
+  const [page, setPage] = useState<VoicesPage | null>(null);
+  const [failed, setFailed] = useState(false);
+  const working = page?.working ?? false;
+
+  const show = useCallback((next: VoicesPage) => { setPage(next); setFailed(false); }, []);
+
+  useEffect(() => {
+    let current = true;
+    const keep = (next: VoicesPage) => { if (current) show(next); };
+    send().then(keep).then(() => (current ? start(false).then(keep) : undefined)).catch(() => { if (current) setFailed(true); });
+    return () => { current = false; };
+  }, [show]);
+
+  useEffect(() => {
+    if (!working) return;
+    let current = true;
+    const timer = setInterval(() => {
+      send().then((next) => { if (current) show(next); }, () => { if (current) setFailed(true); });
+    }, POLL);
+    return () => { current = false; clearInterval(timer); };
+  }, [working, show]);
+
+  return { page, failed, checkNow: () => { start(true).then(show, () => setFailed(true)); } };
+}
