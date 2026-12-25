@@ -39,9 +39,12 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - In the watchlist, every row has the same columns, whatever its texts are. A tab that stayed open while `npm run dev` was stopped and started again used to keep the old stylesheet under the new screens; it now refreshes itself (`FreshTab`). Reproduced and checked in Chromium on December 25, 2026.
 - `start.command`, `restore.command` and the daily backup, on December 25, 2026, on Linux with real git, npm and Next.js: a first start, an update, an update that does not start, a second click, closing the window, a tab that stayed open across an update, and a restore.
 
+- The monthly limit of the AI, on December 25, 2026, under `next dev` with a simulated Gemini, real channels, headlines and prices: the count, the stop at the limit on the investors, news, home and chart screens, and the videos going on after the limit was raised. The summary of the reports was checked only in tests.
+
 ## Not verified
 
 - **`start.command` and `restore.command` on a Mac**: the double-click, the shortcut on the desktop, opening the browser, and Hebrew in the Terminal window.
+- **How close the estimate of the AI's cost is to Google's bill.** Compare the two after some days of use.
 - **What Gemini writes about a video.** Google accepted the form of the request, but there was no valid key, so no real video was summarized. How well it tells the speakers of a podcast apart, the Hebrew, the time a video takes and the real limits of the free tier are unknown. `npm run voices-check` tries one video.
 - **What the AI says would change a chart, and its Hebrew.** The prompt asks only for that, for no contradiction of the quick look and for no Latin letters, and asks again when some are left. Not tried with the real Gemini since that change.
 - **Gemini's answers.** Summaries and translations are tested only on hand-written answers. With a wrong key, Google's real answer was received and explained on the page. The quality of the Hebrew, the time an answer takes and the limits of the free tier are unknown until a key is added.

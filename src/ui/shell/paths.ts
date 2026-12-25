@@ -34,6 +34,9 @@ export function viewFromQuery(params: { view?: string | string[]; range?: string
   };
 }
 
+/** What the AI cost, and its limit. */
+export const AI_COST_PATH = '/ai-cost';
+
 /** The page with all the news, on one of its filters. */
 export const newsPath = (about: NewsCategory = 'all') => (about === 'all' ? '/news' : `/news?about=${about}`);
 

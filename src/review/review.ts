@@ -128,7 +128,7 @@ export function reviewPrompt(input: ReviewInput, lang: Lang): Prompt {
     ...Object.fromEntries(REVIEW_SECTIONS.filter((id) => input.figures[id]).map((id) => [id, field(DESCRIPTIONS[id])])),
     watchFor: field('What in these figures is worth checking in the next report'),
   };
-  return { system: `${SYSTEM}\n${WRITE_IN[lang]}`, input, schema: { type: 'object', required: Object.keys(properties), properties } };
+  return { part: 'review', system: `${SYSTEM}\n${WRITE_IN[lang]}`, input, schema: { type: 'object', required: Object.keys(properties), properties } };
 }
 
 /** The figures of a text in one form: '$1,200.50' is 1200.5, and '75.0%' and '75 percent' are both 75%. */

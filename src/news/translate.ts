@@ -36,7 +36,7 @@ const FEW = 3; // so few headlines may be names alone, which stay as they are in
 export async function translateStories(stories: NewsStory[], generate: Generate): Promise<{ id: string; title: string; summary: string }[]> {
   const ask = async (system: string) => {
     const { items } = answerSchema.parse(await generate({
-      system,
+      part: 'headlines', system,
       input: { items: stories.map((story, i) => ({ number: i + 1, title: story.title, description: short(story.summary) })) },
       schema: SCHEMA,
     }));

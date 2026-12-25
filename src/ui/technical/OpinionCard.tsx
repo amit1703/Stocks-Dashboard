@@ -3,8 +3,8 @@
 import { useState, type JSX } from 'react';
 import type { Lang } from '@/src/i18n/lang';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
-import { translateNote } from '@/src/i18n/notes';
 import type { Opinion } from '@/src/technical/types';
+import { AiNote } from '@/src/ui/ai/AiNote';
 import { ASK_BUTTON, askForReading, Prose, writtenAt } from '@/src/ui/ai/reading';
 import { LABEL } from '@/src/ui/shell/type';
 
@@ -26,7 +26,7 @@ function Reading({ ticker, lang }: { ticker: string; lang: Lang }): JSX.Element 
     setError(null);
     const answer = await askForReading<Opinion>(`/api/technical/${encodeURIComponent(ticker)}/opinion`, lang);
     if ('reading' in answer) setOpinion(answer.reading);
-    else setError('message' in answer ? translateNote(answer.message, lang) : answer.problem === 'no_gemini_key' ? t.noKey : t.failed);
+    else setError('message' in answer ? answer.message : answer.problem === 'no_gemini_key' ? t.noKey : t.failed);
     setAsking(false);
   }
 
@@ -39,7 +39,7 @@ function Reading({ ticker, lang }: { ticker: string; lang: Lang }): JSX.Element 
           <p className="mt-3 text-sm text-muted">{t.writtenBy(opinion.model, writtenAt(opinion.createdAt, lang))}</p>
         </>
       ) : <p className="mt-4 max-w-[60ch] text-muted">{t.intro}</p>}
-      {error && <p role="alert" className="mt-4 text-sm whitespace-pre-line text-warn">{error}</p>}
+      {error && <p role="alert" className="mt-4 text-sm whitespace-pre-line text-warn"><AiNote note={error} /></p>}
       <button
         type="button" onClick={ask} disabled={asking}
         className={ASK_BUTTON}

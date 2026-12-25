@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import samples from '@/fixtures/news-ai.json';
 import { isIn, type Lang } from '@/src/i18n/lang';
-import { geminiClient, GeminiError, type Generate } from '@/src/news/gemini';
+import { GeminiError, SpendingLimitError, type Generate } from '@/src/news/gemini';
 import { rankStories } from '@/src/news/rank';
 import { planSummary, writeSummary, type SummaryPlan } from '@/src/news/summarize';
 import { translateStories } from '@/src/news/translate';
@@ -9,8 +9,10 @@ import type { NewsAi, NewsAiPart, NewsStory } from '@/src/news/types';
 import type { Database } from '@/src/store/db';
 import { getNewsState, listNews, listTranslations, saveTranslations, setNewsState } from '@/src/store/news';
 import { listTickers } from '@/src/store/watchlist';
+import { liveGenerate } from './gemini';
 import { isFixtureMode } from './live';
 import { newsDeps, readNews, recentSince, type NewsDeps } from './news';
+import { limitOf } from './spending';
 
 const PAUSE = 10 * 60 * 1000;  // after a failure, so that opening the page does not repeat it
 const FIRST_BATCH = 10;        // stories translated first: what is on the screen
@@ -20,10 +22,7 @@ const ATTEMPTS = 2;            // for a headline that the model leaves out or in
 const VERSION = 4;             // raise it when the prompt changes, to write the summaries again
 
 export interface NewsAiDeps { news: NewsDeps; generate: Generate | null; }
-export const aiDeps = (): NewsAiDeps => {
-  const key = process.env.GEMINI_API_KEY?.trim();
-  return { news: newsDeps(), generate: key ? geminiClient(key, process.env.GEMINI_MODEL?.trim() || undefined) : null };
-};
+export const aiDeps = (): NewsAiDeps => ({ news: newsDeps(), generate: liveGenerate() });
 
 interface StoredSummary { key: string; madeAt: string; categories: NonNullable<NewsAi['summary']>['categories']; }
 
@@ -50,13 +49,14 @@ function pending({ live, ...rest }: NewsDeps, lang: Lang): { plan: SummaryPlan |
   };
 }
 
-type Pauses = Partial<Record<NewsAiPart, { until: number; note: string }>>;
+type Pauses = Partial<Record<NewsAiPart, { until: number; note: string; limit?: number }>>; // limit: the spending limit that was reached
 const paused = new WeakMap<Database, Pauses>(); // in memory, so a restart with a new key tries at once. A summary that failed does not hold up the headlines
 const running = new WeakMap<Database, Map<string, Promise<boolean>>>();
 
 const pauseOf = ({ live: { db, now } }: NewsDeps, part: NewsAiPart) => {
   const pause = paused.get(db)?.[part];
-  return pause && now().getTime() < pause.until ? pause : null;
+  if (!pause || now().getTime() >= pause.until) return null;
+  return pause.limit === undefined || pause.limit === limitOf(db) ? pause : null; // another limit ends the wait
 };
 
 const attempts = new WeakMap<Database, Map<string, number>>(); // by story id, in memory: a restart tries once more
@@ -158,7 +158,7 @@ async function attempt(news: NewsDeps, part: NewsAiPart, name: string, work: () 
   } catch (error) {
     console.warn(`The news could not be processed (${name}):`, error);
     const note = error instanceof GeminiError ? error.message : 'Gemini gave no usable answer.';
-    paused.set(news.live.db, { ...paused.get(news.live.db), [part]: { until: news.live.now().getTime() + PAUSE, note } });
+    paused.set(news.live.db, { ...paused.get(news.live.db), [part]: { until: news.live.now().getTime() + PAUSE, note, ...(error instanceof SpendingLimitError && { limit: limitOf(news.live.db) }) } });
     return false;
   }
 }

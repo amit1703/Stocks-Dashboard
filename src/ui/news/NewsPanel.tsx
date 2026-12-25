@@ -5,6 +5,7 @@ import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { translateNote } from '@/src/i18n/notes';
 import { CATEGORIES } from '@/src/news/categories';
 import type { NewsAiPart, NewsCategory, NewsStory } from '@/src/news/types';
+import { AiNote } from '@/src/ui/ai/AiNote';
 import { LoadingRows, LoadingTitle } from '@/src/ui/shell/LoadingRows';
 import { LABEL, TITLE } from '@/src/ui/shell/type';
 import { MarketMood } from './MarketMood';
@@ -53,7 +54,7 @@ function Failure({ text, reason, onRetry }: { text: string; reason?: string; onR
   const t = useMessages();
   return (
     <div role="status" className="mt-4 text-sm whitespace-pre-line text-warn">
-      {text}{reason && ` ${reason}`}{' '}
+      {text}{reason && <> <AiNote note={reason} /></>}{' '}
       <button type="button" onClick={onRetry} className="cursor-pointer text-muted underline underline-offset-2 hover:text-text">{t.newsTryAgain}</button>
     </div>
   );
@@ -78,7 +79,7 @@ export function NewsPanel({ initialFilter = 'all' }: { initialFilter?: NewsCateg
 
   const points = ai?.enabled && stories.length > 0 ? ai.summary?.categories[filter] : undefined;
   const isWriting = Boolean(ai?.enabled && stories.length > 0 && summarizing && !ai.summary);
-  const problemOf = (part: NewsAiPart, busy: boolean) => (busy || loading ? undefined : ai?.failed?.[part] && translateNote(ai.failed[part], lang));
+  const problemOf = (part: NewsAiPart, busy: boolean) => (busy || loading ? undefined : ai?.failed?.[part]);
   const summaryProblem = problemOf('summary', summarizing);
   const headlinesProblem = problemOf('headlines', translating);
   const reasonOf = (story: NewsStory) => (original ? undefined : untranslatedReason(story, lang, ai?.enabled ? ai : null, !broken && !ai?.failed?.headlines));

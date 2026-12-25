@@ -5,7 +5,7 @@ import { useEffect, useState, type JSX, type ReactNode } from 'react';
 import { formatDate, formatDay } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
-import { translateNote } from '@/src/i18n/notes';
+import { AiNote } from '@/src/ui/ai/AiNote';
 import { when } from '@/src/ui/news/Story';
 import { LoadingRows } from '@/src/ui/shell/LoadingRows';
 import { stockPath } from '@/src/ui/shell/paths';
@@ -179,7 +179,7 @@ export function VoicesPanel(): JSX.Element {
 
       {failed && <p role="alert" className="mt-8 text-warn">{t.failed}</p>}
       {!page && !failed && <><p className="sr-only">{messages.loading}</p><LoadingRows className="mt-10" /></>}
-      {page?.note && <p role="status" className="mt-8 whitespace-pre-line text-warn">{translateNote(page.note, lang)}</p>}
+      {page?.note && <p role="status" className="mt-8 whitespace-pre-line text-warn"><AiNote note={page.note} /></p>}
       {page?.working && (
         <div role="status" className="mt-8">
           <p>{t.working(page.waiting)}</p>

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import sample from '@/fixtures/voices.json';
 import { companyName } from '@/src/companies/names';
-import { geminiClient, GeminiError, type Generate } from '@/src/news/gemini';
+import { GeminiError, SpendingLimitError, type Generate } from '@/src/news/gemini';
 import { defaultFetch } from '@/src/news/sources';
 import { countCallsSince, recordCall } from '@/src/store/cache';
 import type { Database } from '@/src/store/db';
@@ -15,6 +15,7 @@ import { drawPicture, isInHebrew, linkOf, type ReadVideo } from '@/src/voices/pi
 import type { PersonOnStock, Picture, Point, StockTalk, VideoNotes, VoicesPage } from '@/src/voices/types';
 import { watchVideo } from '@/src/voices/watch';
 import { DAY, MINUTE } from './cached';
+import { liveGenerate } from './gemini';
 import { ensureTickers, isFixtureMode, liveDeps, type LiveDeps } from './live';
 
 const SHOW_DAYS = 30;              // how long a video counts as what someone thinks now
@@ -47,14 +48,10 @@ export interface VoicesDeps {
 /** VIDEOS_A_DAY is meant for a free key, which allows 8 hours of video a day: 12 videos are about 5 hours. */
 const videosADay = () => Number(process.env.VIDEOS_A_DAY?.trim()) || Infinity;
 
-export const voicesDeps = (): VoicesDeps => {
-  const key = process.env.GEMINI_API_KEY?.trim();
-  return {
-    live: liveDeps(), fetchText: defaultFetch.text, people: PEOPLE, videosADay: videosADay(),
-    generate: key ? geminiClient(key, process.env.GEMINI_MODEL?.trim() || undefined) : null,
-    rest: () => new Promise((resolve) => { setTimeout(resolve, videosADay() === Infinity ? BETWEEN_PAID : BETWEEN_VIDEOS).unref(); }),
-  };
-};
+export const voicesDeps = (): VoicesDeps => ({
+  live: liveDeps(), fetchText: defaultFetch.text, people: PEOPLE, videosADay: videosADay(), generate: liveGenerate(),
+  rest: () => new Promise((resolve) => { setTimeout(resolve, videosADay() === Infinity ? BETWEEN_PAID : BETWEEN_VIDEOS).unref(); }),
+});
 
 interface State { task?: Promise<void>; again?: boolean; noHebrew?: Set<string>; pausedUntil: number; note?: string; feedNote?: string; }
 interface StoredPicture { key: string; picture: Picture; }
@@ -210,6 +207,7 @@ const messageOf = (error: unknown) => (error instanceof GeminiError ? error.mess
 
 function pause(state: State, now: Date, error: unknown): void {
   state.note = messageOf(error);
+  if (error instanceof SpendingLimitError) return; // asking again costs nothing, and a higher limit takes effect at once
   state.pausedUntil = now.getTime() + RETRY;
 }
 
@@ -233,6 +231,7 @@ async function completeHebrew(deps: VoicesDeps, state: State, generate: Generate
       if (texts.some(({ he }) => he === '')) state.noHebrew.add(id);
     } catch (error) {
       console.warn('The Hebrew of the notes of a video could not be written:', error);
+      if (error instanceof SpendingLimitError) state.note = error.message;
       if (isOutage(error) || isKeyProblem(error)) return;
       state.noHebrew.add(id);
     }
@@ -251,10 +250,14 @@ async function watchWaiting(deps: VoicesDeps, state: State, generate: Generate):
       state.note = TOO_MANY;
       return true;
     }
-    recordCall(db, CALLS, now());
     const { id, personId, title } = video;
     try {
-      saveNotes(db, id, await watchVideo(video, listed(deps).find((person) => person.id === personId)!, generate));
+      const notes = await watchVideo(video, listed(deps).find((person) => person.id === personId)!, generate).catch((error) => {
+        if (!(error instanceof SpendingLimitError)) recordCall(db, CALLS, now()); // that one was not sent
+        throw error;
+      });
+      recordCall(db, CALLS, now());
+      saveNotes(db, id, notes);
       state.note = undefined;
       await completeHebrew(deps, state, generate);
     } catch (error) {

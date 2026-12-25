@@ -26,6 +26,8 @@ const SCHEMA = `
     news_id TEXT NOT NULL, lang TEXT NOT NULL, title TEXT NOT NULL, summary TEXT NOT NULL, PRIMARY KEY (news_id, lang)
   );
   CREATE TABLE IF NOT EXISTS news_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS ai_spending (at TEXT NOT NULL, part TEXT NOT NULL, dollars REAL NOT NULL);
+  CREATE INDEX IF NOT EXISTS ai_spending_at ON ai_spending (at);
   CREATE TABLE IF NOT EXISTS voice_videos (
     id TEXT PRIMARY KEY, person TEXT NOT NULL, title TEXT NOT NULL, published_at TEXT NOT NULL,
     notes TEXT, failures INTEGER NOT NULL DEFAULT 0, tried_at TEXT
