@@ -37,7 +37,7 @@ After a change to `.env.local`, stop it and start it again.
 
 ## Screens
 
-The menu has Watchlist, Fundamentals, Technical and Glossary. The watchlist is the home page, and each company in it has a button to its Fundamentals and one to its Technical screen. In the menu, Fundamentals and Technical lead to the other screen of the stock that is open. From any other page, Fundamentals opens the strong companies and Technical opens the interesting charts.
+The menu has Watchlist, Fundamentals, Technical, News and Glossary, and each always leads to the same place: Fundamentals to the strong companies and Technical to the interesting charts. The watchlist is the home page, under one line on how the S&P 500 and the Nasdaq moved. On the page of a stock, two buttons beside its name move between its fundamentals and its chart.
 
 ## Watchlist and prices
 
@@ -55,7 +55,7 @@ The figures come from the same company pages as `/stock/NVDA`, at most four comp
 
 ## News
 
-The home page shows the first news beside the watchlist, and `/news` shows all of it: filings and articles about the companies in it, and news about the economy, politics and AI. It updates when you open the page, at most once every 30 minutes, and when you press Refresh. It needs no key.
+The home page shows the summary and five headlines, and `/news` shows everything: filings and articles about the companies in it, and news about the economy, politics and AI. It updates when you open the page, at most once every 30 minutes, and when you press Refresh. It needs no key.
 
 The sources are in `src/news/sources.ts`, the words that decide what counts as macro, policy or AI are in `src/news/topics.ts`, and the order of the stories is decided in `src/news/rank.ts`.
 

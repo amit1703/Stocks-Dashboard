@@ -95,9 +95,11 @@ const en = {
   previous: 'Previous',
   next: 'Next',
 
-  goToNews: 'Go to news',
   news: 'News',
   newsAll: 'All news',
+  marketTitle: 'The US market',
+  marketIndexes: { sp500: 'S&P 500', nasdaq: 'Nasdaq' },
+  marketFailed: 'The state of the market is not available right now.',
   newsIntro: 'Your companies, the economy, politics and AI. Every line links to its source.',
   newsUpdated: (time: string) => `Updated ${time}`,
   updating: 'Updating…',
@@ -252,7 +254,7 @@ const en = {
     },
     // Workstream E: the menu, the list and the explanations.
     shell: {
-      nav: { label: 'Screens', fundamentals: 'Fundamentals', technical: 'Technical', glossary: 'Glossary' },
+      nav: { label: 'Screens', ofStock: (ticker: string) => `Screens of ${ticker}`, fundamentals: 'Fundamentals', technical: 'Technical', glossary: 'Glossary' },
       whatIs: (title: string) => `What is this: ${title}`,
       backToList: 'Back to Technical',
       interesting: {
@@ -389,9 +391,11 @@ const he: Messages = {
   previous: 'הקודם',
   next: 'הבא',
 
-  goToNews: 'מעבר לחדשות',
   news: 'חדשות',
   newsAll: 'לכל החדשות',
+  marketTitle: 'השוק בארה״ב',
+  marketIndexes: { sp500: 'S&P 500', nasdaq: 'נאסד״ק' },
+  marketFailed: 'מצב השוק לא זמין כרגע.',
   newsIntro: 'החברות שבמעקב, הכלכלה, הפוליטיקה ובינה מלאכותית. כל שורה מקשרת למקור שלה.',
   newsUpdated: (time) => `עודכן: ${time}`,
   updating: 'מעדכן…',
@@ -545,7 +549,7 @@ const he: Messages = {
     },
     // Workstream E: the menu, the list and the explanations.
     shell: {
-      nav: { label: 'מסכים', fundamentals: 'פונדמנטלי', technical: 'טכני', glossary: 'מילון' },
+      nav: { label: 'מסכים', fundamentals: 'פונדמנטלי', ofStock: (ticker) => `המסכים של ${ticker}`, technical: 'טכני', glossary: 'מילון' },
       whatIs: (title) => `מה זה: ${title}`,
       backToList: 'חזרה למסך הטכני',
       interesting: {

@@ -84,27 +84,7 @@ test('asks again while the server has more to translate, and says that it is tra
   expect(fetchMock.mock.calls.filter(([url]) => url === '/api/news/ai?lang=he&part=headlines')).toHaveLength(3);
 });
 
-describe('beside the watchlist', () => {
-  const many = { ...sample, stories: Array.from({ length: 8 }, (_, i) => ({ ...sample.stories[0], id: `s${i}`, title: `Story ${i}`, tickers: ['NVDA'], isNew: true })) };
-
-  test('it shows five stories of a section and leads to the full page for the rest', async () => {
-    fetchMock.mockImplementation(async (url) => respond(url.startsWith('/api/news/ai') ? off : many));
-    render(<NewsPanel beside />);
-    expect(await screen.findByText('Story 4')).toBeInTheDocument();
-    expect(screen.queryByText('Story 5')).toBeNull();
-    expect(screen.getByRole('link', { name: 'All news' })).toHaveAttribute('href', '/news');
-    expect(screen.getByRole('link', { name: 'Show 3 more' })).toHaveAttribute('href', '/news');
-  });
-
-  test('the full page opens on the same filter', async () => {
-    render(<NewsPanel beside />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Macro' }));
-    expect(screen.getByRole('link', { name: 'All news' })).toHaveAttribute('href', '/news?about=macro');
-  });
-});
-
-test('the full page starts on the filter of its address and has no link to itself', async () => {
+test('the page starts on the filter of its address', async () => {
   render(<NewsPanel initialFilter="macro" />);
   expect(await screen.findByRole('button', { name: 'Macro' })).toHaveAttribute('aria-pressed', 'true');
-  expect(screen.queryByRole('link', { name: 'All news' })).toBeNull();
 });

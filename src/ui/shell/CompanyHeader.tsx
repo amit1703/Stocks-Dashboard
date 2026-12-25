@@ -6,6 +6,7 @@ import type { CompanyPageData } from '@/src/contract/types';
 import { calendarLabel, formatDate } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
+import { StockScreens } from './StockScreens';
 import { WatchlistButton } from './WatchlistButton';
 
 export function CompanyHeader({ page }: { page: CompanyPageData }): JSX.Element {
@@ -20,6 +21,7 @@ export function CompanyHeader({ page }: { page: CompanyPageData }): JSX.Element 
           {company.ticker}{' '}
           <span className="text-xl font-normal tracking-normal text-muted sm:text-2xl"><Ltr>{company.name}</Ltr></span>
         </h1>
+        <StockScreens ticker={company.ticker} current="fundamentals" className="mt-4" />
         <div className="mt-3 flex flex-wrap items-baseline gap-x-3">
           {price ? (
             <>

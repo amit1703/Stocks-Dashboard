@@ -17,41 +17,25 @@ function links(pathname: string) {
   return result;
 }
 
-test('the bar has four screens, in this order', () => {
+test('the bar has five screens, in this order', () => {
   expect(Object.entries(links('/').hrefs)).toEqual([
-    ['Watchlist', '/'], ['Fundamentals', '/stock'], ['Technical', '/technical'], ['Glossary', '/glossary'],
+    ['Watchlist', '/'], ['Fundamentals', '/stock'], ['Technical', '/technical'], ['News', '/news'], ['Glossary', '/glossary'],
   ]);
 });
 
 test.each([
   ['/', 'Watchlist'], ['/stock', 'Fundamentals'], ['/stock/NVDA', 'Fundamentals'], ['/stock/NVDA/revenue', 'Fundamentals'],
-  ['/technical', 'Technical'], ['/technical/NVDA', 'Technical'], ['/technical/learn/cci20', 'Technical'], ['/glossary', 'Glossary'],
+  ['/technical', 'Technical'], ['/technical/NVDA', 'Technical'], ['/technical/learn/cci20', 'Technical'], ['/news', 'News'], ['/glossary', 'Glossary'],
 ])('on %s only %s is marked', (pathname, name) => {
   expect(links(pathname).current).toEqual([name]);
 });
 
-test('the news is not a screen of the menu, so nothing is marked there', () => {
-  expect(links('/news').current).toEqual([]);
-});
-
-test.each(['/stock/NVDA', '/stock/NVDA/revenue'])('from %s, Technical opens the same stock and Fundamentals leads back to the strong companies', (pathname) => {
-  expect(links(pathname).hrefs).toMatchObject({ Fundamentals: '/stock', Technical: '/technical/NVDA' });
-});
-
-test('from the chart of a stock, Technical leads back to the interesting charts', () => {
-  expect(links('/technical/nvda').hrefs).toMatchObject({ Fundamentals: '/stock/NVDA', Technical: '/technical' });
-});
-
-test('a ticker with a special character is encoded once', () => {
-  expect(links('/stock/BF%2FB').hrefs.Technical).toBe('/technical/BF%2FB');
-});
-
-test('an explanation page is not taken for a stock', () => {
-  expect(links('/technical/learn/cci20').hrefs).toMatchObject({ Fundamentals: '/stock', Technical: '/technical' });
+test.each(['/stock/NVDA', '/stock/NVDA/revenue', '/technical/NVDA', '/technical/learn/cci20'])('from %s, Fundamentals and Technical open their lists', (pathname) => {
+  expect(links(pathname).hrefs).toMatchObject({ Fundamentals: '/stock', Technical: '/technical' });
 });
 
 test('the bar is in Hebrew', () => {
   path.current = '/technical';
   render(<LanguageProvider lang="he"><NavLinks /></LanguageProvider>);
-  expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual(['רשימת מעקב', 'פונדמנטלי', 'טכני', 'מילון']);
+  expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual(['רשימת מעקב', 'פונדמנטלי', 'טכני', 'חדשות', 'מילון']);
 });
