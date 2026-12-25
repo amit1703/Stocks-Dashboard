@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { JSX } from 'react';
 import { isolateLatin } from '@/src/i18n/bidi';
 import { translateFiling } from '@/src/i18n/filings';
-import type { Lang } from '@/src/i18n/lang';
+import { dirOf, type Lang } from '@/src/i18n/lang';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import type { NewsAi, NewsLink, NewsStory } from '@/src/news/types';
@@ -33,25 +33,25 @@ export function Story({ story, translation }: { story: NewsStory; translation?: 
   const summary = translation ? isolateLatin(translation.summary) : story.summary;
   const dir = translated ? 'rtl' : 'ltr';
   return (
-    <li className="py-4">
-      {/* A headline without a translation stays in English as published, so it keeps its own direction on a Hebrew page. */}
+    // A headline without a translation stays in English as published. The whole story then reads from the left on a Hebrew page.
+    <li dir={dir} className="py-4">
       <a
         href={story.url} {...external} dir={dir} title={translation && story.title}
-        className="line-clamp-3 text-lg leading-snug font-medium hover:underline rtl:text-right"
+        className="line-clamp-3 text-lg leading-snug font-medium hover:underline"
       >
         {translation ? isolateLatin(translation.title) : isFiling(story) ? translateFiling(story.title, lang) : story.title}
       </a>
-      {summary && <p dir={dir} className="mt-1 line-clamp-2 text-sm text-muted rtl:text-right">{summary}</p>}
+      {summary && <p dir={dir} className="mt-1 line-clamp-2 text-sm text-muted">{summary}</p>}
       <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
         {story.tickers.map((ticker) => (
           <Link key={ticker} href={stockPath(ticker)} className="font-medium text-text hover:underline">{ticker}</Link>
         ))}
         <Ltr>{story.publisher}</Ltr>
-        <time dateTime={story.publishedAt}>{when(story.publishedAt, lang)}</time>
+        <time dateTime={story.publishedAt} dir={dirOf(lang)}>{when(story.publishedAt, lang)}</time>
       </p>
       {story.others.length > 0 && (
         <details className="mt-1 text-sm text-muted">
-          <summary className="cursor-pointer hover:text-text">{t.newsAlsoIn(story.others.length)}</summary>
+          <summary className="cursor-pointer hover:text-text"><bdi dir={dirOf(lang)}>{t.newsAlsoIn(story.others.length)}</bdi></summary>
           <ul className="mt-1 space-y-1 ps-4">
             {story.others.map((other) => (
               <li key={other.url}><a href={other.url} {...external} className="hover:underline"><Ltr>{other.publisher}: {other.title}</Ltr></a></li>

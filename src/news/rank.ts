@@ -3,11 +3,23 @@ import type { NewsKind, NewsLink, NewsStory, StoredNewsItem } from './types';
 const HOUR = 60 * 60 * 1000;
 const BASE: Record<NewsKind, number> = { filing: 60, official: 40, article: 20 };
 const STOP = new Set('a an and are as at be by for from has have how in is it its of on or says that the this to was what why will with'.split(' '));
-// Wording typical of stock-picking columns, which report nothing new.
-const OPINION = /\b(better .*(stock|buy)|stocks? to buy|should you buy|is .* a buy|vs\.|millionaire|price prediction|if you'd invested|here's why)|\?$/i;
+// Wording typical of stock-picking columns and of articles made by a program, which report nothing new.
+const OPINION = new RegExp([
+  String.raw`\b(better .*(stock|buy)|stocks? (to|with) (buy|consider|watch|own|avoid|over \d)|should you buy|is .* a buy|vs\.|millionaire|price prediction)`,
+  String.raw`\b(if you['’]d invested|here['’]s (why|what|how)|what you need to know|(some )?facts to consider|jim cramer|fair value|undervalued|overvalued)\b`,
+  String.raw`\b((exceeds|beats|tops|lags) market returns|(outperforms|laps|trails) (the )?(broader|stock) market|could (double|triple|soar)|according to wall street|is a buy|can['’]t-miss|will impact .* investors|market forecast to|stock and .* picks)\b`,
+  String.raw`\?$`,
+].join('|'), 'i');
 
-// Sites that mostly publish such columns.
-const COLUMNISTS = new Set(['fool.com', '247wallst.com', 'tikr.com', 'trefis.com', 'zacks.com', 'simplywall.st', 'stocktwits.com']);
+// Sites that mostly publish such columns, and sites about crypto. Finnhub gives names in place of addresses.
+const WEAK_PUBLISHERS = new Set([
+  'fool', 'themotleyfool', 'motleyfool', '247wallst', 'tikr', 'trefis', 'zacks', 'simplywallst', 'stocktwits', 'seekingalpha', 'marketbeat',
+  'insidermonkey', 'investorplace', 'gurufocus', 'barchart', 'chartmill', 'fintel', 'stockstory', 'finbold',
+  'beincrypto', 'cryptoprowl', 'cointelegraph', 'coindesk', 'decrypt', 'newsbtc', 'bitcoinist', 'cryptoslate', 'utoday', 'cryptonews', 'ambcrypto',
+]);
+const publisherKey = (publisher: string) => publisher.toLowerCase().replace(/\.com$/, '').replace(/[^a-z0-9]/g, '');
+
+const isWeak = ({ kind, title, publisher }: StoredNewsItem) => kind === 'article' && (OPINION.test(title) || WEAK_PUBLISHERS.has(publisherKey(publisher)));
 
 const wordsOf = (title: string) => new Set(
   title.toLowerCase().replace(/['’]s\b/g, '').split(/[^a-z0-9]+/).filter((word) => word.length > 1 && !STOP.has(word)));
@@ -26,7 +38,7 @@ function scoreOf(item: StoredNewsItem, watched: Set<string>, otherPublishers: nu
   else if (item.general) score += 10;
   else score -= 5;                           // about a company in the watchlist only in passing
   score += Math.min(otherPublishers * 10, 30) + Math.min(item.topics.length * 4, 8);
-  if (item.kind === 'article' && (OPINION.test(item.title) || COLUMNISTS.has(item.publisher))) score -= 20;
+  if (isWeak(item)) score -= 20;   // so that a better article leads the story when there is one
   if (item.source === 'trump') score -= 15;
   return score;
 }
@@ -35,7 +47,10 @@ const linkOf = ({ publisher, title, url, publishedAt }: NewsLink): NewsLink => (
 
 interface Group { items: StoredNewsItem[]; words: Set<string> }
 
-/** Joins the articles about one story and puts the most important stories first. A story loses a point an hour. */
+/**
+ * Joins the articles about one story and puts the most important stories first. A story loses a point an hour.
+ * Stories that only weak sources tell come after all the others.
+ */
 export function rankStories(items: StoredNewsItem[], watchlist: string[], newSince: string | null, now: Date): NewsStory[] {
   const watched = new Set(watchlist);
   const groups: Group[] = [];
@@ -63,6 +78,6 @@ export function rankStories(items: StoredNewsItem[], watchlist: string[], newSin
       isNew: all.some(isNew),
       others: all.filter((item) => item !== lead.item).map(linkOf),
     };
-    return { story, rank: lead.score - (now.getTime() - newest) / HOUR };
-  }).sort((a, b) => b.rank - a.rank).map(({ story }) => story);
+    return { story, weak: isWeak(lead.item), rank: lead.score - (now.getTime() - newest) / HOUR };
+  }).sort((a, b) => Number(a.weak) - Number(b.weak) || b.rank - a.rank).map(({ story }) => story);
 }

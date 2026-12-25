@@ -30,6 +30,7 @@ export function NewsBrief(): JSX.Element {
       {feed && !loading && stories.length === 0 && <p className="py-6 text-lg">{t.newsEmpty}</p>}
       {ai?.enabled && stories.length > 0 && (
         <NewsSummary
+          heading="h3"
           points={ai.summary?.categories.all} writing={summarizing && !ai.summary}
           madeAt={ai.summary ? when(ai.summary.madeAt, lang) : undefined}
         />

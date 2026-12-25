@@ -97,3 +97,23 @@ test('new means seen since the previous visit, except older news of a company st
   expect(stories.filter((s) => s.isNew).map((s) => s.title)).toEqual([a]);
   expect(rankStories([item({})], ['NVDA'], null, now)[0].isNew).toBe(false);
 });
+
+test('advice, crypto sites and automatic articles come after all real news, however new they are', () => {
+  const old = { publishedAt: '2026-12-19T12:00:00.000Z' };
+  const weak = [
+    { title: '4 Stocks With Over 50% Upside to Buy Before 2027' }, { title: '5 Stocks Jim Cramer Has Warned Are Too Expensive' },
+    { title: 'Nvidia (NVDA) Outperforms Broader Market: What You Need to Know' }, { title: "Nvidia Laps the Stock Market: Here's Why" },
+    { title: 'Nvidia (NVDA) Stock May Trade Below Fair Value' }, { title: '1 "Magnificent Seven" Stock to Buy Ahead of 2027, and 1 to Sell' },
+    { title: 'Nvidia Stock And 2 Picks For Growth' }, { title: 'Nvidia Stock Is a Buy for the Billions It Makes' }, { title: 'How Tariffs Will Impact Nvidia (NVDA) Investors' },
+    { title: 'Bitcoin rally lifts Nvidia', publisher: 'cryptoprowl.com' }, { title: 'Nvidia miners gain', publisher: 'beincrypto.com' },
+    { title: 'Nvidia a year on', publisher: 'SeekingAlpha' }, { title: 'Nvidia at a glance', publisher: 'The Motley Fool' },
+  ];
+  const real = [item({ title: 'Nvidia signs a supply deal', ...old }), item({ title: 'Senate debates export bill', ...old, general: true, tickers: [] })];
+  const titles = rankStories([...weak.map(item), ...real], ['NVDA'], null, now).map((story) => story.title);
+  expect(new Set(titles.slice(0, 2))).toEqual(new Set(real.map(({ title }) => title)));
+});
+
+test.each(['S&P Cuts Nvidia’s Credit Rating Over Its Leadership', 'Regulator approves a stock split', 'Cathie Wood’s ARK Buys Archer Aviation Again', 'Bitcoin tops a record as the Fed holds rates'])('%s is news', (title) => {
+  const [first] = rankStories([item({ title: 'Better AI stock: Nvidia vs. AMD' }), item({ title, publishedAt: '2026-12-20T12:00:00.000Z' })], ['NVDA'], null, now);
+  expect(first.title).toBe(title);
+});

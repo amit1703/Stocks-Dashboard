@@ -16,6 +16,12 @@ const GLOSSARY: Record<Lang, GlossaryItem[]> = {
   })),
 };
 
+// The terms of the Technical screen. All others belong to the reports of the companies.
+const TECHNICAL = new Set([
+  'sma', 'ema', 'vwap', 'anchored-vwap', 'volume-profile', 'cci', 'atr', 'support', 'resistance', 'trend-line', 'channel', 'pivot', 'candle', 'volume',
+]);
+export const isTechnicalTerm = (id: string): boolean => TECHNICAL.has(id);
+
 export const getGlossary = (lang: Lang): GlossaryItem[] => GLOSSARY[lang];
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

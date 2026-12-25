@@ -8,7 +8,7 @@
     { "id": "sample-4", "kind": "article", "publisher": "MarketWatch", "title": "Sample: Senate debates chip export bill", "summary": "A sample summary about trade policy.", "url": "https://example.com/export-bill", "publishedAt": "2026-12-23T15:00:00.000Z", "topics": ["policy", "ai"], "tickers": [], "isNew": false, "others": [] }
   ],
   "filings": [
-    { "id": "sample-5", "kind": "filing", "publisher": "SEC", "title": "NVIDIA CORP: Quarterly report (10-Q)", "summary": "", "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1045810&type=10-Q", "publishedAt": "2026-12-09T21:41:29.000Z", "topics": [], "tickers": ["NVDA"], "isNew": false, "others": [] }
+    { "id": "sample-5", "kind": "filing", "publisher": "SEC", "title": "NVIDIA: Quarterly report (10-Q)", "summary": "", "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1045810&type=10-Q", "publishedAt": "2026-12-09T21:41:29.000Z", "topics": [], "tickers": ["NVDA"], "isNew": false, "others": [] }
   ],
   "sources": [
     { "source": "sec", "name": "SEC filings", "ok": true },
