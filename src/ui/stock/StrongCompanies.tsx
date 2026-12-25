@@ -10,6 +10,7 @@ import { useInterestingCharts } from '@/src/ui/technical/useInterestingCharts';
 import { stockPath } from '@/src/ui/shell/paths';
 import { SetupNeeded } from '@/src/ui/shell/SetupNeeded';
 import { StockRow } from '@/src/ui/shell/StockRow';
+import { TITLE } from '@/src/ui/shell/type';
 import { useWatchlist, type Watchlist } from '@/src/ui/shell/useWatchlist';
 import { MiniBars } from './MiniBars';
 
@@ -83,22 +84,22 @@ export function StrongCompanies(): JSX.Element {
   if (problem === 'setup') return <SetupNeeded />;
   return (
     <main className={frame}>
-      <h1 className="text-5xl font-semibold tracking-tight sm:text-6xl">{t.title}</h1>
-      <p className="mt-3 max-w-[60ch] text-muted">{t.intro}</p>
+      <h1 className={`max-w-[22em] ${TITLE} lg:text-[48px]`}>{t.title}</h1>
+      <p className="mt-4 max-w-[70ch] text-muted">{t.intro}</p>
       {!checked && !problem && <p role="status" className="mt-10 text-muted">{t.loading}</p>}
       {problem && <p role="alert" className="mt-10 text-warn">{t.failed}</p>}
       {checked && (
         <>
           {checked.strong.length === 0 && <p className="mt-10 text-lg">{t.none}</p>}
           {checked.strong.length > 0 && (
-            <ul className="-mx-4 mt-10">
+            <ul className="mt-10 border-b border-line">
               {checked.strong.map((company) => <CompanyItem key={company.ticker} company={company} watchlist={watchlist} setup={setups.get(company.ticker)} />)}
             </ul>
           )}
           <div className="mt-12 space-y-2">
             {checked.others.length > 0 && (
               <Details title={t.others(checked.others.length)}>
-                <ul className="-mx-4 mt-2 mb-6">
+                <ul className="mt-2 mb-6 border-b border-line">
                   {checked.others.map(({ ticker, name, obstacles }) => (
                     <li key={ticker}>
                       <Link href={stockPath(ticker)} className="flex flex-wrap gap-x-6 rounded-2xl px-4 py-2 hover:bg-panel">

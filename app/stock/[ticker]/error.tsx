@@ -19,7 +19,7 @@ export default function StockError({ reset }: { error: Error; reset: () => void 
       <button
         type="button"
         onClick={retry}
-        className="cursor-pointer rounded-full bg-panel px-5 py-2 text-sm font-medium hover:bg-panel-border"
+        className="cursor-pointer rounded-[10px] border border-line px-4 py-2 text-sm font-medium hover:border-faint"
       >
         {t.tryAgain}
       </button>

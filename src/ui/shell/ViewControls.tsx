@@ -45,9 +45,10 @@ export function ViewControls({ view, range, quarterlyAvailable, onViewChange, on
   const views = VIEWS.map((value) => ({ value, label: t.views[value], disabled: value === 'quarterly' && !quarterlyAvailable }));
   const ranges = RANGES.map((value) => ({ value, label: t.ranges[value] }));
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-x-6">
       <Segmented label={t.period} options={views} value={view} onChange={onViewChange} />
-      <Segmented label={t.range} options={ranges} value={range} onChange={onRangeChange} />
+      {/* A thin line keeps the two choices apart, now that neither has a frame. */}
+      <span className="border-s border-line ps-6"><Segmented label={t.range} options={ranges} value={range} onChange={onRangeChange} /></span>
     </div>
   );
 }

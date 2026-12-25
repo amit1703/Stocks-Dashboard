@@ -21,6 +21,7 @@ import { cardsInOrder } from './groups';
 import { MetricChart } from './MetricChart';
 import { keyFigures } from './stats';
 import { useViewChoice } from './useViewChoice';
+import { TITLE } from '@/src/ui/shell/type';
 
 const SECTION = 'text-sm font-medium tracking-wide text-muted uppercase';
 
@@ -61,12 +62,12 @@ export function ChartPage({ page, cardId }: { page: CompanyPageData; cardId: Car
       <header>
         <Link
           href={`${stockPath(ticker, view, range)}#${chartAnchor(card.id)}`}
-          className="inline-block rounded-full bg-panel px-5 py-2 text-sm font-medium hover:bg-panel-border"
+          className="inline-block rounded-[10px] border border-line px-4 py-2 text-sm font-medium hover:border-faint"
         >
           {arrow(false)} {t.backTo(ticker)}
         </Link>
         <p className="mt-10 text-muted"><Ltr>{page.company.name}</Ltr></p>
-        <h1 className="mt-1 text-5xl font-semibold tracking-tight sm:text-6xl">{cardTitle(card.id, lang)}</h1>
+        <h1 className={`mt-1 ${TITLE} lg:text-[48px]`}>{cardTitle(card.id, lang)}</h1>
         <p className="mt-4 max-w-[60ch] text-lg text-muted">{what}</p>
       </header>
 

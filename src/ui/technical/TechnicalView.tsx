@@ -209,7 +209,7 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
           {state === 'failed' && (
             <div role="alert" className={`flex flex-wrap items-center gap-4 ${shown ? '' : `content-center justify-center ${CHART_HEIGHT}`}`}>
               <p className="text-warn">{shown ? t.updateFailed : t.failed}</p>
-              <button type="button" onClick={refetch} className="cursor-pointer rounded-full bg-panel px-5 py-2 text-sm font-medium hover:bg-panel-border">
+              <button type="button" onClick={refetch} className="cursor-pointer rounded-[10px] border border-line px-4 py-2 text-sm font-medium hover:border-faint">
                 {messages.tryAgain}
               </button>
             </div>
