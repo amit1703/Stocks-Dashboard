@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import type { JSX, ReactNode } from 'react';
 import { Icon } from '@/src/ui/shell/icons';
+import { LoadingRows } from '@/src/ui/shell/LoadingRows';
 import { LABEL } from '@/src/ui/shell/type';
 
-/** A row of a part: a thin line above it, and a soft surface under the pointer. */
-export const ROW = '-mx-3 flex gap-x-4 rounded-xl px-3 py-3.5 hover:bg-panel';
+/** A row of a part: a thin line above it. In a TrailList, the soft surface under the pointer covers it. */
+export const ROW = '-mx-3 flex gap-x-4 rounded-xl px-3 py-3.5';
 
 /** One part of the home page: a small title, a link to the screen that has everything, and a few lines. */
 export function HomePart({ id, title, more, className = '', children }: {
@@ -23,7 +24,12 @@ export function HomePart({ id, title, more, className = '', children }: {
   );
 }
 
-/** What stands in place of the rows of a part: that they are loading, or why there are none. */
+/** What stands in place of the rows of a part while they load: grey rows, and the words for a screen reader. */
+export function PartLoading({ rows = 3, children }: { rows?: number; children: ReactNode }): JSX.Element {
+  return <><p className="sr-only">{children}</p><LoadingRows rows={rows} /></>;
+}
+
+/** What stands in place of the rows of a part: why there are none. */
 export function PartNote({ alert = false, children }: { alert?: boolean; children: ReactNode }): JSX.Element {
   return <p role={alert ? 'alert' : undefined} className={`border-t border-line py-4 ${alert ? 'text-warn' : 'text-muted'}`}>{children}</p>;
 }

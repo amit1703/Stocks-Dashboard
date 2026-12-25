@@ -13,6 +13,7 @@ import { Ltr } from '@/src/i18n/Ltr';
 import { translateNote } from '@/src/i18n/notes';
 import { ExplanationPart } from '@/src/ui/explain/ExplanationPart';
 import { chartAnchor, chartPath, stockPath } from '@/src/ui/shell/paths';
+import { LABEL, TITLE } from '@/src/ui/shell/type';
 import { ViewControls } from '@/src/ui/shell/ViewControls';
 import { CardChart, cardForView } from './CardChart';
 import { visibleCount } from './chartData';
@@ -21,8 +22,6 @@ import { cardsInOrder } from './groups';
 import { MetricChart } from './MetricChart';
 import { keyFigures } from './stats';
 import { useViewChoice } from './useViewChoice';
-import { TITLE } from '@/src/ui/shell/type';
-import { LABEL } from '../shell/type';
 
 const SECTION = LABEL;
 

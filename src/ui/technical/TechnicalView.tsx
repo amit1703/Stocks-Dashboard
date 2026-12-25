@@ -10,6 +10,7 @@ import { earningsCandles } from '@/src/technical/earnings';
 import type { Candle, Level, Mark, TechnicalPageData, Timeframe } from '@/src/technical/types';
 import { Notices } from '@/src/ui/shell/Notices';
 import { StockScreens } from '@/src/ui/shell/StockScreens';
+import { LABEL } from '@/src/ui/shell/type';
 import { WatchlistButton } from '@/src/ui/shell/WatchlistButton';
 import { CandleMenu, type ClickedCandle } from './CandleMenu';
 import { CandleFigures, LineFigures } from './CandleFigures';
@@ -32,7 +33,6 @@ import { useHiding } from './useHiding';
 import { useMarkChange } from './useMarkChange';
 import { useStored } from './useStored';
 import { useTechSettings } from './useTechSettings';
-import { LABEL } from '../shell/type';
 
 /** Whether a chart opens with its story alone or with the reader's layers: what was chosen last, on any stock. */
 const parseView = (stored: unknown): 'main' | 'all' => (stored === 'all' ? 'all' : 'main');

@@ -6,7 +6,7 @@ import type { NewsAi, NewsFeed, NewsStory } from '@/src/news/types';
 import { fetchNewsAi, fetchStoredNews, updateNews } from '@/src/ui/news/newsApi';
 import { Story, type Translations } from '@/src/ui/news/Story';
 import { newsPath } from '@/src/ui/shell/paths';
-import { HomePart, PartNote } from './HomePart';
+import { HomePart, PartLoading, PartNote } from './HomePart';
 
 const SHOWN = 3;
 
@@ -50,7 +50,8 @@ export function HomeNews({ className }: { className?: string }): JSX.Element {
   return (
     <HomePart id="news" title={t.home.news} more={{ name: t.newsAll, href: newsPath() }} className={className}>
       {state === 'failed' && <PartNote alert>{t.newsFailed}</PartNote>}
-      {stories.length === 0 && state !== 'failed' && <PartNote>{state === 'updating' ? t.loading : t.home.noNews}</PartNote>}
+      {stories.length === 0 && state === 'updating' && <PartLoading>{t.loading}</PartLoading>}
+      {stories.length === 0 && state !== 'failed' && state !== 'updating' && <PartNote>{t.home.noNews}</PartNote>}
       {stories.length > 0 && (
         <ul className="divide-y divide-line border-t border-line wrap-anywhere">
           {stories.map((story) => <Story key={story.id} story={story} translation={translations[story.id]} brief />)}

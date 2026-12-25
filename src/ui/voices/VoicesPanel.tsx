@@ -7,6 +7,7 @@ import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import { translateNote } from '@/src/i18n/notes';
 import { when } from '@/src/ui/news/Story';
+import { LoadingRows, LoadingTitle } from '@/src/ui/shell/LoadingRows';
 import { stockPath } from '@/src/ui/shell/paths';
 import { LABEL, Sentence, TITLE } from '@/src/ui/shell/type';
 import type { Mood, Point, StockTalk, VoicePerson, VoicesPage } from '@/src/voices/types';
@@ -146,11 +147,17 @@ export function VoicesPanel(): JSX.Element {
       </div>
       {leaning.length > 0
         ? <p className={`mt-1.5 max-w-[20em] ${TITLE} lg:text-[48px]`}><Sentence pieces={leaning} /></p>
-        : <h1 className={`mt-1.5 ${TITLE} lg:text-[48px]`}>{t.title}</h1>}
+        : (
+          // Hidden while the first answer is on its way, so that one title does not replace another before the eyes.
+          <div className="relative mt-1.5">
+            {!page && !failed && <LoadingTitle />}
+            <h1 className={`${TITLE} lg:text-[48px] ${page || failed ? '' : 'invisible'}`}>{t.title}</h1>
+          </div>
+        )}
       {page && <p className="mt-4 max-w-[60ch] text-[17px] text-muted">{t.intro(page.days)}</p>}
 
       {failed && <p role="alert" className="mt-8 text-warn">{t.failed}</p>}
-      {!page && !failed && <p className="mt-8 text-muted">{messages.loading}</p>}
+      {!page && !failed && <><p className="sr-only">{messages.loading}</p><LoadingRows className="mt-10" /></>}
       {page?.note && <p role="status" className="mt-8 whitespace-pre-line text-warn">{translateNote(page.note, lang)}</p>}
       {page?.working && (
         <div role="status" className="mt-8">

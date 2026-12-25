@@ -6,6 +6,7 @@ import type { MarketIndex, WatchlistItem } from '@/src/contract/types';
 import { formatDay, formatToday } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
+import { LoadingTitle } from '@/src/ui/shell/LoadingRows';
 import { Sparkline, toneOf } from '@/src/ui/shell/Sparkline';
 import { Sentence, TITLE } from '@/src/ui/shell/type';
 import { aboutToday, timeOfDay } from './today';
@@ -50,18 +51,21 @@ export function Welcome({ items, ready = true }: { items: WatchlistItem[]; ready
   const [main, ...rest] = now ? aboutToday(items, t.home, lang, now.getTime()) : [];
   return (
     <div>
-      <div className={now && ready ? '' : 'invisible'}>
-        <p className="text-sm text-muted md:text-[15px]">
-          {formatToday(now ?? new Date(0), lang)}{main && <><span aria-hidden="true"> · </span>{greeting}</>}
-        </p>
-        <h1 className={`mt-2.5 max-w-[20em] ${TITLE} md:mt-3.5 lg:text-[56px]`}>
-          {main ? <Sentence pieces={main} /> : greeting}
-        </h1>
-        {rest.length > 0 && (
-          <p className="mt-3 text-[17px] text-muted md:mt-4 md:text-[21px]">
-            {rest.map((pieces, i) => <span key={i}>{i > 0 && ' '}<Sentence pieces={pieces} /></span>)}
+      <div className="relative">
+        {!(now && ready) && <LoadingTitle label />}
+        <div className={now && ready ? '' : 'invisible'}>
+          <p className="text-sm text-muted md:text-[15px]">
+            {formatToday(now ?? new Date(0), lang)}{main && <><span aria-hidden="true"> · </span>{greeting}</>}
           </p>
-        )}
+          <h1 className={`mt-2.5 max-w-[20em] ${TITLE} md:mt-3.5 lg:text-[56px]`}>
+            {main ? <Sentence pieces={main} /> : greeting}
+          </h1>
+          {rest.length > 0 && (
+            <p className="mt-3 text-[17px] text-muted md:mt-4 md:text-[21px]">
+              {rest.map((pieces, i) => <span key={i}>{i > 0 && ' '}<Sentence pieces={pieces} /></span>)}
+            </p>
+          )}
+        </div>
       </div>
       <section aria-label={t.marketTitle} className="mt-6 flex min-h-7 flex-wrap items-center gap-x-6 gap-y-3.5 md:mt-10 md:gap-x-12">
         {indexes?.length === 0 && <p className="text-muted">{t.marketFailed}</p>}

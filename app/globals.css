@@ -82,6 +82,72 @@ body {
 }
 
 /*
+ * A list whose soft surface under the pointer travels between its rows. TrailList says where the surface is, in the
+ * four variables, and whether it is on. It is drawn behind the rows, so that their lines and words stay above it.
+ */
+@utility trail {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 0;
+    width: var(--trail-w, 0);
+    height: var(--trail-h, 0);
+    transform: translate(var(--trail-x, 0), var(--trail-y, 0));
+    border-radius: 12px;
+    background: var(--panel);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms;
+  }
+
+  &[data-trail]::before {
+    opacity: 1;
+  }
+
+  &[data-trail='moving']::before {
+    transition:
+      opacity 150ms,
+      transform 200ms cubic-bezier(0.3, 0, 0.2, 1),
+      width 200ms cubic-bezier(0.3, 0, 0.2, 1),
+      height 200ms cubic-bezier(0.3, 0, 0.2, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::before,
+    &[data-trail='moving']::before {
+      transition: none;
+    }
+  }
+}
+
+/*
+ * A grey bar that stands where words or a figure will be, in LoadingRows. It breathes softly, unless the reader asked
+ * for less motion.
+ */
+@utility skeleton {
+  border-radius: 6px;
+  background: var(--panel-border);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: skeleton 1.2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes skeleton {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/*
  * A small chart draws itself once, from left to right, when it first appears, and then it is still.
  * Only for a reader who did not ask for less motion.
  */

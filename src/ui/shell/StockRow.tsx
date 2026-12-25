@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { JSX, ReactNode } from 'react';
 import { Ltr } from '@/src/i18n/Ltr';
+import { TRAIL_ROW } from './TrailList';
 import type { Watchlist } from './useWatchlist';
 import { WatchlistToggle } from './WatchlistToggle';
 
@@ -16,13 +17,14 @@ interface Props {
  * A stock in a list, between two thin lines like a row of the watchlist: name, text, small chart and figure on one line. Where the row is
  * narrow, which depends on the row and not on the screen, the figure stands beside the name, and the rest is below.
  * The button that adds the stock to the watchlist stands over the row, because a link cannot hold a button.
+ * The row stands in a TrailList, which draws the soft surface under the pointer.
  */
 export function StockRow({ href, ticker, name, chart, children, figure, figureNote, watchlist }: Props): JSX.Element {
   return (
     <li className="@container relative border-t border-line">
       <Link
-        href={href}
-        className="-mx-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-3 rounded-xl px-3 py-5 hover:bg-panel @3xl:grid-cols-[11rem_minmax(0,1fr)_13rem_7rem] @3xl:gap-x-10 @3xl:pe-16"
+        href={href} {...TRAIL_ROW}
+        className="-mx-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-3 rounded-xl px-3 py-5 @3xl:grid-cols-[11rem_minmax(0,1fr)_13rem_7rem] @3xl:gap-x-10 @3xl:pe-16"
       >
         <span className="min-w-0">
           <Ltr className="block text-[21px] leading-tight font-medium rtl:text-right">{ticker}</Ltr>

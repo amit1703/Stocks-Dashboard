@@ -7,7 +7,8 @@ import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import { stockPath, technicalPath } from '@/src/ui/shell/paths';
 import { Sparkline, toneOf } from '@/src/ui/shell/Sparkline';
-import { HomePart, PartNote, ROW } from './HomePart';
+import { TRAIL_ROW, TrailList } from '@/src/ui/shell/TrailList';
+import { HomePart, PartLoading, PartNote, ROW } from './HomePart';
 import { daysUntil, isOfToday, movesOf, nearReports, SOON } from './today';
 
 const SHOWN = 3;
@@ -24,14 +25,14 @@ export function biggestMoves(items: WatchlistItem[]): WatchlistItem[] {
 function Empty({ items, updating, error }: Props): JSX.Element {
   const t = useMessages();
   if (error === 'list') return <PartNote alert>{t.watchlistFailed}</PartNote>;
-  if (!items || (items.length > 0 && updating)) return <PartNote>{t.loading}</PartNote>;
+  if (!items || (items.length > 0 && updating)) return <PartLoading>{t.loading}</PartLoading>;
   return <PartNote>{items.length === 0 ? t.watchlistEmpty : t.home.noMovers}</PartNote>;
 }
 
 function Row({ href, item: { ticker, name }, middle, children }: { href: string; item: WatchlistItem; middle?: ReactNode; children: ReactNode }): JSX.Element {
   return (
     <li className="border-t border-line">
-      <Link href={href} className={`${ROW} items-center`}>
+      <Link href={href} {...TRAIL_ROW} className={`${ROW} items-center`}>
         <span className="min-w-0 flex-1">
           <Ltr className="block text-[19px] leading-tight font-medium rtl:text-right">{name}</Ltr>
           {name !== ticker && <Ltr className="mt-0.5 block text-[13px] text-muted rtl:text-right">{ticker}</Ltr>}
@@ -49,7 +50,7 @@ export function Movers(props: Props): JSX.Element {
   return (
     <HomePart id="movers" title={t.home.movers(isOfToday(props.items ?? []))} more={{ name: t.home.moversMore, href: '/watchlist' }}>
       {movers.length === 0 ? <Empty {...props} /> : (
-        <ul>
+        <TrailList>
           {movers.map((item) => {
             const { value, change, currency } = item.price!;
             return (
@@ -62,7 +63,7 @@ export function Movers(props: Props): JSX.Element {
               </Row>
             );
           })}
-        </ul>
+        </TrailList>
       )}
       {props.error === 'prices' && <p role="alert" className="mt-2 text-sm text-warn">{t.watchlistPricesFailed}</p>}
     </HomePart>
@@ -77,7 +78,7 @@ export function Reports({ items }: { items: WatchlistItem[] }): JSX.Element | nu
   if (reports.length === 0) return null;
   return (
     <HomePart id="reports" title={t.home.reports} more={{ name: t.home.moversMore, href: '/watchlist' }}>
-      <ul>
+      <TrailList>
         {reports.map((item) => {
           const { date, estimated } = item.nextReport!;
           const day = formatDay(date, lang);
@@ -90,7 +91,7 @@ export function Reports({ items }: { items: WatchlistItem[] }): JSX.Element | nu
             </Row>
           );
         })}
-      </ul>
+      </TrailList>
     </HomePart>
   );
 }

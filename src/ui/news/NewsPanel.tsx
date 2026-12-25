@@ -5,6 +5,7 @@ import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { translateNote } from '@/src/i18n/notes';
 import { CATEGORIES } from '@/src/news/categories';
 import type { NewsCategory, NewsStory } from '@/src/news/types';
+import { LoadingRows, LoadingTitle } from '@/src/ui/shell/LoadingRows';
 import { LABEL, TITLE } from '@/src/ui/shell/type';
 import { NewsSummary } from './NewsSummary';
 import { Story, when, type Translations } from './Story';
@@ -68,7 +69,8 @@ export function NewsPanel({ initialFilter = 'all' }: { initialFilter?: NewsCateg
           {loading ? t.updating : t.refresh}
         </button>
       </div>
-      <div className="mt-1.5 min-h-12">
+      <div className="relative mt-1.5 min-h-12">
+        {!points && !isWriting && (!feed || loading) && !failed && <LoadingTitle />}
         {points || isWriting ? (
           <NewsSummary points={points} writing={isWriting} madeAt={ai?.summary ? when(ai.summary.madeAt, lang) : undefined} />
         ) : feed && !loading && (
@@ -88,7 +90,7 @@ export function NewsPanel({ initialFilter = 'all' }: { initialFilter?: NewsCateg
           ))}
         </div>
         {failed && <p role="alert" className="py-4 text-warn">{t.newsFailed}</p>}
-        {!feed && !failed && <p className="py-6 text-muted">{t.loading}</p>}
+        {!feed && !failed && <><p className="sr-only">{t.loading}</p><LoadingRows rows={4} className="mt-4" /></>}
         {translating && <p role="status" className="mt-4 text-sm text-muted">{t.newsTranslating}</p>}
         {hasTranslations && (
           <p className="mt-4 text-sm text-muted">

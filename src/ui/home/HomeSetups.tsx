@@ -9,6 +9,8 @@ import { setupPath } from '@/src/ui/shell/paths';
 import { MiniChart } from '@/src/ui/technical/MiniChart';
 import { formatBarDate } from '@/src/ui/technical/time';
 import { useInterestingCharts } from '@/src/ui/technical/useInterestingCharts';
+import { LoadingRows } from '@/src/ui/shell/LoadingRows';
+import { TRAIL_ROW, TrailList } from '@/src/ui/shell/TrailList';
 import { HomePart, PartNote, ROW } from './HomePart';
 
 const SHOWN = 3;
@@ -28,14 +30,15 @@ export function HomeSetups({ className }: { className?: string }): JSX.Element {
       {!failed && (!found || !isDone) && (
         <p role="status" className="border-t border-line py-4 text-muted">{found && waiting > 0 ? t.progress(found.scanned, found.scanned + waiting) : t.loading}</p>
       )}
+      {!failed && !found && <LoadingRows rows={2} />}
       {((failed && !found) || (found && !asOf && waiting === 0)) && <PartNote alert>{chart.failed}</PartNote>}
       {asOf && (
         <>
           {shown.length === 0 && isDone && <PartNote>{home.noSetups}</PartNote>}
-          <ul>
+          <TrailList>
             {shown.map(({ ticker, name, own, group, events, closes, guide, touches }) => (
               <li key={ticker} className="border-t border-line">
-                <Link href={setupPath(ticker)} className={`${ROW} items-start gap-x-5`}>
+                <Link href={setupPath(ticker)} {...TRAIL_ROW} className={`${ROW} items-start gap-x-5`}>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-baseline gap-x-2.5">
                       <Ltr className="text-[19px] leading-tight font-medium">{name}</Ltr>
@@ -48,7 +51,7 @@ export function HomeSetups({ className }: { className?: string }): JSX.Element {
                 </Link>
               </li>
             ))}
-          </ul>
+          </TrailList>
           {shown.length > 0 && <p className="border-t border-line pt-3 text-[13px] text-faint">{t.oldPrices(formatBarDate(asOf.t, '1d', lang))}</p>}
         </>
       )}

@@ -6,10 +6,10 @@ import { cardTitle } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { translateNote } from '@/src/i18n/notes';
 import { chartAnchor, type Range, type View } from '@/src/ui/shell/paths';
+import { LABEL } from '@/src/ui/shell/type';
 import { ChartCard } from './ChartCard';
 import { chartGroups, type GroupId } from './groups';
 import { NotReportedList } from './NotReportedList';
-import { LABEL } from '../shell/type';
 
 // Folded charts keep their width, because Recharts complains about a chart that has no size.
 const FOLDED = 'max-lg:invisible max-lg:absolute max-lg:inset-x-0 max-lg:h-0 max-lg:overflow-hidden';

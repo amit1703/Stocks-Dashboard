@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import type { JSX } from 'react';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
+import { LABEL } from '@/src/ui/shell/type';
 import type { PersonOnStock } from '@/src/voices/types';
 import { Credit, MOOD_COLOR, Said } from './parts';
-import { LABEL } from '../shell/type';
 
 /** What the investors one follows think of one stock, in short. The rest is on the Investors screen. */
 export function StockVoices({ people }: { people: PersonOnStock[] }): JSX.Element {

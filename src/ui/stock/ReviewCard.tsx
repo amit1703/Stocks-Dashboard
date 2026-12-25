@@ -7,7 +7,7 @@ import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { translateNote } from '@/src/i18n/notes';
 import { REVIEW_SECTIONS, type Review } from '@/src/review/types';
 import { ASK_BUTTON, askForReading, LEAD_TEXT, Prose, writtenAt } from '@/src/ui/ai/reading';
-import { LABEL } from '../shell/type';
+import { LABEL } from '@/src/ui/shell/type';
 
 const urlOf = (ticker: string) => `/api/company/${encodeURIComponent(ticker)}/review`;
 

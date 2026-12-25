@@ -6,6 +6,7 @@ import { formatDay } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { isOfToday, movesOf } from '@/src/ui/home/today';
 import { useStored } from '@/src/ui/technical/useStored';
+import { LoadingRows, LoadingTitle } from './LoadingRows';
 import { LABEL, Sentence, TITLE } from './type';
 import { Segmented } from './ViewControls';
 import { useOwnSetups } from './useOwnSetups';
@@ -63,21 +64,25 @@ export function WatchlistPanel(): JSX.Element {
 
   return (
     <section aria-labelledby="watchlist-heading">
-      {/* The name of the screen is small, and the largest words say what happened in the list. */}
-      <p className={`flex min-h-5 flex-wrap gap-x-1.5 ${LABEL}`}>
-        {items && items.length > 0 && (
-          <>
-            <span>{t.watchlist}</span>
-            <span role="status" className="font-normal tracking-normal">
-              <span aria-hidden="true">· </span>{updating ? t.watchlistUpdating : pricesDay && t.watchlistPrices(formatDay(pricesDay, lang))}
-            </span>
-          </>
-        )}
-      </p>
-      {/* Hidden while the list is on its way, so that one title does not replace another before the eyes. */}
-      <h1 id="watchlist-heading" className={`mt-2.5 max-w-[22em] ${TITLE} lg:text-[48px] ${items || error ? '' : 'invisible'}`}>
-        {items && items.length > 0 ? <Sentence pieces={t.watchlistTitle(items.length, up, moves.length - up, isOfToday(items))} /> : t.watchlist}
-      </h1>
+      <div className="relative">
+        {!items && !error && <LoadingTitle label />}
+        {/* The name of the screen is small, and the largest words say what happened in the list. */}
+        <p className={`flex min-h-5 flex-wrap gap-x-1.5 ${LABEL}`}>
+          {items && items.length > 0 && (
+            <>
+              <span>{t.watchlist}</span>
+              <span role="status" className="font-normal tracking-normal">
+                <span aria-hidden="true">· </span>{updating ? t.watchlistUpdating : pricesDay && t.watchlistPrices(formatDay(pricesDay, lang))}
+              </span>
+            </>
+          )}
+        </p>
+        {/* Hidden while the list is on its way, so that one title does not replace another before the eyes. */}
+        <h1 id="watchlist-heading" className={`mt-2.5 max-w-[22em] ${TITLE} lg:text-[48px] ${items || error ? '' : 'invisible'}`}>
+          {items && items.length > 0 ? <Sentence pieces={t.watchlistTitle(items.length, up, moves.length - up, isOfToday(items))} /> : t.watchlist}
+        </h1>
+      </div>
+      {!items && !error && <LoadingRows className="mt-8 border-b border-line md:mt-12" />}
       {error && <p role="alert" className="mt-6 text-warn">{error}</p>}
       {items?.length === 0 && <p className="mt-6 text-lg text-muted">{t.watchlistEmpty}</p>}
       {shown.length > 1 && (

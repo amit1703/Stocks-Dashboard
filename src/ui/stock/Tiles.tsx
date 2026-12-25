@@ -10,6 +10,7 @@ import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import { translateNote } from '@/src/i18n/notes';
 import { chartAnchor, type View } from '@/src/ui/shell/paths';
+import { Rolling } from '@/src/ui/shell/Rolling';
 import { cardForView } from './CardChart';
 import { ChangeBadge } from './ChangeBadge';
 
@@ -31,7 +32,10 @@ const TILE = 'flex min-w-0 flex-col gap-0.5 lg:flex-1 lg:border-s lg:border-pane
 const LABEL = 'text-xs text-muted sm:text-sm';
 const VALUE = 'text-xl font-semibold leading-tight sm:text-[1.75rem] [font-variant-numeric:proportional-nums]';
 
-/** The figures of the latest period. This is the one place on the page that states them; each leads to its chart. */
+/**
+ * The figures of the latest period. This is the one place on the page that states them; each leads to its chart.
+ * When the reader moves between quarters and years, each figure rolls to the new one.
+ */
 export function Tiles({ tiles: all, periods, currency, isFinancial = false }: {
   tiles: Tile[]; periods: Period[]; currency: string; isFinancial?: boolean;
 }): JSX.Element {
@@ -46,7 +50,7 @@ export function Tiles({ tiles: all, periods, currency, isFinancial = false }: {
       {tiles.map((tile) => (
         <a key={tile.id} href={`#${chartAnchor(CHART_OF[tile.id])}`} data-testid={`tile-${tile.id}`} className={`group ${TILE}`}>
           <span className={`${LABEL} group-hover:underline`}>{metricLabel(tile.metric, lang)}</span>
-          <span className={`mt-auto ${VALUE}`}><Ltr>{formatValue(tile.value, tile.unit, currency)}</Ltr></span>
+          <span className={`mt-auto ${VALUE}`}><Ltr><Rolling text={formatValue(tile.value, tile.unit, currency)} /></Ltr></span>
           {!isAnnual && <ChangeBadge label="QoQ" change={tile.qoq} changeUnit={tile.changeUnit} />}
           <ChangeBadge label="YoY" change={tile.yoy} changeUnit={tile.changeUnit} />
         </a>
@@ -101,7 +105,7 @@ export function MarketTiles({ page, view, href }: { page: CompanyPageData; view:
           {hasMultiples && valuation.series.map((s) => (
             <Link key={s.metric} href={href} data-testid={`tile-${s.metric}`} className={`group ${TILE}`}>
               <span className={`${LABEL} group-hover:underline`}>{metricLabel(s.metric, lang)}</span>
-              <span className={`mt-auto ${VALUE}`}><Ltr>{formatValue(s.points.at(-1)?.value ?? null, 'ratio')}</Ltr></span>
+              <span className={`mt-auto ${VALUE}`}><Ltr><Rolling text={formatValue(s.points.at(-1)?.value ?? null, 'ratio')} /></Ltr></span>
             </Link>
           ))}
         </TileRow>

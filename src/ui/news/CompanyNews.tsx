@@ -8,8 +8,9 @@ import { formatDay } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import type { CompanyNews as News } from '@/src/news/types';
+import { LoadingRows } from '@/src/ui/shell/LoadingRows';
+import { LABEL } from '@/src/ui/shell/type';
 import { fetchCompanyNews } from './newsApi';
-import { LABEL } from '../shell/type';
 
 /** A few headlines about one company. The page never waits for them, and they never wait for their translation. */
 export function CompanyNews({ ticker }: { ticker: string }): JSX.Element {
@@ -36,7 +37,7 @@ export function CompanyNews({ ticker }: { ticker: string }): JSX.Element {
     <section aria-labelledby="company-news-title">
       <h2 id="company-news-title" className={LABEL}>{t.companyNews.title}</h2>
       {failed && !news && <p className="mt-4 text-muted">{t.companyNews.failed}</p>}
-      {!failed && !news && <p role="status" className="mt-4 text-muted">{t.companyNews.loading}</p>}
+      {!failed && !news && <><p role="status" className="sr-only">{t.companyNews.loading}</p><LoadingRows rows={2} className="mt-3 max-w-[52rem]" /></>}
       {news?.stories.length === 0 && <p className="mt-4 text-muted">{t.companyNews.none}</p>}
       {news && news.stories.length > 0 && (
         <ul className="mt-3 max-w-[52rem] space-y-4">

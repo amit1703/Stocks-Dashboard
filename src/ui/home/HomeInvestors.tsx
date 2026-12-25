@@ -6,7 +6,7 @@ import { Credit, MOOD_COLOR, Said, type Names } from '@/src/ui/voices/parts';
 import { fetchStoredVoices } from '@/src/ui/voices/useVoices';
 import type { Picture, Point, VoicesPage } from '@/src/voices/types';
 import { LABEL } from '@/src/ui/shell/type';
-import { HomePart, PartNote } from './HomePart';
+import { HomePart, PartLoading, PartNote } from './HomePart';
 
 interface Line extends Point { kind: 'agree' | 'disagree' | null }
 
@@ -35,7 +35,8 @@ export function HomeInvestors({ className }: { className?: string }): JSX.Elemen
   return (
     <HomePart id="investors" title={home.investors} more={{ name: home.investorsMore, href: '/investors' }} className={className}>
       {failed && <PartNote alert>{t.failed}</PartNote>}
-      {!failed && !picture && <PartNote>{page ? t.empty : loading}</PartNote>}
+      {!failed && !page && <PartLoading rows={2}>{loading}</PartLoading>}
+      {!failed && page && !picture && <PartNote>{t.empty}</PartNote>}
       {page && picture && (
         <>
           <div className="flex flex-wrap gap-x-16 gap-y-8 border-t border-line pt-5">

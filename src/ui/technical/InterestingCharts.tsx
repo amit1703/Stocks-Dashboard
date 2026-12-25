@@ -7,7 +7,9 @@ import { Ltr } from '@/src/i18n/Ltr';
 import { inSetupOrder, type InterestingStock } from '@/src/technical/interesting';
 import { SETUP_GROUPS } from '@/src/technical/setups';
 import { setupPath } from '@/src/ui/shell/paths';
+import { LoadingRows, LoadingTitle } from '@/src/ui/shell/LoadingRows';
 import { StockRow } from '@/src/ui/shell/StockRow';
+import { TrailList } from '@/src/ui/shell/TrailList';
 import { LABEL, Sentence, TITLE } from '@/src/ui/shell/type';
 import { useWatchlist, type Watchlist } from '@/src/ui/shell/useWatchlist';
 import { changeColor } from './changeColor';
@@ -60,13 +62,17 @@ export function InterestingCharts(): JSX.Element {
       {/* The name of the screen is small, and the largest words say how many charts stand out. */}
       <p className={LABEL}>{t.title}</p>
       {/* Hidden while the first answer is on its way, so that one title does not replace another before the eyes. */}
-      <h1 className={`mt-2.5 max-w-[22em] ${TITLE} lg:text-[48px] ${found || failed ? '' : 'invisible'}`}>
-        {all.length > 0 ? <Sentence pieces={t.found(all.length, own.length)} /> : found && asOf && waiting === 0 ? t.none : t.title}
-      </h1>
+      <div className="relative mt-2.5">
+        {!found && !failed && <LoadingTitle />}
+        <h1 className={`max-w-[22em] ${TITLE} lg:text-[48px] ${found || failed ? '' : 'invisible'}`}>
+          {all.length > 0 ? <Sentence pieces={t.found(all.length, own.length)} /> : found && asOf && waiting === 0 ? t.none : t.title}
+        </h1>
+      </div>
       <p className="mt-4 max-w-[70ch] text-muted">{t.intro}</p>
       {!failed && (!found || waiting > 0) && (
         <p role="status" className="mt-10 text-muted">{found ? t.progress(found.scanned, found.scanned + waiting) : t.loading}</p>
       )}
+      {!failed && !found && <LoadingRows className="mt-6 border-b border-line" />}
       {((failed && !found) || (found && !asOf && waiting === 0)) && <p role="alert" className="mt-10 text-warn">{chart.failed}</p>}
       {found && asOf && (
         <>
@@ -74,9 +80,9 @@ export function InterestingCharts(): JSX.Element {
             <section aria-labelledby="group-own" className="mt-12">
               <h2 id="group-own" className={LABEL}>{t.own}</h2>
               {own.length === 0 ? waiting === 0 && <p className="mt-1 text-muted">{t.noneOwn}</p> : (
-                <ul className="mt-3 border-b border-line">
+                <TrailList className="mt-3 border-b border-line">
                   {own.map((stock) => <StockItem key={stock.ticker} stock={stock} complete={asOf.complete} watchlist={watchlist} group={chart.setupNames[stock.group]} isMarked={stock.strong} />)}
-                </ul>
+                </TrailList>
               )}
             </section>
           )}
@@ -86,9 +92,9 @@ export function InterestingCharts(): JSX.Element {
               <p className="mt-1 max-w-[70ch] text-sm text-muted">{t.strongRule}</p>
               {strongWaiting && <p role="status" className="mt-2 text-muted">{t.readingReports}</p>}
               {strong.length === 0 ? !strongWaiting && waiting === 0 && <p className="mt-2 text-muted">{t.noneStrong(own.some((stock) => stock.strong))}</p> : (
-                <ul className="mt-3 border-b border-line">
+                <TrailList className="mt-3 border-b border-line">
                   {strong.map((stock) => <StockItem key={stock.ticker} stock={stock} complete={asOf.complete} watchlist={watchlist} group={chart.setupNames[stock.group]} />)}
-                </ul>
+                </TrailList>
               )}
             </section>
           )}
@@ -103,9 +109,9 @@ export function InterestingCharts(): JSX.Element {
                   <section key={group} aria-labelledby={`group-${group}`} className="mt-8">
                     <h3 id={`group-${group}`} className="text-lg font-medium">{t.groups[group]}</h3>
                     <p className="mt-1 max-w-[70ch] text-sm text-muted">{t.rules[group]}</p>
-                    <ul className="mt-3 border-b border-line">
+                    <TrailList className="mt-3 border-b border-line">
                       {stocks.map((stock) => <StockItem key={stock.ticker} stock={stock} complete={asOf.complete} watchlist={watchlist} />)}
-                    </ul>
+                    </TrailList>
                   </section>
                 );
               })}
