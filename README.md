@@ -106,6 +106,8 @@ The prompts are in `src/news/summarize.ts` and `src/news/translate.ts`.
 - The model can misunderstand, or mix up who said what when several people talk. A point of the general picture is dropped when it has no video, or a figure that the notes of its videos do not contain.
 - `npm run voices-check` summarizes the newest video of the first person in the list and prints the result, without storing it.
 
+On the page of a stock, under the charts, is what these people said about it in the last 60 days. It comes from the stored summaries, so it costs nothing, and it is missing when nobody spoke about the stock.
+
 The prompts are in `src/voices/watch.ts` and `src/voices/picture.ts`, and the limits are constants at the top of `src/server/voices.ts`.
 
 ## Technical

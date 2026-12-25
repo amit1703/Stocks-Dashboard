@@ -2,40 +2,17 @@
 
 import Link from 'next/link';
 import { useState, type JSX, type ReactNode } from 'react';
-import { isolateLatin } from '@/src/i18n/bidi';
 import { formatDay } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import { translateNote } from '@/src/i18n/notes';
 import { when } from '@/src/ui/news/Story';
 import { stockPath } from '@/src/ui/shell/paths';
-import type { Mood, Point, StockTalk, Text, VideoLink, VoicePerson, VoicesPage } from '@/src/voices/types';
+import type { Point, StockTalk, VoicePerson, VoicesPage } from '@/src/voices/types';
+import { Credit, MOOD_COLOR, Said, type Names } from './parts';
 import { useVoices } from './useVoices';
 
 const STOCKS_SHOWN = 8;
-const MOOD_COLOR: Record<Mood, string> = { bullish: 'text-pos', bearish: 'text-neg', mixed: 'text-warn', none: 'text-muted' };
-
-type Names = Record<string, Text>;
-
-function Said({ text }: { text: Text }): JSX.Element {
-  const lang = useLang();
-  return <>{lang === 'he' ? isolateLatin(text.he) : text.en}</>;
-}
-
-/** Who said it and when, as a link to the video. */
-function Credit({ link, names }: { link: VideoLink; names: Names }): JSX.Element {
-  const lang = useLang();
-  const t = useMessages().voices;
-  const name = names[link.personId]?.[lang] ?? '';
-  return (
-    <a
-      href={link.url} title={link.title} aria-label={t.watch(name, link.title)} target="_blank" rel="noopener noreferrer"
-      className="inline-block text-sm text-muted underline decoration-panel-border underline-offset-4 hover:text-text"
-    >
-      <bdi>{name}</bdi>, {formatDay(link.publishedAt, lang)}
-    </a>
-  );
-}
 
 function Points({ points, names, empty }: { points: Point[]; names: Names; empty?: string }): JSX.Element {
   if (points.length === 0) return <p className="mt-3 text-muted">{empty}</p>;

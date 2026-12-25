@@ -11,12 +11,14 @@ import { forgetFailures, listVideos, recordFailure, saveNotes, saveVideos, type 
 import { feedUrl, parseVideoFeed, videoUrl } from '@/src/voices/feed';
 import { PEOPLE, type Person } from '@/src/voices/people';
 import { drawPicture, linkOf, type ReadVideo } from '@/src/voices/picture';
-import type { Picture, StockTalk, VoicesPage } from '@/src/voices/types';
+import type { PersonOnStock, Picture, StockTalk, VoicesPage } from '@/src/voices/types';
 import { watchVideo } from '@/src/voices/watch';
 import { DAY, MINUTE } from './cached';
 import { ensureTickers, isFixtureMode, liveDeps, type LiveDeps } from './live';
 
 const WINDOW_DAYS = 10;            // how far back the screen looks, and so how much is caught up after a break
+const STOCK_DAYS = 60;             // the page of a stock looks further back, because a view of one company lasts longer
+const STOCK_OPINIONS = 3;          // of each person, the newest first
 const CHECK_EVERY = 30 * MINUTE;
 const RETRY = 30 * MINUTE;         // after a failure; four times longer after each further one of the same video
 const BETWEEN_VIDEOS = MINUTE;     // the free tier limits what is sent in a minute, and the news uses the same key
@@ -109,6 +111,24 @@ export function readVoices(given?: VoicesDeps): VoicesPage {
     })),
     stocks: stockTalk(read, db),
   };
+}
+
+/** What the people in the list said about one stock in the videos that were read. Nothing is asked for, so it costs nothing. */
+export function voicesOnStock(ticker: string, given?: VoicesDeps): PersonOnStock[] {
+  if (!given && isFixtureMode()) {
+    const { people, stocks } = sample as VoicesPage;
+    return (stocks.find((talk) => talk.ticker === ticker)?.opinions ?? [])
+      .map((opinion) => ({ person: opinion.personId, name: people.find(({ id }) => id === opinion.personId)!.name, opinions: [opinion] }));
+  }
+  const { live: { db, now }, people } = given ?? voicesDeps();
+  const videos = listVideos(db, new Date(now().getTime() - STOCK_DAYS * DAY)).filter(isRead);
+  return people.map(({ id, name }) => ({
+    person: id, name,
+    opinions: videos.filter(({ personId }) => personId === id).flatMap((video) => video.notes.stocks
+      .filter((stock) => stock.ticker === ticker)
+      .map(({ mood, text, at }) => ({ personId: id, mood, text, link: linkOf(video, at) }))).slice(0, STOCK_OPINIONS),
+  })).filter(({ opinions }) => opinions.length > 0)
+    .sort((a, b) => b.opinions[0].link.publishedAt.localeCompare(a.opinions[0].link.publishedAt));
 }
 
 async function checkChannels({ live: { db, now }, fetchText, people }: VoicesDeps, state: State): Promise<void> {

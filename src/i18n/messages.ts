@@ -188,6 +188,13 @@ const en = {
     notRead: 'not summarized yet',
     onYouTube: (channel: string) => `${channel} on YouTube`,
     watch: (person: string, title: string) => `Watch ${person}: ${title}`,
+    onStock: {
+      menu: 'Investors',
+      title: 'What the investors you follow think',
+      earlier: (count: number) => (count === 1 ? 'What was said before' : `What was said before, in ${count} videos`),
+      madeBy: 'Their opinions, summarized by AI from their videos. Not advice.',
+      more: 'More from them',
+    },
     madeBy: 'Written by AI that watched the videos. It can misunderstand, or mix up who said what, so open the video before relying on it.',
   },
 
@@ -574,6 +581,13 @@ const he: Messages = {
     notRead: 'עדיין לא סוכם',
     onYouTube: (channel) => `${isolate(channel)} ביוטיוב`,
     watch: (person, title) => `לצפייה: ${person}, ${isolate(title)}`,
+    onStock: {
+      menu: 'המשקיעים',
+      title: 'מה חושבים המשקיעים שברשימה שלך',
+      earlier: (count) => (count === 1 ? 'מה נאמר קודם' : `מה נאמר קודם, ב-${count} סרטונים`),
+      madeBy: 'הדעות שלהם, בסיכום של בינה מלאכותית מתוך הסרטונים. לא המלצה.',
+      more: 'עוד מהם',
+    },
     madeBy: 'נכתב על ידי בינה מלאכותית שצפתה בסרטונים. היא יכולה לטעות בהבנה או לבלבל בין הדוברים, ולכן כדאי לפתוח את הסרטון לפני שמסתמכים עליו.',
   },
 
