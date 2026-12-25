@@ -6,7 +6,7 @@ import { createManualSource } from '@/src/sources/manual';
 import type { RawFact } from '@/src/sources/types';
 import { getOverride } from '@/src/store/overrides';
 import { assemblePage, type AssembleInput } from './assemble';
-import { companyTypeFromSic } from './companyType';
+import { companyTypeFromSic, isFinancialCompany } from './companyType';
 
 const NO_QUARTERS = 'Quarterly data is not available for this company because it reports to the SEC only once a year.';
 const quote: StockPrice = { value: 100, currency: 'USD', asOf: '2026-12-23T00:00:00.000Z', change: 0.01, high52w: 120, low52w: 60, source: 'yahoo' };
@@ -94,10 +94,36 @@ test('SNOW: inventory is not reported', () => {
   expect(card(page, 'inventory').status).toBe('notReported');
 });
 
-test('a share count that jumps without a known split is named in a notice', () => {
+test('a share count that jumps after an unclear restatement is named in a notice', () => {
   const facts = recordedFacts('AMD').map((f) =>
-    f.metric === 'sharesDiluted' && f.end > '2026-01-01' ? { ...f, value: f.value * 2 } : f);
+    f.metric !== 'sharesDiluted' ? f : f.end > '2026-01-01' ? { ...f, value: f.value * 2 } : { ...f, unclearBasis: true });
   expect(texts(assemblePage(input('AMD', facts)))).toContain('Some share figures may not be adjusted for a stock split.');
+});
+
+test('new shares are not called a split (Snowflake, listed in 2020)', () => {
+  expect(texts(build('SNOW', { sic: '7372' }))).toEqual([]);
+});
+
+test('a financial company is one with the code of a bank, broker or lender and without an operating profit', () => {
+  const some = (metric: RawFact['metric'], end: string): RawFact => ({ metric, start: null, end, value: 1, currency: 'USD', form: '10-Q', filed: end, source: 'sec' });
+  const sofi = [some('netIncome', '2026-09-30'), some('operatingIncome', '2021-03-31')];
+  expect(['6199', '6211', '6021', '7372', '6331', undefined].map((sic) => isFinancialCompany(sic, sofi))).toEqual([true, true, true, false, false, false]);
+  expect(isFinancialCompany('6199', [...sofi, some('operatingIncome', '2026-09-30')])).toBe(false); // Coinbase
+});
+
+test('a financial company shows only the figures that fit it, and says why', () => {
+  const facts = recordedFacts('MSFT').filter((f) => f.metric !== 'operatingIncome');
+  const page = assemblePage(input('BANK', facts, { sic: '6021' }));
+  expectValid(page);
+  expect(page.company.isFinancial).toBe(true);
+  expect(texts(page)).toEqual([expect.stringMatching(/^This is a financial company/)]);
+  for (const id of ['freeCashFlow', 'capex', 'cashDebt', 'inventory'] as const) {
+    expect(card(page, id)).toMatchObject({ status: 'notReported', note: 'Not shown for a financial company.' });
+  }
+  expect(card(page, 'margins')).toMatchObject({ status: 'partial', note: 'Gross and operating margin do not fit a financial company.' });
+  expect(card(page, 'margins').series.map((s) => s.points.at(-1)!.value !== null)).toEqual([false, false, true]);
+  expect(['revenue', 'earnings', 'shares', 'valuation'].map((id) => card(page, id as CardId).status)).toEqual(['ok', 'ok', 'ok', 'ok']);
+  expect(assemblePage(input('MSFT', facts, { sic: '7372' })).company).not.toHaveProperty('isFinancial');
 });
 
 test('a symbol without structured filings gives an empty page with a reason', () => {

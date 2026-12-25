@@ -22,6 +22,8 @@ Open <http://localhost:3000>. From a phone on the same Wi-Fi, open `http://<mac-
 
 After a change to `.env.local`, stop it and start it again.
 
+The watchlist and everything that was loaded are in `data/app.db`. Styles are read only from `app/` and `src/` (see the top of `app/globals.css`), so that writing to this file does not rebuild the open pages. Keep class names in these two folders.
+
 ## Settings
 
 `.env.local` stays on your computer and is never committed.
@@ -66,6 +68,8 @@ The figures come from the same company pages as `/stock/NVDA`, at most four comp
 In both opening lists and in the search results, a check marks the stocks of your watchlist, and a plus adds another one.
 
 ### The page of a stock
+
+A bank, broker or lender shows only the figures that fit one; the rule is in `src/server/companyType.ts`.
 
 `/stock/NVDA` opens with the market cap, 52-week range, next report and valuation multiples, and under them the figures of the latest period, which lead to their charts. Under them are the charts of each question (growth, profitability, cash, balance sheet), two in a row. On a phone each question opens with one chart, and a button opens the others. Which charts belong together, and which comes first, is decided by the order in `src/ui/stock/groups.ts`.
 

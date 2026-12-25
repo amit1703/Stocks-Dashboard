@@ -1,3 +1,4 @@
+import type { PeriodTable } from './derive';
 import { flagPossibleSplits } from './splits';
 import { table } from './testing';
 import { computeValuation } from './valuation';
@@ -24,8 +25,14 @@ test('a missing quarter leaves its multiple out', () => {
   expect(computeValuation(table({ ...base, epsDiluted: [9, 1, null, 1, 1] }), 100)).toEqual({ pe: null, ps: 8, pfcf: 40 });
 });
 
-test('no P/E when the share count jumps within the four quarters', () => {
-  const t = flagPossibleSplits(table({ ...base, sharesDiluted: [9, 9, 9, 36, 36] }));
+/** The quarters with this share count may be on an older basis than the others. */
+const unclear = (t: PeriodTable, count: number): PeriodTable => {
+  t.values.sharesDiluted!.forEach((cell) => { if (cell?.value === count) cell.unclearBasis = true; });
+  return t;
+};
+
+test('no P/E when a possible split falls within the four quarters', () => {
+  const t = flagPossibleSplits(unclear(table({ ...base, sharesDiluted: [9, 9, 9, 36, 36] }), 9));
   expect(computeValuation(t, 100)).toMatchObject({ pe: null, ps: 36 });
-  expect(computeValuation(flagPossibleSplits(table({ ...base, sharesDiluted: [9, 36, 36, 36, 36] })), 100).pe).toBe(20);
+  expect(computeValuation(flagPossibleSplits(unclear(table({ ...base, sharesDiluted: [9, 36, 36, 36, 36] }), 9)), 100).pe).toBe(20);
 });

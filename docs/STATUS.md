@@ -56,11 +56,11 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - **Quarters from Alpha Vantage have no EPS**, so P/E is empty for these companies. Its statements do not include EPS, and its separate earnings report gives adjusted EPS without a currency, which cannot stand next to the SEC's figures. Its share counts are shares outstanding, not diluted. The page says so.
 - **The watchlist** shows the revenue growth from your last visit to each company. A company you never opened has none.
 - **Days of the next reports** marked "around" are estimates, and days from the calendar can still be moved by the company.
-- **The stock split warning** also appears where a company listed on the stock market and its share count jumped (SNOW, PLTR, CRWV). Nothing is wrong with the figures there.
+- **The stock split warning** appears for SEC figures only when a company restated its share counts by a ratio that is not a known split, and for other sources whenever the count jumps by more than 40%.
 - **The strong companies** are found by fixed limits, so a company just under one is left out. Debt is taken as the reports name it: a company without a debt figure (PLTR, ANET) passes that check, and nothing is said about its debt. AppLovin is left out because it no longer reports capex, so it has no free cash flow figure.
 - **NVDA** did not report capex separately for the first three quarters of fiscal 2023, and **SNOW** its share count for Q1 of fiscal 2025. They show as missing.
 - **AMZN** has no R&D figure, because it reports "technology and infrastructure" instead.
-- **Banks and insurers** show only what fits: JPM has no revenue, margins or cash flow cards.
+- **Banks, brokers and lenders** (SOFI, HOOD, JPM) show revenue net of interest expense, net income and net margin, EPS, shares, P/E and P/S, and a line that says why the rest is missing. They are found by their SEC industry code, when they report no operating profit (`src/server/companyType.ts`). Companies such as Coinbase and BlackRock report one, so they show everything. Insurers show what they report.
 - **Funds** such as SPY open with empty cards and a notice.
 - A foreign company that reports in dollars, and whose US share stands for several ordinary shares, would get wrong P/S and P/FCF, and possibly a wrong P/E.
 - When the newest quarter lacks a figure, the sentence above the chart describes the latest quarter that has it, and that quarter is named beside the title.

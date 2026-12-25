@@ -35,8 +35,19 @@ test('several splits after a filing are combined, and other metrics are left alo
   expect(facts[0].value).toBe(632);
 });
 
+/** The same table from a source that gives no evidence of splits. */
+const elsewhere = (t: PeriodTable): PeriodTable => ({ ...t, values: Object.fromEntries(Object.entries(t.values).map(([metric, row]) =>
+  [metric, row.map((cell) => cell && { ...cell, source: 'alphavantage' as const })])) });
+
+test('a jump in the SEC figures is new shares, unless the counts before it are on an unclear basis', () => {
+  const listing = table({ sharesDiluted: [100, 220, 230], epsDiluted: [1, 1, 1] }); // SoFi and Robinhood in 2021
+  expect(flagged(flagPossibleSplits(listing), 'sharesDiluted')).toEqual([]);
+  listing.values.sharesDiluted![0]!.unclearBasis = true;
+  expect(flagged(flagPossibleSplits(listing), 'sharesDiluted')).toEqual(['FY2024-Q2']);
+});
+
 test('a jump is found across a missing quarter, and for a reverse split', () => {
-  expect(flagged(flagPossibleSplits(table({ sharesDiluted: [100, null, 200], epsDiluted: [2, 2, 1] })), 'sharesDiluted')).toEqual(['FY2024-Q3']);
-  expect(flagged(flagPossibleSplits(table({ sharesDiluted: [100, 50, 51], epsDiluted: [1, 2, 2] })), 'epsDiluted')).toEqual(['FY2024-Q2']);
-  expect(flagged(flagPossibleSplits(table({ sharesDiluted: [100, 130, 95], epsDiluted: [1, 1, 1] })), 'sharesDiluted')).toEqual([]);
+  expect(flagged(flagPossibleSplits(elsewhere(table({ sharesDiluted: [100, null, 200], epsDiluted: [2, 2, 1] }))), 'sharesDiluted')).toEqual(['FY2024-Q3']);
+  expect(flagged(flagPossibleSplits(elsewhere(table({ sharesDiluted: [100, 50, 51], epsDiluted: [1, 2, 2] }))), 'epsDiluted')).toEqual(['FY2024-Q2']);
+  expect(flagged(flagPossibleSplits(elsewhere(table({ sharesDiluted: [100, 130, 95], epsDiluted: [1, 1, 1] }))), 'sharesDiluted')).toEqual([]);
 });

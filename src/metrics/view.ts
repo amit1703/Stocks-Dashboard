@@ -57,12 +57,14 @@ function describeGaps(gaps: Series[], periods: Period[]): string {
 function availability(id: CardId, series: Series[], periods: Period[], isAnnual: boolean,
   isReported: (m: MetricId) => boolean, notProvided: NonNullable<ViewOptions['notProvided']> = {}): Availability {
   // Its card also plots revenue growth, which every company has.
-  if (id === 'inventory' && !isReported('inventory')) return { status: 'notReported' };
+  if (id === 'inventory' && !isReported('inventory')) return { status: 'notReported', ...(notProvided.inventory && { note: notProvided.inventory }) };
 
   const expected = series.filter((s) => !(isAnnual && s.metric === 'revenueGrowthQoQ'));
   const empty = expected.filter(isEmpty);
   const tooShort = empty.filter((s) => GROWTH.includes(s.metric) && isReported(s.metric === 'inventoryGrowthYoY' ? 'inventory' : 'revenue'));
   if (empty.length === expected.length) {
+    const reason = expected.map((s) => notProvided[s.metric]).find(Boolean);
+    if (reason) return { status: 'notReported', note: reason };
     return tooShort.length > 0
       ? { status: 'unavailable', note: 'There is not enough history to show this yet.' }
       : { status: 'notReported' };
@@ -72,7 +74,7 @@ function availability(id: CardId, series: Series[], periods: Period[], isAnnual:
   const notReported = empty.filter((s) => !tooShort.includes(s) && !notProvided[s.metric]);
   const gaps = expected.filter((s) => !empty.includes(s) && s.points.some((p) => p.value === null));
   const notes = [
-    ...empty.map((s) => notProvided[s.metric] ?? false),
+    ...new Set(empty.map((s) => notProvided[s.metric] ?? false)),
     notReported.length > 0 && `Not reported: ${labels(notReported)}.`,
     tooShort.length > 0 && `Not enough history yet: ${labels(tooShort)}.`,
     gaps.length > 0 && describeGaps(gaps, periods),
