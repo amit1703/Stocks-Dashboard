@@ -157,7 +157,7 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
       {/* All that stands over the chart is kept low, so that the candles start near the top of the screen. */}
       <div className="space-y-3">
         <header className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 sm:gap-x-5 sm:pt-3">
-          <h1 className="flex min-w-0 flex-wrap items-baseline gap-x-3 text-3xl font-semibold tracking-tight">
+          <h1 className="flex min-w-0 flex-wrap items-baseline gap-x-3 text-[30px] leading-tight font-light tracking-[-0.01em]">
             {ticker}{' '}
             {page && <span className="text-base font-normal tracking-normal text-muted max-sm:hidden"><Ltr>{page.name}</Ltr></span>}
           </h1>
