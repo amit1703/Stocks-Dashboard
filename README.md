@@ -53,9 +53,11 @@ The day of the next report comes from Alpha Vantage's calendar, one request a da
 
 The figures come from the same company pages as `/stock/NVDA`, at most four companies at a time, and a company is loaded again only when its stored page is more than three days old. TSM reports to the SEC only once a year, so it is on the list only with an Alpha Vantage key, and takes 3 of its 25 daily requests once a week.
 
+In both opening lists and in the search results, a check marks the stocks of your watchlist, and a plus adds another one.
+
 ### The page of a stock
 
-`/stock/NVDA` opens with the figures of the latest period and the valuation multiples. Each one leads to its chart. Under them is one chart for each question (growth, profitability, cash, balance sheet), and a button opens the other charts of that question. Which charts belong together, and which comes first, is decided by the order in `src/ui/stock/groups.ts`.
+`/stock/NVDA` opens with the market cap, 52-week range, next report and valuation multiples, and under them the figures of the latest period, which lead to their charts. Under them is one chart for each question (growth, profitability, cash, balance sheet), and a button opens the other charts of that question. Which charts belong together, and which comes first, is decided by the order in `src/ui/stock/groups.ts`.
 
 The sentence above a chart says where the company stands without repeating the figures. The rules are in `src/explain/sentences.ts`, and the wording is in `src/explain/phrases.ts`.
 

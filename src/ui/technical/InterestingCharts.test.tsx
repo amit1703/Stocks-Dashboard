@@ -14,7 +14,8 @@ const NVDA: InterestingStock = {
 };
 const found = (stocks: InterestingStock[], rest: Partial<Found> = {}): Found =>
   ({ stocks, scanned: 30, failed: [], sources: ['yahoo'], asOf: { t: T, complete: true }, ...rest });
-const serve = (body: unknown, status = 200) => vi.stubGlobal('fetch', vi.fn(async () => Response.json(body, { status })));
+const serve = (body: unknown, status = 200) => vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+  (url === '/api/watchlist/tickers' ? Response.json(['NVDA']) : Response.json(body, { status }))));
 const show = (lang: Lang = 'en') => render(<LanguageProvider lang={lang}><InterestingCharts /></LanguageProvider>);
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.unstubAllGlobals());
@@ -26,6 +27,7 @@ test('a stock stands in its group with its price, a small chart and what happene
   const link = within(group).getByRole('link');
   expect(link).toHaveAttribute('href', '/technical/NVDA');
   expect(link).toHaveTextContent('NVIDIA');
+  expect(within(group).getByRole('button', { name: 'Remove NVDA from watchlist' })).toBeInTheDocument();
   expect(within(link).getByText('$212.40')).toBeInTheDocument();
   expect(within(link).getByText('+3.1%')).toHaveClass('text-pos');
   expect(within(link).getByRole('img', { name: 'Closing prices of the last three months' })).toBeInTheDocument();
@@ -39,8 +41,8 @@ test('it asks with the sensitivity that was chosen on the chart page', async () 
   serve(found([]));
   show();
   await screen.findByText(/No chart stands out/);
-  expect(fetch).toHaveBeenCalledTimes(1);
   expect(fetch).toHaveBeenCalledWith('/api/technical/interesting?strength=8', undefined);
+  expect(vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes('interesting'))).toHaveLength(1);
 });
 
 const SENTENCES: [SetupEvent, complete: boolean, en: string, he: string][] = [

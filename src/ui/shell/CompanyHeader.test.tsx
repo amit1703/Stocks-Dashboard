@@ -11,7 +11,7 @@ test('shows the company, and its price with the date', async () => {
   render(<CompanyHeader page={page} />);
   expect(screen.getByRole('heading', { name: 'NVDA NVIDIA Corp' })).toBeInTheDocument();
   expect(screen.getByText('$212.40')).toBeInTheDocument();
-  expect(screen.getByTitle("Change on the day")).toHaveTextContent('+1.2%');
+  expect(screen.getByTitle('Daily change')).toHaveTextContent('+1.2%');
   expect(screen.getByText('Price as of Dec 23, 2026')).toBeInTheDocument();
   expect(await screen.findByRole('button', { name: 'Add to watchlist' })).toBeEnabled();
 });

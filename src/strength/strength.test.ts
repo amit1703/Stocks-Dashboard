@@ -22,8 +22,8 @@ const check = (change?: Parameters<typeof company>[0]) => assessStrength(company
 const failed = (name: string) => [{ kind: 'failed', check: name }];
 const last4 = (before: number | null, after: number | null) => [before, before, before, before, after, after, after, after];
 
-test('a healthy company passes, with a reason for margin and debt', () => {
-  expect(check()).toMatchObject({ obstacles: [], concerns: [], reasons: ['marginGood', 'netCash'],
+test('a healthy company passes, and its figures are of the last twelve months', () => {
+  expect(check()).toMatchObject({ obstacles: [], concerns: [], currency: 'USD',
     growth: 0.2, freeCashFlow: 40, netCash: 10, period: 'Q3 FY27' });
   expect(check().margin).toEqual({ metric: 'operatingMargin', value: expect.closeTo(0.3) });
 });
@@ -35,19 +35,19 @@ test.each([
   ['twelve months of negative free cash flow', { freeCashFlow: -1 }, 'cashFlow'],
   ['debt that takes more than three years of cash flow', { totalDebt: 171 }, 'debt'],
 ] as const)('%s keeps a company off the list', (_, change, name) => {
-  expect(check(change as Parameters<typeof company>[0])).toMatchObject({ obstacles: failed(name), reasons: [] });
+  expect(check(change as Parameters<typeof company>[0])).toMatchObject({ obstacles: failed(name) });
 });
 
 test('a margin of 10% is enough when it improves', () => {
-  expect(check({ operatingMargin: last4(0.08, 0.12) })).toMatchObject({ obstacles: [], reasons: ['marginUp', 'netCash'] });
+  expect(check({ operatingMargin: last4(0.08, 0.12) })).toMatchObject({ obstacles: [] });
 });
 
 test('debt of up to three years of free cash flow is reasonable', () => {
-  expect(check({ totalDebt: 170 })).toMatchObject({ obstacles: [], netCash: -120, reasons: ['marginGood', 'debtCovered'] });
+  expect(check({ totalDebt: 170 })).toMatchObject({ obstacles: [], netCash: -120 });
 });
 
 test('a company that reports no debt passes, and nothing is said about its debt', () => {
-  expect(check({ totalDebt: null })).toMatchObject({ obstacles: [], netCash: null, reasons: ['marginGood'] });
+  expect(check({ totalDebt: null })).toMatchObject({ obstacles: [], netCash: null });
 });
 
 test('a debt that is reported once a year counts for the whole year', () => {
@@ -78,7 +78,7 @@ test('a lower margin and a negative last quarter are named on a company that sti
 });
 
 test('figures that are too old are not judged', () => {
-  expect(assessStrength(loadSamplePage('TSM')!, NOW)).toMatchObject({ obstacles: [{ kind: 'outdated' }], reasons: [] });
+  expect(assessStrength(loadSamplePage('TSM')!, NOW)).toMatchObject({ obstacles: [{ kind: 'outdated' }] });
 });
 
 test('a company that reports once a year is judged by its years', () => {

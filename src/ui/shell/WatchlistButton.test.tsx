@@ -8,7 +8,7 @@ function serve(tickers: string[], writeStatus = 204) {
   fetchMock.mockReset().mockImplementation(async (_url: string, init?: RequestInit) =>
     init?.method
       ? new Response(null, { status: writeStatus })
-      : Response.json(tickers.map((ticker) => ({ ticker, name: ticker, price: null, revenueGrowthYoY: null }))));
+      : Response.json(tickers));
 }
 beforeEach(() => vi.stubGlobal('fetch', fetchMock));
 afterEach(() => vi.unstubAllGlobals());
