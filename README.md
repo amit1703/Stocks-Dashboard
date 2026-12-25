@@ -107,7 +107,8 @@ With `GEMINI_API_KEY`, each filter of the news gets a short summary, and on Hebr
 - The headlines at the top of the screen are translated first, 10 of them, and the rest follow in batches of 30. Once Hebrew has been used, new headlines are translated when they arrive, also while the page is in English.
 - The 150 most important stories are translated. Under "Also in", titles stay in English. The original headline is one press away.
 - The headlines on the page of a stock are translated when it is opened in Hebrew, at most five at a time.
-- After an error, for example when the limit is used up, the next attempt is 10 minutes later.
+- After an error, for example when the limit is used up, the page says why, and the next attempt is 10 minutes later, or at once with "Try again". The summary and the headlines wait separately.
+- A Hebrew answer that comes in English is asked for once more, and English is never stored as Hebrew.
 
 The prompts are in `src/news/summarize.ts` and `src/news/translate.ts`.
 

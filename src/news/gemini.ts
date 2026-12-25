@@ -13,6 +13,7 @@ export type Generate = (prompt: Prompt) => Promise<unknown>;
 
 /** Its message is shown to the reader, so each one has a translation in src/i18n/notes.ts. */
 export class GeminiError extends Error {}
+export const NOT_HEBREW = 'Gemini answered in English instead of Hebrew.';
 
 const responseSchema = z.object({
   candidates: z.array(z.object({

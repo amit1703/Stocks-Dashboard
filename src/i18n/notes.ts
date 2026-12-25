@@ -87,6 +87,7 @@ const RULES: Rule[] = [
   ['The credit of the Gemini key is used up. Add credit, or put a free key in GEMINI_API_KEY in .env.local.', `הקרדיט של המפתח של Gemini נגמר. אפשר להוסיף קרדיט, או לשים מפתח חינמי בקובץ ההגדרות.${settingLine('GEMINI_API_KEY')}`],
   ['Gemini does not offer this model. Check GEMINI_MODEL in .env.local.', `המודל הזה לא זמין ב-Gemini. צריך לבדוק את שמו בקובץ ההגדרות.${settingLine('GEMINI_MODEL')}`],
   ['The Gemini limit is used up for now. Try again later.', 'המכסה של Gemini נגמרה כרגע. אפשר לנסות שוב מאוחר יותר.'],
+  ['Gemini answered in English instead of Hebrew.', 'Gemini ענה באנגלית במקום בעברית.'],
   ['Gemini could not be reached.', 'לא ניתן היה להתחבר ל-Gemini.'],
   ['Gemini gave no usable answer.', 'לא התקבלה תשובה תקינה מ-Gemini.'],
   // The videos of the Investors screen
