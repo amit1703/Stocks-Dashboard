@@ -19,15 +19,19 @@ function links(pathname: string) {
 
 test('the bar has four screens, in this order', () => {
   expect(Object.entries(links('/').hrefs)).toEqual([
-    ['News', '/news'], ['Fundamentals', '/'], ['Technical', '/technical'], ['Glossary', '/glossary'],
+    ['Watchlist', '/'], ['Fundamentals', '/stock'], ['Technical', '/technical'], ['Glossary', '/glossary'],
   ]);
 });
 
 test.each([
-  ['/', 'Fundamentals'], ['/stock/NVDA', 'Fundamentals'], ['/stock/NVDA/revenue', 'Fundamentals'], ['/news', 'News'],
+  ['/', 'Watchlist'], ['/stock', 'Fundamentals'], ['/stock/NVDA', 'Fundamentals'], ['/stock/NVDA/revenue', 'Fundamentals'],
   ['/technical', 'Technical'], ['/technical/NVDA', 'Technical'], ['/technical/learn/cci20', 'Technical'], ['/glossary', 'Glossary'],
 ])('on %s only %s is marked', (pathname, name) => {
   expect(links(pathname).current).toEqual([name]);
+});
+
+test('the news is not a screen of the menu, so nothing is marked there', () => {
+  expect(links('/news').current).toEqual([]);
 });
 
 test.each(['/stock/NVDA', '/stock/NVDA/revenue', '/technical/nvda'])('from %s both screens of a stock open the same stock', (pathname) => {
@@ -39,11 +43,11 @@ test('a ticker with a special character is encoded once', () => {
 });
 
 test('an explanation page is not taken for a stock', () => {
-  expect(links('/technical/learn/cci20').hrefs).toMatchObject({ Fundamentals: '/', Technical: '/technical' });
+  expect(links('/technical/learn/cci20').hrefs).toMatchObject({ Fundamentals: '/stock', Technical: '/technical' });
 });
 
 test('the bar is in Hebrew', () => {
   path.current = '/technical';
   render(<LanguageProvider lang="he"><NavLinks /></LanguageProvider>);
-  expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual(['חדשות', 'פונדמנטלי', 'טכני', 'מילון']);
+  expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual(['רשימת מעקב', 'פונדמנטלי', 'טכני', 'מילון']);
 });

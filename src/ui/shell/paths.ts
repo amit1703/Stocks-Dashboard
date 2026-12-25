@@ -1,5 +1,7 @@
 import type { CardId } from '@/src/contract/ids';
 import type { OverlayId } from '@/src/explain/technicalContent';
+import { CATEGORIES } from '@/src/news/categories';
+import type { NewsCategory } from '@/src/news/types';
 import type { Timeframe } from '@/src/technical/types';
 
 export type View = 'quarterly' | 'annual';
@@ -31,6 +33,12 @@ export function viewFromQuery(params: { view?: string | string[]; range?: string
     range: RANGES.find((r) => String(r) === params.range),
   };
 }
+
+/** The page with all the news, on one of its filters. */
+export const newsPath = (about: NewsCategory = 'all') => (about === 'all' ? '/news' : `/news?about=${about}`);
+
+export const categoryFromQuery = (params: { about?: string | string[] }): NewsCategory =>
+  CATEGORIES.find(({ id }) => id === params.about)?.id ?? 'all';
 
 /** The technical page of a stock. The default, daily candles, is left out of the address. */
 export const technicalPath = (ticker: string, timeframe: Timeframe = '1d') =>

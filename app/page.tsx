@@ -13,7 +13,7 @@ export default function Home() {
         <p className="mb-6 xl:hidden"><a href="#news" className="inline-block py-2 text-muted underline hover:text-text">{t.goToNews}</a></p>
         <WatchlistPanel />
       </div>
-      <div id="news" className="scroll-mt-32"><NewsPanel /></div>
+      <div id="news" className="scroll-mt-32"><NewsPanel beside /></div>
     </main>
   );
 }
