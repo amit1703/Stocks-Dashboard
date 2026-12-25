@@ -5,7 +5,7 @@ import { reviewInput, reviewPrompt, writeReview } from './review';
 
 const page = (ticker = 'NVDA') => loadSamplePage(ticker)!;
 const input = (ticker = 'NVDA', lang: 'en' | 'he' = 'en') => reviewInput(page(ticker), lang)!;
-const good = { summary: 'Growing.', growth: 'Revenue grew.', profitability: 'Margins hold.', cash: 'Cash comes in.', balance: 'More cash than debt.', watchFor: 'Margins.' };
+const good = { state: 'strong', summary: 'Growing.', growth: 'Revenue grew.', profitability: 'Margins hold.', cash: 'Cash comes in.', balance: 'More cash than debt.', watchFor: 'Margins.' };
 const answers = (...list: unknown[]) => {
   const generate = vi.fn<Generate>();
   for (const one of list) if (one instanceof Error) generate.mockRejectedValueOnce(one); else generate.mockResolvedValueOnce(one);
@@ -49,7 +49,7 @@ test('a figure that may come from a stock split is left out', () => {
 test('the prompt asks only about sections that have figures', () => {
   const given = input();
   delete given.figures.balance;
-  expect((reviewPrompt(given, 'en').schema as { required: string[] }).required).toEqual(['summary', 'growth', 'profitability', 'cash', 'watchFor']);
+  expect((reviewPrompt(given, 'en').schema as { required: string[] }).required).toEqual(['state', 'summary', 'growth', 'profitability', 'cash', 'watchFor']);
   expect(reviewPrompt(given, 'he').system).toMatch(/without a single Latin letter/);
 });
 
@@ -82,7 +82,7 @@ test('a percentage does not pass for another kind of figure', async () => {
 });
 
 test('Hebrew with Latin letters is asked for again, and still shown when it stays', async () => {
-  const hebrew = Object.fromEntries(Object.keys(good).map((id) => [id, 'ההכנסות עלו ב-103.2 אחוזים ל-115.8 מיליארד דולר.']));
+  const hebrew: Record<string, string> = { ...Object.fromEntries(Object.keys(good).map((id) => [id, 'ההכנסות עלו ב-103.2 אחוזים ל-115.8 מיליארד דולר.'])), state: 'weak' };
   const mixed = { ...hebrew, cash: 'ה-FCF עלה.' };
   const once = answers(hebrew);
   await writeReview(once, input('NVDA', 'he'), 'he');
@@ -94,4 +94,11 @@ test('Hebrew with Latin letters is asked for again, and still shown when it stay
 test('an answer of another shape, or a failure, is an error', async () => {
   for (const answer of [null, 'text', { summary: 1 }]) await expect(writeReview(answers(answer), input(), 'en')).rejects.toThrow(GeminiError);
   await expect(writeReview(answers(new GeminiError('down')), input(), 'en')).rejects.toThrow('down');
+});
+
+test('the state is one of three words, and a review without a usable one still stands', async () => {
+  expect(await writeReview(answers({ ...good, state: 'weak' }), input(), 'en')).toMatchObject({ state: 'weak' });
+  const generate = answers({ ...good, state: 'great' });
+  expect(await writeReview(generate, input(), 'en')).toMatchObject({ state: null, summary: 'Growing.' });
+  expect(generate).toHaveBeenCalledTimes(1);
 });

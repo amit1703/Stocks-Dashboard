@@ -25,4 +25,4 @@ const TEXTS: Record<Lang, Pick<Review, 'summary' | 'sections' | 'watchFor'>> = {
 };
 
 export const sampleReview = (period: string, lang: Lang): Review =>
-  ({ ...TEXTS[lang], period, lang, model: 'sample', createdAt: '2026-12-24T21:30:00.000Z' });
+  ({ ...TEXTS[lang], state: 'mixed', period, lang, model: 'sample', createdAt: '2026-12-24T21:30:00.000Z' });

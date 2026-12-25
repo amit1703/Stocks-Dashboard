@@ -8,9 +8,9 @@ import type { Lang } from '@/src/i18n/lang';
 import { translateNote } from '@/src/i18n/notes';
 import { GeminiError, type Generate, type Prompt } from '@/src/news/gemini';
 import { getOverride } from '@/src/store/overrides';
-import { REVIEW_SECTIONS, type Review, type ReviewSection } from './types';
+import { RESULTS_STATES, REVIEW_SECTIONS, type Review, type ReviewSection } from './types';
 
-export const REVIEW_VERSION = 1; // raise it when the prompt changes, to write the reviews again
+export const REVIEW_VERSION = 2; // raise it when the prompt changes, to write the reviews again
 
 const HISTORY = 8; // periods the model sees
 // Not valuation: it moves with the price every day, and a review stays until there are new results.
@@ -92,7 +92,8 @@ The input is JSON: figures from the company's reports, oldest period first, with
 - Use only these figures. Copy each figure exactly as it is written in the input, with its unit, and never calculate, round or estimate one. Write every other number in words.
 - Do not give reasons, products, events or comparisons with other companies that are not in the input. A missing figure is not a bad sign.
 - Do not tell the reader to buy, sell or hold, do not say whether the stock is cheap or expensive, and do not predict.
-- Each field is one to three short sentences with at most three figures.`;
+- state is about the business only, never about the stock: "strong" when growth, profit and cash mostly look good, "weak" when they mostly look bad, and "mixed" when good and bad stand side by side, such as fast growth with losses.
+- Every other field is one to three short sentences with at most three figures.`;
 const WRITE_IN: Record<Lang, string> = {
   en: 'Write in English. Call it the company.',
   // Hebrew runs right to left, and Latin words inside it make a sentence hard to follow.
@@ -110,6 +111,7 @@ const field = (description: string) => ({ type: 'string', description });
 
 export function reviewPrompt(input: ReviewInput, lang: Lang): Prompt {
   const properties = {
+    state: { type: 'string', enum: RESULTS_STATES },
     summary: field('The state of the business in one or two sentences'),
     ...Object.fromEntries(REVIEW_SECTIONS.filter((id) => input.figures[id]).map((id) => [id, field(DESCRIPTIONS[id])])),
     watchFor: field('What in these figures is worth checking in the next report'),
@@ -128,10 +130,10 @@ const answerSchema = z.record(z.string(), z.string());
  * Asks the model once, and once more when a part has a figure that is not in the input, or Latin letters inside
  * Hebrew. A part whose figures are wrong both times is left out. Throws GeminiError, whose message can be shown.
  */
-export async function writeReview(generate: Generate, input: ReviewInput, lang: Lang): Promise<Pick<Review, 'summary' | 'sections' | 'watchFor'>> {
+export async function writeReview(generate: Generate, input: ReviewInput, lang: Lang): Promise<Pick<Review, 'state' | 'summary' | 'sections' | 'watchFor'>> {
   const prompt = reviewPrompt(input, lang);
   const known = new Set(figuresIn(JSON.stringify(input)));
-  const fields = (prompt.schema as { required: string[] }).required;
+  const fields = (prompt.schema as { required: string[] }).required.filter((id) => id !== 'state');
   const isTrue = (text: string) => figuresIn(text).every((figure) => known.has(figure));
   const isClean = (text: string) => isTrue(text) && !(lang === 'he' && /[A-Za-z]/.test(text));
   const read = (value: unknown) => {
@@ -155,6 +157,7 @@ export async function writeReview(generate: Generate, input: ReviewInput, lang: 
   const summary = best('summary');
   if (!summary) throw new GeminiError('Gemini gave no usable answer.');
   return {
+    state: answers.flatMap((answer) => RESULTS_STATES.find((state) => state === answer.state) ?? [])[0] ?? null,
     summary, watchFor: best('watchFor'),
     sections: Object.fromEntries(REVIEW_SECTIONS.filter((id) => input.figures[id]).flatMap((id) => {
       const text = best(id);

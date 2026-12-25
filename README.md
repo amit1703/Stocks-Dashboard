@@ -63,7 +63,7 @@ In both opening lists and in the search results, a check marks the stocks of you
 
 The sentence above a chart says where the company stands without repeating the figures. The rules are in `src/explain/sentences.ts`, and the wording is in `src/explain/phrases.ts`.
 
-Under the charts, a button asks Gemini for a summary of the latest reports: growth, profitability, cash, balance sheet, and what to check next.
+Under the charts, a button asks Gemini for a summary of the latest reports: whether the results are strong, mixed or weak, then growth, profitability, cash, balance sheet, and what to check next.
 
 - It is written only when you press the button, and is stored until the figures change, so opening the page again costs nothing.
 - The model gets the figures of the last eight quarters as the page shows them. It gets no company name, price or news. Valuation is left out, because it changes every day.
