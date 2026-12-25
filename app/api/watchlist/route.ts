@@ -5,8 +5,8 @@ export const dynamic = 'force-dynamic';
 const missingTicker = () => Response.json({ error: 'missing_ticker' }, { status: 400 });
 
 /** What is stored, at once. With ?refresh=1, after loading the prices and report dates that are too old. */
-export async function GET(request?: Request) {
-  const refresh = request && new URL(request.url).searchParams.get('refresh') === '1';
+export async function GET(request: Request) {
+  const refresh = new URL(request.url).searchParams.get('refresh') === '1';
   return Response.json(await (refresh ? refreshWatchlist() : listWatchlist()));
 }
 

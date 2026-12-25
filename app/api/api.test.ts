@@ -22,7 +22,7 @@ const url = (path: string) => `http://localhost${path}`;
 const company = (ticker: string) =>
   getCompany(new Request(url(`/api/company/${ticker}`)), { params: Promise.resolve({ ticker }) });
 const post = (body: string) => add(new Request(url('/api/watchlist'), { method: 'POST', body }));
-const tickers = async () => (await (await list()).json()).map((i: { ticker: string }) => i.ticker);
+const tickers = async () => (await (await list(new Request(url('/api/watchlist')))).json()).map((i: { ticker: string }) => i.ticker);
 
 test('GET /api/company returns the page, or 404 for an unknown ticker', async () => {
   const found = await company('nbis');
