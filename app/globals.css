@@ -82,12 +82,32 @@ body {
 }
 
 /*
- * On a touch screen a button or a menu link takes a finger over at least 44 by 44 pixels, however small it is drawn.
+ * A small chart draws itself once, from left to right, when it first appears, and then it is still.
+ * Only for a reader who did not ask for less motion.
+ */
+@utility draw-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: draw-in 700ms cubic-bezier(0.3, 0, 0.2, 1) both;
+  }
+}
+
+@keyframes draw-in {
+  from {
+    clip-path: inset(-20% 100% -20% -20%);
+  }
+  to {
+    clip-path: inset(-20%);
+  }
+}
+
+/*
+ * On a touch screen a button, a menu link or a link that is drawn as a button takes a finger over at least 44 by 44
+ * pixels, however small it is drawn.
  * It is in the base layer, so that an utility such as `absolute` or `sticky` still decides where the button stands.
  */
 @layer base {
   @media (pointer: coarse) {
-    :is(button:not(.cursor-help), nav a, a.rounded-full) {
+    :is(button:not(.cursor-help), nav a, a.rounded-full, a.rounded-\[10px\]) {
       position: relative;
 
       &::after {

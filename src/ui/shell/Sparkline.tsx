@@ -21,7 +21,7 @@ export function Sparkline({ values, label, tone, className = 'h-11 w-[132px]' }:
   const end = known.at(-1)!;
   const shared = { fill: 'none', vectorEffect: 'non-scaling-stroke', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
   return (
-    <svg role="img" aria-label={label} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className={`shrink-0 overflow-visible ${className}`}>
+    <svg role="img" aria-label={label} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className={`draw-in shrink-0 overflow-visible ${className}`}>
       <polyline points={known.map((p) => `${x(p.i).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ')} {...shared} stroke="var(--soft)" strokeWidth={1.5} />
       {/* A line without length and with round ends: a circle would be stretched with the picture. */}
       <path

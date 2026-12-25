@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { JSX } from 'react';
+import { useRef, type JSX } from 'react';
 import { useMessages } from '@/src/i18n/LanguageProvider';
 import type { IconName } from './icons';
 import { newsPath } from './paths';
+import { useCurrentPlace } from './useCurrentPlace';
 
 export interface Screen { id: IconName; name: string; short: string; href: string; current: boolean; }
 
@@ -24,23 +25,35 @@ export function useScreens(): Screen[] {
   ];
 }
 
+/** A mark that travels between the links of a bar. Under it, a link that is open marks itself until the place is known. */
+const TRAVEL = 'pointer-events-none absolute top-0 left-0 motion-reduce:transition-none';
+
 /**
- * The screens in the top bar, as words. The one that is open has a line under it. A stock has its own buttons in
- * StockScreens, and the glossary is in SiteFooter. On a phone the screens are in BottomBar instead.
+ * The screens in the top bar, as words. The one that is open has a line under it, and the line travels to another
+ * screen when it opens. A stock has its own buttons in StockScreens, and the glossary is in SiteFooter. On a phone
+ * the screens are in BottomBar instead.
  */
 export function NavLinks({ className = '' }: { className?: string }): JSX.Element {
   const { nav } = useMessages().technical.shell;
+  const screens = useScreens();
+  const bar = useRef<HTMLElement>(null);
+  const { style, moving } = useCurrentPlace(bar, screens.map(({ name, current }) => `${name}${current}`).join());
   return (
-    <nav aria-label={nav.label} className={className}>
-      {useScreens().map(({ name, href, current }) => (
+    <nav ref={bar} aria-label={nav.label} className={`relative ${className}`}>
+      {screens.map(({ name, href, current }) => (
         <Link
           key={href} href={href} aria-current={current ? 'page' : undefined}
           // The line is drawn before the link, because on a touch screen the space after it widens what a finger can press.
-          className={`relative py-2 before:absolute before:inset-x-0 before:bottom-0 before:h-[1.5px] before:rounded-full ${current ? 'font-semibold text-text before:bg-text' : 'text-muted hover:text-text'}`}
+          className={`relative py-2 before:absolute before:inset-x-0 before:bottom-0 before:h-[1.5px] before:rounded-full ${current ? `font-semibold text-text ${style ? '' : 'before:bg-text'}` : 'text-muted hover:text-text'}`}
         >
           {name}
         </Link>
       ))}
+      {style && (
+        <span aria-hidden="true" style={style} className={`${TRAVEL} flex items-end ${moving ? 'transition-[transform,width] duration-300 ease-out' : ''}`}>
+          <span className="h-[1.5px] w-full rounded-full bg-text" />
+        </span>
+      )}
     </nav>
   );
 }
