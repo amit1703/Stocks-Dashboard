@@ -2,7 +2,7 @@
 
 A second way to look at a stock, next to its fundamentals: a candle chart with the owner's indicators, automatic support and resistance, trend lines and a channel, and an AI reading of the computed figures.
 
-> **Changed on December 25, 2026, after the owner used it.** By VWAP the owner meant volume by price. The session VWAP and the automatic VWAP anchors are removed, and the chart draws volume by price for the candles on the screen. An Anchored VWAP exists only where the owner clicks a candle. The chart draws the two nearest levels on each side, and trend lines, the channel and pivots start hidden. Where the text below differs, this note holds.
+> **Changed on December 25, 2026, after the owner used it.** By VWAP the owner meant volume by price. The session VWAP and the automatic VWAP anchors are removed, and the chart draws volume by price for the candles on the screen. An Anchored VWAP exists only where the owner clicks a candle. The chart draws the two nearest levels on each side, and trend lines, the channel and pivots start hidden. A level is a thin line at its price, thicker when it is strong, with a label at the left edge; there are no bands. A click on a line, a level or the volume hides it. Where the text below differs, this note holds.
 
 ## Decisions
 

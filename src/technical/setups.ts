@@ -110,7 +110,7 @@ export function findSetup(
   // A break is judged by the levels that were there before it: today's are already named for the new price.
   const before = daily.slice(0, -RECENT_BARS);
   const past = before.length === 0 ? []
-    : levelsOf(before, findPivots(before, settings.pivotStrength, PIVOT_LOOKBACK), atr(before, 14)[before.length - 1], marks);
+    : levelsOf(before, findPivots(before, settings.pivotStrength, PIVOT_LOOKBACK), atr(before, 14)[before.length - 1], marks).levels;
   const broken = levelBreak(closes, past);
   if (broken) events.push(broken);
   for (const id of ['sma200d', 'sma200w'] as const) {

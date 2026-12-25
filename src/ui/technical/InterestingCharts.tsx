@@ -7,7 +7,7 @@ import { Ltr } from '@/src/i18n/Ltr';
 import type { InterestingCharts as Found, InterestingStock } from '@/src/technical/interesting';
 import { SETUP_GROUPS } from '@/src/technical/setups';
 import { technicalPath } from '@/src/ui/shell/paths';
-import { StockTile } from '@/src/ui/shell/StockTile';
+import { StockRow } from '@/src/ui/shell/StockRow';
 import { changeColor } from './changeColor';
 import { MiniChart } from './MiniChart';
 import { fetchInterestingCharts } from './technicalApi';
@@ -19,17 +19,17 @@ function StockItem({ stock, complete }: { stock: InterestingStock; complete: boo
   const t = useMessages().technical.shell.interesting;
   const { ticker, name, close, changePct, closes, guide, events, oldPricesT } = stock;
   return (
-    <StockTile
+    <StockRow
       href={technicalPath(ticker)} ticker={ticker} name={name}
+      chart={<MiniChart closes={closes} guide={guide} label={t.smallChart} />}
       figure={<Ltr>{formatValue(close, 'perShare', 'USD')}</Ltr>}
-      note={<Ltr className={changeColor(changePct)}>{formatChange(changePct === null ? null : changePct / 100, 'pct')}</Ltr>}
+      figureNote={<Ltr className={changeColor(changePct)}>{formatChange(changePct === null ? null : changePct / 100, 'pct')}</Ltr>}
     >
-      <span className="my-4 block"><MiniChart closes={closes} guide={guide} label={t.smallChart} /></span>
       {events.map((event, i) => (
         <span key={i} className={`block ${i === 0 ? '' : 'mt-1 text-sm text-muted'}`}>{t.event(event, complete)}</span>
       ))}
       {oldPricesT !== null && <span className="mt-1 block text-sm text-warn">{t.oldPrices(formatBarDate(oldPricesT, '1d', lang))}</span>}
-    </StockTile>
+    </StockRow>
   );
 }
 
@@ -65,10 +65,10 @@ export function InterestingCharts(): JSX.Element {
           {SETUP_GROUPS.map((group) => {
             const stocks = found.stocks.filter((stock) => stock.group === group);
             return stocks.length > 0 && (
-              <section key={group} aria-labelledby={`group-${group}`} className="mt-14">
-                <h2 id={`group-${group}`} className="text-3xl font-semibold tracking-tight">{t.groups[group]}</h2>
-                <ul className="mt-6 grid gap-x-16 gap-y-10 md:grid-cols-2 xl:grid-cols-3">
-                  {stocks.map((stock) => <li key={stock.ticker} className="min-w-0"><StockItem stock={stock} complete={asOf.complete} /></li>)}
+              <section key={group} aria-labelledby={`group-${group}`} className="mt-12">
+                <h2 id={`group-${group}`} className="text-2xl font-semibold tracking-tight">{t.groups[group]}</h2>
+                <ul className="-mx-4 mt-3">
+                  {stocks.map((stock) => <StockItem key={stock.ticker} stock={stock} complete={asOf.complete} />)}
                 </ul>
               </section>
             );

@@ -95,7 +95,7 @@ describe('manualLevel', () => {
 describe('hideLevels', () => {
   it('drops the automatic level around a hidden price and keeps the owner’s', () => {
     const own = manualLevel(100.2, 105, 7);
-    const left = hideLevels([...findLevels(mixed, ctx), own], [100.2]);
+    const left = hideLevels([...findLevels(mixed, ctx), own], [100.2]).shown;
     expect(left.map((level) => level.id)).toEqual([expect.stringMatching(/^auto-120/), 'manual-7']);
   });
 
@@ -103,6 +103,6 @@ describe('hideLevels', () => {
     // The plain average of three times 0.1 is slightly above 0.1.
     const levels = findLevels([1, 2, 3].map((i) => pivot(i, 0.1)), { lastClose: 0.105, atr: 0.002, lastIndex: 499 });
     expect(levels).toHaveLength(1);
-    expect(hideLevels(levels, [levels[0].price])).toEqual([]);
+    expect(hideLevels(levels, [levels[0].price])).toEqual({ shown: [], hidden: levels });
   });
 });
