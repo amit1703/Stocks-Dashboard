@@ -36,6 +36,7 @@ export interface PersonOnStock { person: string; name: Text; opinions: StockOpin
 
 export interface VoicePerson {
   id: string; name: Text; channel: string; url: string;
+  following: boolean;                          // false: new videos are not summarized
   videos: (VideoLink & { id: string; read: boolean })[];   // newest first
 }
 
@@ -57,8 +58,7 @@ export type AddError =
   | 'not_found' | 'no_videos' | 'unavailable'
   | 'already'                                               // `name` is followed, or has this video
   | 'many_videos'                                           // a channel that would cost much: send it again with `sure`
-  | 'unknown_channel'                                       // the video is of `name`, who is not in the list: send it again with `follow`
   | 'sample';
 export interface AddProblem { error: AddError; name?: string; videosAMonth?: number; }
-/** `waiting`: how many videos are now summarized because of it. */
-export interface Added { name: string; waiting: number; videosAMonth?: number | null; page: VoicesPage; }
+/** `waiting`: how many videos are now summarized because of it. `isNew`: the video brought someone new to the list, who is not followed. */
+export interface Added { name: string; waiting: number; isNew?: boolean; videosAMonth?: number | null; page: VoicesPage; }

@@ -41,4 +41,3 @@ export const listChannels = (db: Database): Channel[] => db.prepare('SELECT chan
 export const addChannel = (db: Database, channel: Channel): void => {
   db.prepare('INSERT OR IGNORE INTO voice_people (channel_id, name) VALUES (@channelId, @name)').run(channel);
 };
-export const removeChannel = (db: Database, channelId: string): void => { db.prepare('DELETE FROM voice_people WHERE channel_id = ?').run(channelId); };

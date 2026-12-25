@@ -5,9 +5,9 @@ import { useMessages } from '@/src/i18n/LanguageProvider';
 import type { Added, AddProblem, VoicesPage } from '@/src/voices/types';
 
 export type AddKind = 'person' | 'video';
-type Extra = { sure?: true; follow?: true };
+type Extra = { sure?: true };
 
-export async function sendLink(kind: AddKind, link: string, extra: Extra): Promise<Added | AddProblem> {
+async function sendLink(kind: AddKind, link: string, extra: Extra): Promise<Added | AddProblem> {
   const response = await fetch(kind === 'person' ? '/api/voices/people' : '/api/voices/videos', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link, ...extra }),
   });
@@ -44,9 +44,6 @@ export function AddLink({ kind, onAdded, onClose }: { kind: AddKind; onAdded: (p
     setBusy(false);
   }
   const submit = (event: FormEvent) => { event.preventDefault(); void add(); };
-  // Two problems are questions: the same link can be sent again with the answer.
-  const answers: Partial<Record<AddProblem['error'], Extra>> = { many_videos: { sure: true }, unknown_channel: { follow: true } };
-  const yes = problem && answers[problem.error];
 
   return (
     <div className="mt-4 mb-10 max-w-[44rem] border-y border-line py-5">
@@ -68,14 +65,14 @@ export function AddLink({ kind, onAdded, onClose }: { kind: AddKind; onAdded: (p
       {problem && (
         <div role="alert" className="mt-4">
           <p className="text-warn">{t.problems[problem.error](problem.name ?? '', problem.videosAMonth ?? 0)}</p>
-          {yes && (
-            <button type="button" disabled={busy} onClick={() => { void add(yes); }} className="mt-1 min-h-10 cursor-pointer font-medium underline decoration-rule underline-offset-4 hover:decoration-text">
-              {problem.error === 'many_videos' ? t.sure : t.follow(problem.name ?? '')}
+          {problem.error === 'many_videos' && (
+            <button type="button" disabled={busy} onClick={() => { void add({ sure: true }); }} className="mt-1 min-h-10 cursor-pointer font-medium underline decoration-rule underline-offset-4 hover:decoration-text">
+              {t.sure}
             </button>
           )}
         </div>
       )}
-      {added && <p role="status" className="mt-4">{kind === 'person' ? t.personAdded(added.name, added.waiting, added.videosAMonth ?? null) : t.videoAdded(added.name, added.waiting > 0)}</p>}
+      {added && <p role="status" className="mt-4">{kind === 'person' ? t.personAdded(added.name, added.waiting, added.videosAMonth ?? null) : t.videoAdded(added.name, added.waiting > 0, added.isNew === true)}</p>}
     </div>
   );
 }

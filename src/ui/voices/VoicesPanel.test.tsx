@@ -41,7 +41,7 @@ test('shows the picture, and every opinion leads to its video and its stock', as
 });
 
 test('the table shows who thinks what, and a row opens to the reasons', async () => {
-  const silent = { id: 'silent', name: { en: 'Silent One', he: 'שקט' }, channel: 'Silent', url: 'https://www.youtube.com/', videos: [] };
+  const silent = { id: 'silent', name: { en: 'Silent One', he: 'שקט' }, channel: 'Silent', url: 'https://www.youtube.com/', following: true, videos: [] };
   answers({ ...page, people: [...page.people, silent] });
   render(<VoicesPanel />);
   const table = within(await screen.findByRole('table'));
@@ -119,7 +119,7 @@ function serve(routes: Record<string, () => Response>) {
   vi.stubGlobal('fetch', mock);
   return mock;
 }
-const more: VoicesPage = { ...page, people: [...page.people, { id: 'UCnew', name: { en: 'New One', he: 'New One' }, channel: 'New One', url: 'https://www.youtube.com/channel/UCnew', videos: [] }] };
+const more: VoicesPage = { ...page, people: [...page.people, { id: 'UCnew', name: { en: 'New One', he: 'New One' }, channel: 'New One', url: 'https://www.youtube.com/channel/UCnew', following: false, videos: [] }] };
 
 test('a pasted channel is added to the screen, and its cost is told', async () => {
   const mock = serve({ 'POST /api/voices/people': () => Response.json({ name: 'New One', waiting: 2, videosAMonth: 10, page: more }) });
@@ -134,32 +134,53 @@ test('a pasted channel is added to the screen, and its cost is told', async () =
   expect(JSON.parse(String(mock.mock.calls.at(-1)![1]!.body))).toEqual({ link: 'https://www.youtube.com/@NewOne' });
 });
 
-test('a video of someone who is not followed offers to follow them', async () => {
-  let asked = 0;
-  const mock = serve({ 'POST /api/voices/videos': () => (asked++ === 0
-    ? Response.json({ error: 'unknown_channel', name: 'New One' }, { status: 422 }) : Response.json({ name: 'New One', waiting: 1, page: more })) });
+test('a video of someone new tells that they are not followed', async () => {
+  serve({ 'POST /api/voices/videos': () => Response.json({ name: 'New One', waiting: 1, isNew: true, page: more }) });
   render(<VoicesPanel />);
   await userEvent.click(await screen.findByRole('button', { name: 'Add a video' }));
   await userEvent.type(screen.getByRole('textbox'), 'https://youtu.be/0fmjqAjptKk{Enter}');
-  expect(await screen.findByRole('alert')).toHaveTextContent('The video is by New One');
-  await userEvent.click(screen.getByRole('button', { name: 'Follow New One and add the video' }));
-  expect(await screen.findByText(/The video was added to New One/)).toBeInTheDocument();
-  expect(JSON.parse(String(mock.mock.calls.at(-1)![1]!.body))).toEqual({ link: 'https://youtu.be/0fmjqAjptKk', follow: true });
+  expect(await screen.findByText(/New One is now in your list, without being followed/)).toBeInTheDocument();
+  expect(screen.getByRole('switch', { name: 'Follow New One' })).not.toBeChecked();
+});
+
+test('the switch of each person turns the following off and on, and asks about a costly channel', async () => {
+  const off = { ...page, people: page.people.map((person, i) => (i === 0 ? { ...person, following: false } : person)) };
+  const replies = [
+    Response.json({ name: 'Sample Channel A', waiting: 0, page: off }),
+    Response.json({ error: 'many_videos', name: 'Sample Channel A', videosAMonth: 90 }, { status: 422 }),
+    Response.json({ name: 'Sample Channel A', waiting: 3, videosAMonth: 90, page }),
+  ];
+  const mock = serve({ 'PATCH /api/voices/people': () => replies.shift()! });
+  const sent = () => JSON.parse(String(mock.mock.calls.at(-1)![1]!.body));
+  render(<VoicesPanel />);
+  const toggle = await screen.findByRole('switch', { name: 'Follow Sample investor A' });
+  expect(toggle).toBeChecked();
+  await userEvent.click(toggle);
+  expect(sent()).toEqual({ id: 'sample-a', following: false });
+  expect(toggle).not.toBeChecked();
+  expect(screen.getByRole('heading', { name: 'Sample investor A' })).toBeInTheDocument();
+  await userEvent.click(toggle);
+  expect(await screen.findByText(/about 90 videos a month/)).toBeInTheDocument();
+  expect(toggle).not.toBeChecked();
+  await userEvent.click(screen.getByRole('button', { name: 'Follow anyway' }));
+  expect(sent()).toEqual({ id: 'sample-a', following: true, sure: true });
+  expect(await screen.findByText(/3 recent videos are being summarized/)).toBeInTheDocument();
+  expect(toggle).toBeChecked();
 });
 
 test('someone can be removed, and the removal undone', async () => {
   const mock = serve({
     'DELETE /api/voices/people?id=sample-a': () => Response.json({ ...page, people: page.people.slice(1) }),
-    'POST /api/voices/people': () => Response.json({ name: 'Sample Channel A', waiting: 0, page }),
+    'PATCH /api/voices/people': () => Response.json(page),
   });
   render(<VoicesPanel />);
   await userEvent.click(await screen.findByRole('heading', { name: 'Sample investor A' }));
-  await userEvent.click(screen.getAllByRole('button', { name: 'Stop following' })[0]);
-  expect(await screen.findByText('You no longer follow Sample Channel A.')).toBeInTheDocument();
+  await userEvent.click(screen.getAllByRole('button', { name: 'Remove from the list' })[0]);
+  expect(await screen.findByText('Sample Channel A was removed from the list.')).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: 'Sample investor A' })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
   expect(await screen.findByRole('heading', { name: 'Sample investor A' })).toBeInTheDocument();
-  expect(JSON.parse(String(mock.mock.calls.at(-1)![1]!.body))).toEqual({ link: page.people[0].url, sure: true });
+  expect(JSON.parse(String(mock.mock.calls.at(-1)![1]!.body))).toEqual({ id: 'sample-a', removed: false });
 });
 
 test('a video that was added by hand shows its full date, and can be removed', async () => {

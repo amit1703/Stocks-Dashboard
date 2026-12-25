@@ -137,6 +137,7 @@
    },
    "channel": "Sample Channel A",
    "url": "https://www.youtube.com/",
+   "following": true,
    "videos": [
     {
      "personId": "sample-a",
@@ -164,6 +165,7 @@
    },
    "channel": "Sample Channel B",
    "url": "https://www.youtube.com/",
+   "following": true,
    "videos": [
     {
      "personId": "sample-b",
@@ -183,6 +185,7 @@
    },
    "channel": "Sample Channel C",
    "url": "https://www.youtube.com/",
+   "following": true,
    "videos": [
     {
      "personId": "sample-c",

@@ -27,7 +27,8 @@ const CALLS = 'gemini-video';
 const VERSION = 2;                 // raise it when the prompt of the picture changes, to write it again
 const PICTURE = 'voices:picture';
 const CHECKED = 'voices:checked';
-const UNFOLLOWED = 'voices:unfollowed'; // ids of people in people.ts whom the reader removed
+const REMOVED = 'voices:unfollowed'; // ids of people whom the reader took off the list
+const PAUSED = 'voices:paused';      // ids of people in the list whose new videos are not summarized
 
 const TOO_MANY = 'The daily number of videos was reached. The others will be summarized tomorrow.';
 const NO_FEED = 'Some channels could not be checked.';
@@ -65,21 +66,34 @@ function stateOf(db: Database): State {
 
 const isRead = (video: StoredVideo): video is StoredVideo & ReadVideo => video.notes !== null;
 
-export const unfollowed = (db: Database) => getNewsState<string[]>(db, UNFOLLOWED) ?? [];
-export const setUnfollowed = (db: Database, ids: string[]) => setNewsState(db, UNFOLLOWED, ids);
+/** A list of people's ids that the reader changes. */
+const idList = (key: string) => ({
+  has: (db: Database, id: string) => (getNewsState<string[]>(db, key) ?? []).includes(id),
+  set: (db: Database, id: string, listed: boolean) => {
+    const others = (getNewsState<string[]>(db, key) ?? []).filter((other) => other !== id);
+    setNewsState(db, key, listed ? [...others, id] : others);
+  },
+});
+export const removed = idList(REMOVED);
+export const paused = idList(PAUSED);
 
-/** The people that the reader follows now: the first list without those who were removed, and then those who were added. */
-export function followed({ live: { db }, people }: VoicesDeps): Person[] {
-  const removed = unfollowed(db);
-  const start = people.filter(({ id }) => !removed.includes(id));
-  return [...start, ...listChannels(db).filter(({ channelId }) => start.every((person) => person.channelId !== channelId)).map(personOf)];
+export interface Listed extends Person { following: boolean; }
+
+/** Everyone on the screen: the first list and then those who were added, without those who were removed. */
+export function listed({ live: { db }, people }: VoicesDeps): Listed[] {
+  const added = listChannels(db).filter(({ channelId }) => people.every((person) => person.channelId !== channelId)).map(personOf);
+  return [...people, ...added].filter(({ id }) => !removed.has(db, id)).map((person) => ({ ...person, following: !paused.has(db, person.id) }));
 }
 
-/** The videos of the last days of the people one follows, and those that were added by hand. */
+/**
+ * The videos of the last days, and those that were added by hand. Of someone who is not followed only what was read
+ * already, or was added by hand.
+ */
 function recentVideos(deps: VoicesDeps): StoredVideo[] {
   const { live: { db, now } } = deps;
-  const known = new Set(followed(deps).map(({ id }) => id));
-  return listVideos(db, new Date(now().getTime() - WINDOW_DAYS * DAY)).filter(({ personId }) => known.has(personId));
+  const following = new Map(listed(deps).map((person) => [person.id, person.following]));
+  return listVideos(db, new Date(now().getTime() - WINDOW_DAYS * DAY))
+    .filter(({ personId, kept, notes }) => following.has(personId) && (following.get(personId) || kept || notes !== null));
 }
 
 const isDue = ({ notes, failures, triedAt }: StoredVideo, now: Date) =>
@@ -115,10 +129,11 @@ function pictureOf({ madeAt, agree, disagree, people }: Picture, known: Person[]
 export function readVoices(given?: VoicesDeps): VoicesPage {
   if (!given && isFixtureMode()) return sample as VoicesPage;
   const deps = given ?? voicesDeps();
-  const { live: { db }, generate } = deps;
-  const people = followed(deps);
+  const { live: { db, now }, generate } = deps;
+  const people = listed(deps);
   const videos = recentVideos(deps);
   const read = videos.filter(isRead);
+  const earlier = listVideos(db, new Date(now().getTime() - STOCK_DAYS * DAY)).filter((video) => video.kept || isRead(video));
   const stored = read.length > 0 ? getNewsState<StoredPicture>(db, PICTURE)?.picture : null;
   const { task, note, feedNote } = stateOf(db);
   const notes = generate ? [note, feedNote].filter(Boolean).join(' ') : 'Add GEMINI_API_KEY to .env.local to see what is said in the videos.';
@@ -131,8 +146,9 @@ export function readVoices(given?: VoicesDeps): VoicesPage {
     days: WINDOW_DAYS,
     picture: stored ? pictureOf(stored, people) : null,
     people: people.map((person) => ({
-      id: person.id, name: person.name, channel: person.channel, url: channelUrl(person),
-      videos: videos.filter(({ personId }) => personId === person.id).map((video) => ({ ...linkOf(video), id: video.id, url: videoUrl(video.id), read: isRead(video) })),
+      id: person.id, name: person.name, channel: person.channel, url: channelUrl(person), following: person.following,
+      // Nothing new comes for someone who is not followed, so what was said before stays within reach for longer.
+      videos: (person.following ? videos : earlier).filter(({ personId }) => personId === person.id).map((video) => ({ ...linkOf(video), id: video.id, url: videoUrl(video.id), read: isRead(video) })),
     })),
     stocks: stockTalk(read, db),
   };
@@ -148,7 +164,7 @@ export function voicesOnStock(ticker: string, given?: VoicesDeps): PersonOnStock
   const deps = given ?? voicesDeps();
   const { live: { db, now } } = deps;
   const videos = listVideos(db, new Date(now().getTime() - STOCK_DAYS * DAY)).filter(isRead);
-  return followed(deps).map(({ id, name }) => ({
+  return listed(deps).map(({ id, name }) => ({
     person: id, name,
     opinions: videos.filter(({ personId }) => personId === id).flatMap((video) => video.notes.stocks
       .filter((stock) => stock.ticker === ticker)
@@ -159,7 +175,7 @@ export function voicesOnStock(ticker: string, given?: VoicesDeps): PersonOnStock
 
 async function checkChannels(deps: VoicesDeps, state: State): Promise<void> {
   const { live: { db, now }, fetchText } = deps;
-  const people = followed(deps);
+  const people = listed(deps).filter(({ following }) => following);
   let failed = 0;
   await Promise.all(people.map(async ({ id, channelId, channel }) => {
     try {
@@ -198,7 +214,7 @@ async function watchWaiting(deps: VoicesDeps, state: State, generate: Generate):
     recordCall(db, CALLS, now());
     const { id, personId, title } = video;
     try {
-      saveNotes(db, id, await watchVideo(video, followed(deps).find((person) => person.id === personId)!, generate));
+      saveNotes(db, id, await watchVideo(video, listed(deps).find((person) => person.id === personId)!, generate));
       state.note = undefined;
     } catch (error) {
       console.warn(`The video "${title}" could not be summarized:`, error);
@@ -219,7 +235,7 @@ async function updatePicture(deps: VoicesDeps, state: State, generate: Generate)
   const key = keyOf(videos);
   if (videos.length === 0 || getNewsState<StoredPicture>(db, PICTURE)?.key === key) return;
   try {
-    setNewsState(db, PICTURE, { key, picture: await drawPicture(videos, now(), generate, followed(deps)) } satisfies StoredPicture);
+    setNewsState(db, PICTURE, { key, picture: await drawPicture(videos, now(), generate, listed(deps)) } satisfies StoredPicture);
   } catch (error) {
     console.warn('The picture of what everyone thinks could not be written:', error);
     pause(state, now(), error);
