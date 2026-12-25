@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { sampleEarnings, samplePage } from '@/fixtures/technical/samplePage';
@@ -10,7 +10,7 @@ import type { Timeframe } from '@/src/technical/types';
 import { TechnicalView } from './TechnicalView';
 
 const library = vi.hoisted(() => {
-  const listeners: { click?: (event: unknown) => void } = {};
+  const listeners: { click?: (event: unknown) => void; doubleClick?: (event: unknown) => void } = {};
   const series: { options: { color?: string }; api: unknown }[] = [];
   const removed = vi.fn();
   const created = vi.fn();
@@ -36,6 +36,7 @@ vi.mock('lightweight-charts', async (original) => {
         panes: () => [anything({ getHeight: () => 300 })],
         timeScale: () => anything({ setVisibleLogicalRange: library.visible }),
         subscribeClick: (listener: (event: unknown) => void) => { library.listeners.click = listener; },
+        subscribeDblClick: (listener: (event: unknown) => void) => { library.listeners.doubleClick = listener; },
         setCrosshairPosition: library.crosshair,
         remove: library.removed,
       });
@@ -127,11 +128,54 @@ test('a clicked candle can start a VWAP, and the page is loaded again', async ()
   render(<TechnicalView ticker="NVDA" timeframe="1d" />);
   await chartReady();
   const { t } = samplePage('NVDA', '1d').candles[1200];
-  act(() => library.listeners.click!({ time: t, point: { x: 10, y: 10 }, paneIndex: 0 }));
+  const event = { time: t, point: { x: 10, y: 10 }, paneIndex: 0 };
+  act(() => library.listeners.click!(event));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();   // a single click only looks at the chart
+  act(() => library.listeners.doubleClick!(event));
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  act(() => library.listeners.doubleClick!(event));
   await userEvent.click(screen.getByRole('button', { name: 'Anchor VWAP here' }));
   expect(requests).toContain(`POST /api/technical/NVDA/marks {"kind":"anchor","value":${t}}`);
   await waitFor(() => expect(pageRequests()).toHaveLength(2));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('a VWAP can be started from the menu of layers, with one press on a candle', async () => {
+  render(<TechnicalView ticker="NVDA" timeframe="1d" />);
+  await chartReady();
+  const { t } = samplePage('NVDA', '1d').candles[1200];
+  await openLayers();
+  await userEvent.click(screen.getByRole('button', { name: 'Start an Anchored VWAP' }));
+  expect(screen.getByText('Press the candle where it starts')).toBeInTheDocument();
+  await userEvent.keyboard('{Escape}');
+  expect(screen.queryByText('Press the candle where it starts')).not.toBeInTheDocument();
+  await openLayers();
+  await userEvent.click(screen.getByRole('button', { name: 'Start an Anchored VWAP' }));
+  act(() => library.listeners.click!({ time: t, point: { x: 10, y: 10 }, paneIndex: 0 }));
+  await waitFor(() => expect(requests).toContain(`POST /api/technical/NVDA/marks {"kind":"anchor","value":${t}}`));
+  await waitFor(() => expect(screen.queryByText('Press the candle where it starts')).not.toBeInTheDocument());
+});
+
+test('each level has its own switch, and the first one that is turned on comes alone', async () => {
+  localStorage.setItem('tech.overlays.3', JSON.stringify(['ema9']));
+  render(<TechnicalView ticker="NVDA" timeframe="1d" />);
+  await chartReady();
+  await openLayers();
+  await userEvent.click(screen.getByRole('button', { name: 'Choose levels' }));
+  const list = screen.getByRole('list', { name: 'Support and resistance' });
+  const pressed = () => within(list).getAllByRole('button').filter((one) => one.getAttribute('aria-pressed') === 'true');
+  expect(within(list).getAllByRole('button').length).toBeGreaterThan(1);
+  expect(pressed()).toHaveLength(0);
+  await userEvent.click(within(list).getAllByRole('button')[0]);
+  expect(pressed()).toEqual([within(list).getAllByRole('button')[0]]);
+  expect(storedLayers()).toContain('levels');
+  await userEvent.click(within(list).getAllByRole('button')[1]);
+  expect(pressed()).toHaveLength(2);
+  await userEvent.click(within(list).getAllByRole('button')[0]);
+  expect(pressed()).toEqual([within(list).getAllByRole('button')[1]]);
+  // Nothing is hidden for good by it.
+  expect(requests.filter((request) => request.startsWith('POST'))).toEqual([]);
 });
 
 test('with the keyboard a candle is found, read out and chosen, and the focus comes back', async () => {

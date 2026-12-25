@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type JSX } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type JSX } from 'react';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
-import type { Candle, Mark, TechnicalPageData, Timeframe } from '@/src/technical/types';
+import { formatChange, formatValue } from '@/src/contract/format';
+import type { Candle, Level, Mark, TechnicalPageData, Timeframe } from '@/src/technical/types';
 import { lineFigures } from './CandleFigures';
 import { OverlayHelp } from './help/OverlayHelp';
+import { LEVEL_COLORS, levelNames } from './levelNames';
 import { DEFAULT_ON, OVERLAY_COLORS, OVERLAY_IDS, overlaysFor, type OverlaySwitch } from './overlays';
 import { formatAnchor } from './time';
 import { useStored } from './useStored';
@@ -36,6 +38,11 @@ interface Props {
   anchors: Mark[];
   onRemoveAnchor: (anchor: Mark) => void;
   busy: boolean;
+  /** Every level that can be drawn, highest first. */
+  levels: { level: Level; drawn: boolean }[];
+  onToggleLevel: (level: Level, on: boolean) => void;
+  /** Lets the reader choose the candle at which a new VWAP starts. */
+  onNewAnchor: () => void;
   /** For the value of each line at the candle under the pointer, or at the last one. */
   page: TechnicalPageData | null;
   candle: Candle | null;
@@ -44,13 +51,15 @@ interface Props {
 }
 
 /** One button that opens the list of everything the chart can draw, so that the chart itself starts near the top. */
-export function LayersMenu({ timeframe, on, onChange, anchors, onRemoveAnchor, busy, page, candle, reportedAt }: Props): JSX.Element {
+export function LayersMenu({ timeframe, on, onChange, anchors, onRemoveAnchor, busy, levels, onToggleLevel, onNewAnchor, page, candle, reportedAt }: Props): JSX.Element {
   const lang = useLang();
   const t = useMessages().technical.chart;
   const [open, setOpen] = useState(false);
+  const [levelsOpen, setLevelsOpen] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panelId = useId();
+  const levelsId = useId();
 
   useEffect(() => {
     if (!open) return;
@@ -71,6 +80,7 @@ export function LayersMenu({ timeframe, on, onChange, anchors, onRemoveAnchor, b
   const offered = overlaysFor(timeframe, anchors.length > 0);
   const values = new Map(page ? lineFigures(page, new Set(OVERLAY_IDS), candle, t, lang).map((line) => [line.id, line.text]) : []);
   if (reportedAt?.length === 0) values.set('earnings', t.noneFound);
+  const names = levelNames(page?.levels ?? []);
   const toggle = (id: OverlaySwitch) => onChange(on.includes(id) ? on.filter((one) => one !== id) : [...on, id]);
   return (
     <div ref={wrapper} className="relative">
@@ -88,21 +98,51 @@ export function LayersMenu({ timeframe, on, onChange, anchors, onRemoveAnchor, b
         >
           {offered.map((id) => {
             const isOn = on.includes(id);
+            const hasLevels = id === 'levels' && levels.length > 0;
             return (
-              <div key={id} className="flex items-center gap-1 pe-1">
-                <button
-                  type="button" aria-label={t.overlays[id]} aria-pressed={isOn} onClick={() => toggle(id)}
-                  className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-start text-sm text-muted hover:bg-panel-border aria-pressed:text-text"
-                >
-                  <span
-                    aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${isOn ? '' : 'opacity-25'}`}
-                    style={{ background: OVERLAY_COLORS[id] }}
-                  />
-                  {t.overlays[id]}
-                  <span className="ms-auto text-muted">{isOn ? <Ltr>{values.get(id)}</Ltr> : t.off}</span>
-                </button>
-                {id === 'pivots' ? <span className="size-6" /> : <OverlayHelp id={id} />}
-              </div>
+              <Fragment key={id}>
+                <div className="flex items-center gap-1 pe-1">
+                  <button
+                    type="button" aria-label={t.overlays[id]} aria-pressed={isOn} onClick={() => toggle(id)}
+                    className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-start text-sm text-muted hover:bg-panel-border aria-pressed:text-text"
+                  >
+                    <span
+                      aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${isOn ? '' : 'opacity-25'}`}
+                      style={{ background: OVERLAY_COLORS[id] }}
+                    />
+                    {t.overlays[id]}
+                    <span className="ms-auto text-muted">{isOn ? <Ltr>{values.get(id)}</Ltr> : t.off}</span>
+                  </button>
+                  {hasLevels && (
+                    <button
+                      type="button" aria-label={t.chooseLevels} title={t.chooseLevels} aria-expanded={levelsOpen} aria-controls={levelsOpen ? levelsId : undefined}
+                      onClick={() => setLevelsOpen(!levelsOpen)}
+                      className="flex size-8 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-panel-border hover:text-text"
+                    >
+                      <svg viewBox="0 0 16 16" aria-hidden="true" className={`size-4 fill-none stroke-current stroke-[1.75] ${levelsOpen ? 'rotate-180' : ''}`} strokeLinecap="round" strokeLinejoin="round"><path d="M4 6l4 4 4-4" /></svg>
+                    </button>
+                  )}
+                  {id === 'pivots' ? <span className="size-6" /> : <OverlayHelp id={id} />}
+                </div>
+                {hasLevels && levelsOpen && page && (
+                  <ul id={levelsId} aria-label={t.overlays.levels} className="mb-1 ms-6 border-s border-panel-border ps-1">
+                    {levels.map(({ level, drawn }) => (
+                      <li key={level.id}>
+                        <button
+                          type="button" disabled={busy} aria-pressed={isOn && drawn} onClick={() => onToggleLevel(level, !(isOn && drawn))}
+                          className="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-start text-sm text-muted hover:bg-panel-border disabled:cursor-default aria-pressed:text-text"
+                        >
+                          <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${isOn && drawn ? '' : 'opacity-25'}`} style={{ background: LEVEL_COLORS[level.kind] }} />
+                          {t.levelKinds[level.kind]}
+                          {names.has(level.id) && level.kind !== 'atPrice' && <Ltr className="text-muted">{names.get(level.id)}</Ltr>}
+                          <span className="ms-auto"><Ltr>{formatValue(level.price, 'perShare', page.currency)}</Ltr></span>
+                          <span className="w-13 text-end text-muted"><Ltr>{formatChange(level.price / page.readout.close - 1, 'pct')}</Ltr></span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Fragment>
             );
           })}
           {anchors.length > 0 && (
@@ -123,6 +163,15 @@ export function LayersMenu({ timeframe, on, onChange, anchors, onRemoveAnchor, b
               })}
             </ul>
           )}
+          <div className="mt-1 border-t border-panel-border pt-1">
+            <button
+              type="button" disabled={busy} onClick={() => { setOpen(false); onNewAnchor(); }}
+              className="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-start text-sm hover:bg-panel-border"
+            >
+              <span aria-hidden="true" className="w-2.5 text-center text-muted">+</span>
+              {t.newAnchor}
+            </button>
+          </div>
         </div>
       )}
     </div>

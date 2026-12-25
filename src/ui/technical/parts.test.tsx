@@ -17,7 +17,7 @@ beforeEach(() => { vi.mocked(api.addMark).mockResolvedValue({ id: 1, ticker: 'NV
 afterEach(() => vi.resetAllMocks());
 
 const layers = (props: Partial<ComponentProps<typeof LayersMenu>> = {}) => (
-  <LayersMenu timeframe="1d" on={DEFAULT_ON} onChange={vi.fn()} anchors={[]} onRemoveAnchor={vi.fn()} busy={false} page={page} candle={null} reportedAt={null} {...props} />
+  <LayersMenu timeframe="1d" on={DEFAULT_ON} onChange={vi.fn()} anchors={[]} onRemoveAnchor={vi.fn()} levels={[]} onToggleLevel={vi.fn()} onNewAnchor={vi.fn()} busy={false} page={page} candle={null} reportedAt={null} {...props} />
 );
 const anchor = { id: 3, ticker: 'NVDA', kind: 'anchor' as const, value: Date.UTC(2026, 11, 1) / 1000 };
 
