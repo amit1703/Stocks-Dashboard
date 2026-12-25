@@ -254,3 +254,11 @@ test('the switch turns on with the last days, and asks first about a channel wit
   expect(watched()).toHaveLength(9);
   expect(await setFollowing('nobody', true, {}, deps)).toEqual({ error: 'not_found' });
 });
+
+test('an old video of someone new counts on the page of a stock too, with its own date', async () => {
+  const { deps, settle } = setup({ newVideos: [150] });
+  await addVideo(link('new_0000000'), deps);
+  const page = await settle();
+  expect(page.stocks[0].opinions.map(({ personId }) => personId)).toContain(NEW);
+  expect(voicesOnStock('NVDA', deps).find(({ person }) => person === NEW)?.opinions[0]).toMatchObject({ mood: 'bullish', link: { publishedAt: '2026-07-28T10:00:00.000Z', kept: true } });
+});

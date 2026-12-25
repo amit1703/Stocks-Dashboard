@@ -23,3 +23,9 @@ test('is in Hebrew', () => {
   expect(screen.getByRole('heading', { name: 'משקיע לדוגמה שורי' })).toBeInTheDocument();
   expect(screen.queryByText('Cheap now')).not.toBeInTheDocument();
 });
+
+test('says so when nobody spoke about the stock', () => {
+  render(<StockVoices people={[]} />);
+  expect(screen.getByText('None of them spoke about this stock in the last 60 days.')).toBeInTheDocument();
+  expect(screen.queryByRole('list')).not.toBeInTheDocument();
+});
