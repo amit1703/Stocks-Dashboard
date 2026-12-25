@@ -7,6 +7,7 @@ import { formatDate } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import { changeColor } from '@/src/ui/technical/changeColor';
+import { StockScreens } from './StockScreens';
 import { WatchlistButton } from './WatchlistButton';
 
 export function CompanyHeader({ page }: { page: CompanyPageData }): JSX.Element {
@@ -16,10 +17,13 @@ export function CompanyHeader({ page }: { page: CompanyPageData }): JSX.Element 
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pt-6 sm:pt-10">
       <div className="min-w-0">
-        <h1 className="flex flex-wrap items-baseline gap-x-4 text-5xl font-semibold tracking-tight sm:text-6xl">
-          {company.ticker}{' '}
-          <span className="text-xl font-normal tracking-normal text-muted sm:text-2xl"><Ltr>{company.name}</Ltr></span>
-        </h1>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <h1 className="flex flex-wrap items-baseline gap-x-4 text-5xl font-semibold tracking-tight sm:text-6xl">
+            {company.ticker}{' '}
+            <span className="text-xl font-normal tracking-normal text-muted sm:text-2xl"><Ltr>{company.name}</Ltr></span>
+          </h1>
+          <StockScreens ticker={company.ticker} current="fundamentals" />
+        </div>
         <div className="mt-3 flex flex-wrap items-baseline gap-x-3">
           {price ? (
             <>

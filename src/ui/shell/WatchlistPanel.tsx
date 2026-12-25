@@ -6,7 +6,7 @@ import { formatDay } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { useStored } from '@/src/ui/technical/useStored';
 import { Segmented } from './ViewControls';
-import { fetchWatchlist, refreshWatchlist, removeTicker, saveOrder } from './watchlistApi';
+import { fetchWatchlist, onWatchlistChange, refreshWatchlist, removeTicker, saveOrder } from './watchlistApi';
 import { WatchlistRow } from './WatchlistRow';
 
 const SORTS = ['mine', 'change', 'report'] as const;
@@ -28,13 +28,27 @@ export function WatchlistPanel(): JSX.Element {
   const [error, setError] = useState<string | null>(null);
   const [sort, setSort] = useStored('watchlist-sort', parseSort);
   const [ordering, setOrdering] = useState(false);
+  const [version, setVersion] = useState(0);
   const removed = useRef(new Set<string>());
+
+  // Companies are also added and removed from the search box in the top bar.
+  useEffect(() => onWatchlistChange((ticker, isListed) => {
+    if (isListed) {
+      removed.current.delete(ticker);
+      setVersion((n) => n + 1);
+    } else {
+      removed.current.add(ticker);
+      setItems((list) => list?.filter((item) => item.ticker !== ticker) ?? null);
+    }
+  }), []);
 
   useEffect(() => {
     let active = true;
     // The update may have started before a company was removed.
     const show = (list: WatchlistItem[]) => setItems(list.filter(({ ticker }) => !removed.current.has(ticker)));
     async function load() {
+      setUpdating(true);
+      setError(null);
       const stored = await fetchWatchlist().catch(() => null);
       if (active && stored) show(stored);
       try {
@@ -50,14 +64,12 @@ export function WatchlistPanel(): JSX.Element {
     return () => { active = false; };
     // The texts change only with the language, which loads the page again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [version]);
 
   async function remove(ticker: string) {
     setError(null);
     try {
       await removeTicker(ticker);
-      removed.current.add(ticker);
-      setItems((list) => list?.filter((item) => item.ticker !== ticker) ?? null);
     } catch {
       setError(t.watchlistRemoveFailed(ticker));
     }
