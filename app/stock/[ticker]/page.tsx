@@ -38,7 +38,6 @@ export default async function StockPage({ params }: Props) {
   const hasResults = page.quarterly.periods.length > 0 || page.annual.periods.length > 0;
   // The sample pages are judged on the day they were made, or they would grow too old.
   const strength = assessStrength(page, isFixtureMode() ? new Date(page.fetchedAt) : new Date());
-  const voices = voicesOnStock(page.company.ticker);
   return (
     <main className="mx-auto max-w-[1296px] space-y-6 px-5 pb-24 sm:px-8 xl:px-12">
       <CompanyHeader page={page} />
@@ -46,7 +45,7 @@ export default async function StockPage({ params }: Props) {
       <StockView
         key={page.company.ticker} page={page} strength={strength}
         review={hasResults && <ReviewCard ticker={page.company.ticker} />}
-        voices={voices.length > 0 && <StockVoices people={voices} />}
+        voices={<StockVoices people={voicesOnStock(page.company.ticker)} />}
         news={<CompanyNews ticker={page.company.ticker} />}
       />
     </main>

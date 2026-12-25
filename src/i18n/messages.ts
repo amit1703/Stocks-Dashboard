@@ -323,8 +323,9 @@ const en = {
     onYouTube: (channel: string) => `${channel} on YouTube`,
     watch: (person: string, title: string) => `Watch ${person}: ${title}`,
     onStock: {
-      menu: 'Investors',
+      menu: 'News and investors',
       title: 'What the investors you follow think',
+      none: 'None of them spoke about this stock in the last 60 days.',
       earlier: (count: number) => (count === 1 ? 'What was said before' : `What was said before, in ${count} videos`),
       madeBy: 'Their opinions, summarized by AI from their videos. Not advice.',
       more: 'More from them',
@@ -904,8 +905,9 @@ const he: Messages = {
     onYouTube: (channel) => `${isolate(channel)} ביוטיוב`,
     watch: (person, title) => `לצפייה: ${person}, ${isolate(title)}`,
     onStock: {
-      menu: 'משקיעים',
+      menu: 'חדשות ומשקיעים',
       title: 'מה חושבים המשקיעים שאתה עוקב אחריהם',
+      none: 'אף אחד מהם לא דיבר על המניה הזאת ב-60 הימים האחרונים.',
       earlier: (count) => (count === 1 ? 'מה נאמר קודם' : `מה נאמר קודם, ב-${count} סרטונים`),
       madeBy: isolateLatin('הדעות שלהם, בסיכום של AI מתוך הסרטונים. לא המלצה.'),
       more: 'עוד מהם',

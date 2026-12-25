@@ -72,7 +72,7 @@ In both opening lists and in the search results, a check marks the stocks of you
 
 ### The page of a stock
 
-`/stock/NVDA` opens with the price and the next report, and with the four checks of the strong companies (growth, profitability, cash flow and debt), for every stock and without AI. They come from `src/strength/strength.ts`, so there is one rule for both screens; their wording is `checks` in `src/i18n/messages.ts`. Under them are the market cap, 52-week range and valuation multiples, then the figures of the latest period, which lead to their charts. Then come the AI summary, what the investors said, and the charts of each question (growth, profitability, cash, balance sheet), two in a row. On a phone each question opens with one chart, and a button opens the others. Which charts belong together, and which comes first, is decided by the order in `src/ui/stock/groups.ts`.
+`/stock/NVDA` opens with the price and the next report, and with the four checks of the strong companies (growth, profitability, cash flow and debt), for every stock and without AI. They come from `src/strength/strength.ts`, so there is one rule for both screens; their wording is `checks` in `src/i18n/messages.ts`. Under them are the market cap, 52-week range and valuation multiples, then the figures of the latest period, which lead to their charts. Then come the AI summary and the charts of each question (growth, profitability, cash, balance sheet), two in a row. On a phone each question opens with one chart, and a button opens the others. Which charts belong together, and which comes first, is decided by the order in `src/ui/stock/groups.ts`.
 
 A bank, broker or lender shows only the figures that fit one, and its cash flow and debt are not checked; the rule is in `src/server/companyType.ts`.
 
@@ -130,7 +130,7 @@ The prompts are in `src/news/summarize.ts` and `src/news/translate.ts`.
 - The model can misunderstand, or mix up who said what when several people talk. A point of the general picture is dropped when it has no video, or a figure that the notes of its videos do not contain.
 - `npm run voices-check` summarizes the newest video of the first person in the list and prints the result, without storing it.
 
-On the page of a stock, above the charts, is what these people said about it in the last 60 days. It comes from the stored summaries, so it costs nothing, and it is missing when nobody spoke about the stock.
+On the page of a stock, beside its news at the bottom, is what these people said about it in the last 60 days, and in videos of any age that you added by hand: bullish or bearish, and why. It comes from the stored summaries, so it costs nothing.
 
 The prompts are in `src/voices/watch.ts` and `src/voices/picture.ts`, and the limits are constants at the top of `src/server/voices.ts`.
 
