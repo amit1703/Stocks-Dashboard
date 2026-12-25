@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type JSX } from 'react';
 import { useMessages } from '@/src/i18n/LanguageProvider';
-import type { Added, AddProblem, VoicesPage } from '@/src/voices/types';
+import type { Added, AddProblem } from '@/src/voices/types';
 
 export type AddKind = 'person' | 'video';
 type Extra = { sure?: true };
@@ -15,13 +15,12 @@ async function sendLink(kind: AddKind, link: string, extra: Extra): Promise<Adde
   return response.json();
 }
 
-/** A field for a pasted link: to a channel that will be followed, or to one video of someone in the list. */
-export function AddLink({ kind, onAdded, onClose }: { kind: AddKind; onAdded: (page: VoicesPage) => void; onClose: () => void }): JSX.Element {
+/** A field for a pasted link: to a channel that will be followed, or to one video. `onAdded` closes it; it stays open for a problem or a question. */
+export function AddLink({ kind, onAdded, onClose }: { kind: AddKind; onAdded: (added: Added) => void; onClose: () => void }): JSX.Element {
   const t = useMessages().voices.add;
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<AddProblem | null>(null);
-  const [added, setAdded] = useState<Added | null>(null);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => { input.current?.focus(); }, []);
 
@@ -29,14 +28,12 @@ export function AddLink({ kind, onAdded, onClose }: { kind: AddKind; onAdded: (p
     if (busy) return;
     setBusy(true);
     setProblem(null);
-    setAdded(null);
     try {
       const answer = await sendLink(kind, link, extra);
       if ('error' in answer) setProblem(answer);
       else {
-        setAdded(answer);
-        setLink('');
-        onAdded(answer.page);
+        onAdded(answer);
+        return;
       }
     } catch {
       setProblem({ error: 'unavailable' });
@@ -72,7 +69,6 @@ export function AddLink({ kind, onAdded, onClose }: { kind: AddKind; onAdded: (p
           )}
         </div>
       )}
-      {added && <p role="status" className="mt-4">{kind === 'person' ? t.personAdded(added.name, added.waiting, added.videosAMonth ?? null) : t.videoAdded(added.name, added.waiting > 0, added.isNew === true)}</p>}
     </div>
   );
 }
