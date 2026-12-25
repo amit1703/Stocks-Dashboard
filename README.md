@@ -39,21 +39,23 @@ The watchlist and everything that was loaded are in `data/app.db`. Styles are re
 
 ## Screens
 
-The menu has Home, Watchlist, Fundamentals, Technical, News and Today, and each always leads to the same place: Fundamentals to the strong companies and Technical to the interesting charts. The glossary is at the foot of every page. On the page of a stock, two buttons beside its name move between its fundamentals and its chart.
+The menu has Home, Watchlist, Fundamentals, Technical, News and Investors, and each always leads to the same place: Fundamentals to the strong companies and Technical to the interesting charts. The glossary is at the foot of every page. On the page of a stock, two buttons beside its name move between its fundamentals and its chart.
 
 Search finds a company by its ticker, by its name, and for the well-known ones also by its name in Hebrew. The Hebrew names are in `src/companies/otherNames.ts`. Every screen shows the same short name for a company: from the two lists of large companies, from `src/companies/names.ts`, or else the SEC's name without "Inc" and the like.
 
 ## Home
 
-The home page is a short picture of the other screens, and each part leads to its own. It opens with a greeting by the time of day and one line about the day, made from the figures by fixed rules in `src/ui/home/today.ts`. Under it: how the S&P 500 and the Nasdaq moved, the three stocks of your watchlist that moved most on the last trading day, the next three reports, where the investors you follow agree and differ, three charts that stand out, and three headlines. The code is in `src/ui/home/`.
+The home page is a short picture of the other screens, and each part leads to its own. It opens with a greeting by the time of day and a line about your watchlist and its next report, made from the figures by fixed rules in `src/ui/home/today.ts`. Under it: how the S&P 500 and the Nasdaq moved, the three stocks of your watchlist that moved most on the last trading day, up to three charts that stand out, where the investors you follow agree and differ, and three headlines. The charts are only of your watchlist and of the strong companies. Reports of the coming two weeks get a part of their own. The code is in `src/ui/home/`.
 
 - Every part shows at once what is stored, and loads on its own, so a slow source holds up only its own part.
-- Opening it sends nothing to Gemini. The opinions are the ones that Today had written. In Hebrew, headlines that were already translated come first; new ones are translated when `/news` is opened.
-- Company filings are left out of the headlines here. They are on `/news`.
+- Opening it sends nothing to Gemini. The opinions are the ones that the Investors screen had written. In Hebrew, headlines that were already translated come first; new ones are translated when `/news` is opened.
+- Company filings and stock-picking columns are left out of the headlines here. They are on `/news`.
 
 ## Watchlist and prices
 
 The whole site has one price for a stock: the last close of its daily candles, from Yahoo Finance, which is the latest price while the market is open. The watchlist shows what is stored at once, and then loads prices that are too old, by the same rule as the Technical screen: at most every 15 minutes while the US market is open, and every 12 hours otherwise. The code is in `src/server/prices.ts`.
+
+A stock whose chart stands out now has a few words about it, such as "Close to a breakout", which lead to that chart.
 
 The list can be sorted by your own order, by daily change or by the next report. "Change order" moves companies up and down in your own order.
 
@@ -88,7 +90,7 @@ Up to five headlines about the company are at the bottom of this page. They come
 
 `/news` shows filings and articles about the companies in your watchlist, and news about the economy, politics and AI. It updates when you open the page, at most once every 30 minutes, and when you press Refresh. It needs no key.
 
-The sources are in `src/news/sources.ts`, the words that decide what counts as macro, policy or AI are in `src/news/topics.ts`, and the order of the stories is decided in `src/news/rank.ts`. Stock-picking columns, articles made by a program and crypto sites come after all other stories; the words and sites are at the top of that file.
+The sources are in `src/news/sources.ts`, the words that decide what counts as macro, policy or AI are in `src/news/topics.ts`, and the order of the stories is decided in `src/news/rank.ts`. Stock-picking columns, articles made by a program and crypto sites come after all other stories; the words and sites are at the top of that file. A filing stands beside the news of its day and not above it. Of Trump's posts, those about the economy, trade, technology or a company in your watchlist are shown; the words are in `src/news/posts.ts`.
 
 ### Summaries and translation
 
@@ -105,9 +107,9 @@ With `GEMINI_API_KEY`, each filter of the news gets a short summary, and on Hebr
 
 The prompts are in `src/news/summarize.ts` and `src/news/translate.ts`.
 
-## Today
+## Investors
 
-`/today` shows what a few investors say in their YouTube videos of the last 10 days: where they agree and differ, whether each one is bullish or bearish, and what they think of each stock. Every opinion names the person and links to the video, for a stock to the moment in it. The people are in `src/voices/people.ts`, and you can edit the list. The screen needs `GEMINI_API_KEY`.
+`/investors` shows what a few investors say in their YouTube videos of the last 10 days: where they agree and differ, whether each one is bullish or bearish, and what they think of each stock. The same by person is folded, and opens on the person's name. Every opinion names the person and links to the video, for a stock to the moment in it. The people are in `src/voices/people.ts`, and you can edit the list. The screen needs `GEMINI_API_KEY`.
 
 - **It works by itself.** While the dashboard runs, also with no page open, it checks the channels every half hour and summarizes each new video once. The timer starts in `instrumentation.ts`. After a break it catches up on the videos of the last 10 days.
 - New videos come from YouTube's own feed of each channel, without a key. Only regular videos are read, no Shorts and no live streams.

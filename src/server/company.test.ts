@@ -24,5 +24,4 @@ test('watchlist starts with two companies, and adds and removes without duplicat
   const list = await listWatchlist();
   expect(list.map((i) => i.ticker)).toEqual(['NBIS', 'AMD']);
   expect(list[0]).toMatchObject({ name: 'Nebius', price: null });
-  expect(list[0].revenueGrowthYoY).toBeGreaterThan(0);
 });

@@ -17,7 +17,7 @@ export function NavLinks({ className = '' }: { className?: string }): JSX.Elemen
     { name: nav.fundamentals, href: '/stock', current: screen === 'stock' },
     { name: nav.technical, href: '/technical', current: screen === 'technical' },
     { name: t.news, href: newsPath(), current: screen === 'news' },
-    { name: t.voices.menu, href: '/today', current: screen === 'today' },
+    { name: t.voices.menu, href: '/investors', current: screen === 'investors' },
   ];
   return (
     <nav aria-label={nav.label} className={className}>

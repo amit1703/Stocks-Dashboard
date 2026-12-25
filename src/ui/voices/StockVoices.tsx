@@ -6,7 +6,7 @@ import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import type { PersonOnStock } from '@/src/voices/types';
 import { Credit, MOOD_COLOR, Said } from './parts';
 
-/** What the investors one follows think of one stock, in short. The rest is on the Today screen. */
+/** What the investors one follows think of one stock, in short. The rest is on the Investors screen. */
 export function StockVoices({ people }: { people: PersonOnStock[] }): JSX.Element {
   const lang = useLang();
   const t = useMessages().voices;
@@ -40,7 +40,7 @@ export function StockVoices({ people }: { people: PersonOnStock[] }): JSX.Elemen
       </ul>
       <p className="mt-6 text-sm text-muted">
         {t.onStock.madeBy}{' '}
-        <Link href="/today" className="underline underline-offset-4 hover:text-text">{t.onStock.more}</Link>
+        <Link href="/investors" className="underline underline-offset-4 hover:text-text">{t.onStock.more}</Link>
       </p>
     </section>
   );

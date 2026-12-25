@@ -4,8 +4,7 @@ import Link from 'next/link';
 import type { JSX } from 'react';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
-import type { InterestingStock } from '@/src/technical/interesting';
-import { SETUP_GROUPS } from '@/src/technical/setups';
+import { inSetupOrder, type InterestingStock } from '@/src/technical/interesting';
 import { setupPath } from '@/src/ui/shell/paths';
 import { MiniChart } from '@/src/ui/technical/MiniChart';
 import { formatBarDate } from '@/src/ui/technical/time';
@@ -14,26 +13,27 @@ import { HomePart } from './HomePart';
 
 const SHOWN = 3;
 
-/** The first ones of the Technical screen, in its order: those of the watchlist, and in each part breakouts, then those close to one, and so on. */
-export const topSetups = (stocks: InterestingStock[]): InterestingStock[] =>
-  [...stocks].sort((a, b) => Number(b.own) - Number(a.own) || SETUP_GROUPS.indexOf(a.group) - SETUP_GROUPS.indexOf(b.group)).slice(0, SHOWN);
+/** Only stocks that one chose or whose reports are strong. The other large stocks are on the Technical screen. */
+export const topSetups = (stocks: InterestingStock[]): InterestingStock[] => inSetupOrder(stocks.filter(({ own, strong }) => own || strong)).slice(0, SHOWN);
 
 export function HomeSetups(): JSX.Element {
   const lang = useLang();
   const { home, technical: { chart, shell: { interesting: t } } } = useMessages();
   const { found, failed } = useInterestingCharts();
-  const { asOf, waiting = 0, stocks = [] } = found ?? {};
+  const { asOf, waiting = 0, strongWaiting = false } = found ?? {};
+  const shown = topSetups(found?.stocks ?? []);
+  const isDone = waiting === 0 && !strongWaiting;
   return (
     <HomePart id="setups" tint="teal" title={home.setups} more={{ name: home.setupsMore, href: '/technical' }}>
-      {!failed && (!found || waiting > 0) && (
-        <p role="status" className="py-4 text-muted">{found ? t.progress(found.scanned, found.scanned + waiting) : t.loading}</p>
+      {!failed && (!found || !isDone) && (
+        <p role="status" className="py-4 text-muted">{found && waiting > 0 ? t.progress(found.scanned, found.scanned + waiting) : t.loading}</p>
       )}
       {((failed && !found) || (found && !asOf && waiting === 0)) && <p role="alert" className="py-4 text-warn">{chart.failed}</p>}
       {asOf && (
         <>
-          {stocks.length === 0 && waiting === 0 && <p className="py-4 text-muted">{t.none}</p>}
+          {shown.length === 0 && isDone && <p className="py-4 text-muted">{home.noSetups}</p>}
           <ul className="-mx-4 mt-2">
-            {topSetups(stocks).map(({ ticker, name, own, group, events, closes, guide, touches }) => (
+            {shown.map(({ ticker, name, own, group, events, closes, guide, touches }) => (
               <li key={ticker}>
                 <Link href={setupPath(ticker)} className="flex items-center gap-x-6 rounded-3xl px-4 py-3 hover:bg-panel">
                   <span className="min-w-0 flex-1">
@@ -49,7 +49,7 @@ export function HomeSetups(): JSX.Element {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-sm text-muted">{t.oldPrices(formatBarDate(asOf.t, '1d', lang))}</p>
+          {shown.length > 0 && <p className="mt-2 text-sm text-muted">{t.oldPrices(formatBarDate(asOf.t, '1d', lang))}</p>}
         </>
       )}
     </HomePart>

@@ -9,7 +9,7 @@ import { STRONG_VOLUME, type CandleSourceId, type Channel, type Level, type Time
 import type { KeyLineRole } from '@/src/ui/technical/chartModel';
 import type { OverlaySwitch } from '@/src/ui/technical/overlays';
 import type { Mood } from '@/src/voices/types';
-import type { Move, Piece } from '@/src/ui/home/today';
+import type { Piece } from '@/src/ui/home/today';
 import { isolate, isolateLatin, settingLine } from './bidi';
 import { periodLabel } from './labels';
 import type { Lang } from './lang';
@@ -57,34 +57,30 @@ const en = {
   home: {
     menu: 'Home',
     greetings: { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening' },
-    /** One line about the day, in pieces, because the words for up and down are coloured. today: false when the last trading day is over. */
-    marketMoved: (move: Move, today: boolean): Piece[] => [
-      { text: 'The market ' }, { up: { text: 'rose', tone: 'up' }, down: { text: 'fell', tone: 'down' }, flat: { text: 'hardly moved' }, mixed: { text: 'was mixed' } }[move] as Piece,
-      { text: today ? ' today.' : ' on the last trading day.' },
-    ],
-    listMoved: (up: number, down: number): Piece[] => [
+    /** Lines about the day, in pieces, because the words for up and down are coloured. today: false when the last trading day is over. */
+    listMoved: (up: number, down: number, today: boolean): Piece[] => [
       { text: 'In your watchlist ' },
       ...(up > 0 ? [{ text: `${up} rose`, tone: 'up' as const }] : []), ...(up > 0 && down > 0 ? [{ text: ' and ' }] : []),
-      ...(down > 0 ? [{ text: `${down} fell`, tone: 'down' as const }] : []), { text: '.' },
+      ...(down > 0 ? [{ text: `${down} fell`, tone: 'down' as const }] : []), { text: today ? ' today.' : ' on the last trading day.' },
     ],
-    reportSoon: (company: string, days: number): Piece[] => [
-      { text: company, tone: 'name' }, { text: ` reports ${days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`}.` },
+    nextReport: (company: string, when: string): Piece[] => [
+      { text: 'Next report: ' }, { text: company, tone: 'name' }, { text: `, ${when}.` },
     ],
-    movers: 'Biggest moves',
+    movers: (today: boolean): string => (today ? 'Your watchlist today' : 'Your watchlist'),
     moversMore: 'Watchlist',
     noMovers: 'No prices yet for the companies in your watchlist.',
     reports: 'Next reports',
-    noReports: 'No report dates are known for your watchlist.',
     inDays: (days: number) => (days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`),
     around: (date: string) => `around ${date}`,
-    investors: 'What the investors say',
+    investors: 'Investors',
     investorsMore: 'All opinions',
     agree: 'They agree',
     disagree: 'They differ',
     byAi: 'Summarized by AI from their videos.',
     setups: 'Charts that stand out',
     setupsMore: 'All charts',
-    news: 'Headlines',
+    noSetups: 'No chart of your watchlist or of the strong companies stands out right now.',
+    news: 'Latest headlines',
     noNews: 'No headlines from the last 7 days.',
   },
 
@@ -104,7 +100,6 @@ const en = {
   watchlistPricesFailed: 'The prices could not be updated.',
   priceTrend: 'Price over the last three months',
   priceFrom: (date: string) => `from ${date}`,
-  growthInYear: (change: string) => `Revenue ${change} in a year`,
   nextReport: (date: string, estimated: boolean) => `Next report ${estimated ? 'around ' : ''}${date}`,
   sortBy: 'Sort by',
   sorts: { mine: 'My order', change: 'Daily change', report: 'Next report' },
@@ -205,8 +200,8 @@ const en = {
   } satisfies Record<NewsSourceId, string>,
 
   voices: {
-    menu: 'Today',
-    title: 'What is going on today',
+    menu: 'Investors',
+    title: 'Investors',
     intro: (days: number) => `What the investors you follow said in their YouTube videos of the last ${days} days. These are their opinions, not facts and not advice.`,
     failed: 'This could not be loaded. Try again.',
     checked: (time: string) => `Checked ${time}`,
@@ -552,33 +547,29 @@ const he: Messages = {
   home: {
     menu: 'בית',
     greetings: { morning: 'בוקר טוב', afternoon: 'צהריים טובים', evening: 'ערב טוב' },
-    marketMoved: (move, today) => [
-      { text: 'השוק ' }, { up: { text: 'עלה', tone: 'up' }, down: { text: 'ירד', tone: 'down' }, flat: { text: 'כמעט לא זז' }, mixed: { text: 'היה מעורב' } }[move] as Piece,
-      { text: today ? ' היום.' : ' ביום המסחר האחרון.' },
-    ],
-    listMoved: (up, down) => [
+    listMoved: (up, down, today) => [
       { text: 'ברשימה שלך ' },
       ...(up > 0 ? [{ text: up === 1 ? 'מניה אחת עלתה' : `${up} מניות עלו`, tone: 'up' as const }] : []), ...(up > 0 && down > 0 ? [{ text: down === 1 ? ' ו' : ' ו-' }] : []),
-      ...(down > 0 ? [{ text: down === 1 ? (up > 0 ? 'אחת ירדה' : 'מניה אחת ירדה') : `${down}${up > 0 ? '' : ' מניות'} ירדו`, tone: 'down' as const }] : []), { text: '.' },
+      ...(down > 0 ? [{ text: down === 1 ? (up > 0 ? 'אחת ירדה' : 'מניה אחת ירדה') : `${down}${up > 0 ? '' : ' מניות'} ירדו`, tone: 'down' as const }] : []), { text: today ? ' היום.' : ' ביום המסחר האחרון.' },
     ],
-    reportSoon: (company, days) => [
-      { text: 'הדוח של ' }, { text: company, tone: 'name' }, { text: ` צפוי ${days <= 0 ? 'היום' : days === 1 ? 'מחר' : days === 2 ? 'בעוד יומיים' : `בעוד ${days} ימים`}.` },
+    nextReport: (company, when) => [
+      { text: 'הדוח הבא: ' }, { text: company, tone: 'name' }, { text: `, ${when}.` },
     ],
-    movers: 'התנועות הגדולות ברשימה',
+    movers: (today) => (today ? 'הרשימה שלך היום' : 'הרשימה שלך'),
     moversMore: 'לרשימה',
     noMovers: 'עדיין אין מחירים לחברות שבמעקב.',
     reports: 'הדוחות הקרובים',
-    noReports: 'אין תאריכי דוחות ידועים לחברות שבמעקב.',
     inDays: (days) => (days <= 0 ? 'היום' : days === 1 ? 'מחר' : days === 2 ? 'בעוד יומיים' : `בעוד ${days} ימים`),
     around: (date) => `בסביבות ${date}`,
-    investors: 'מה אומרים המשקיעים',
+    investors: 'משקיעים',
     investorsMore: 'לכל הדעות',
     agree: 'מסכימים',
     disagree: 'חלוקים',
     byAi: 'סיכום של בינה מלאכותית מתוך הסרטונים שלהם.',
     setups: 'גרפים שבולטים עכשיו',
     setupsMore: 'לכל הגרפים',
-    news: 'הכותרות החשובות',
+    noSetups: 'אין כרגע גרף שבולט ברשימה שלך או בחברות החזקות.',
+    news: 'כותרות אחרונות',
     noNews: 'אין כותרות מ-7 הימים האחרונים.',
   },
 
@@ -598,7 +589,6 @@ const he: Messages = {
   watchlistPricesFailed: 'לא ניתן היה לעדכן את המחירים.',
   priceTrend: 'המחיר בשלושת החודשים האחרונים',
   priceFrom: (date) => `מחיר של ${date}`,
-  growthInYear: (change) => `הכנסות: ${isolate(change)} בשנה`,
   nextReport: (date, estimated) => `הדוח הבא: ${estimated ? 'בסביבות ' : ''}${date}`,
   sortBy: 'מיון לפי',
   sorts: { mine: 'הסדר שלי', change: 'שינוי יומי', report: 'הדוח הבא' },
@@ -699,9 +689,9 @@ const he: Messages = {
   },
 
   voices: {
-    menu: 'היום',
-    title: 'מה קורה היום',
-    intro: (days) => `מה אמרו המשקיעים שברשימה שלך בסרטונים שלהם ביוטיוב ב-${days} הימים האחרונים. אלה הדעות שלהם, לא עובדות ולא המלצה.`,
+    menu: 'משקיעים',
+    title: 'משקיעים',
+    intro: (days) => `מה אמרו המשקיעים שאתה עוקב אחריהם בסרטונים שלהם ביוטיוב ב-${days} הימים האחרונים. אלה הדעות שלהם, לא עובדות ולא המלצה.`,
     failed: 'לא ניתן היה לטעון את המסך. אפשר לנסות שוב.',
     checked: (time) => `נבדק ${isolate(time)}`,
     checkNow: 'בדיקה עכשיו',
@@ -729,8 +719,8 @@ const he: Messages = {
     onYouTube: (channel) => `${isolate(channel)} ביוטיוב`,
     watch: (person, title) => `לצפייה: ${person}, ${isolate(title)}`,
     onStock: {
-      menu: 'המשקיעים',
-      title: 'מה חושבים המשקיעים שברשימה שלך',
+      menu: 'משקיעים',
+      title: 'מה חושבים המשקיעים שאתה עוקב אחריהם',
       earlier: (count) => (count === 1 ? 'מה נאמר קודם' : `מה נאמר קודם, ב-${count} סרטונים`),
       madeBy: 'הדעות שלהם, בסיכום של בינה מלאכותית מתוך הסרטונים. לא המלצה.',
       more: 'עוד מהם',

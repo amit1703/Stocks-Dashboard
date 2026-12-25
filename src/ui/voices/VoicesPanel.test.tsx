@@ -27,6 +27,17 @@ test('shows the picture, and every opinion leads to its video and its stock', as
   expect(screen.getByText(/Written by AI/)).toBeInTheDocument();
 });
 
+test('what each one said is folded, and opens on the name', async () => {
+  answers(page);
+  render(<VoicesPanel />);
+  const each = within(await screen.findByRole('region', { name: 'Each one on their own' }));
+  const person = each.getByRole('heading', { name: 'Sample investor A' });
+  const opinion = each.getByText('A rate cut in the spring would help growth stocks.');
+  expect(opinion).not.toBeVisible();
+  await userEvent.click(person);
+  expect(opinion).toBeVisible();
+});
+
 test('is in Hebrew', async () => {
   answers(page);
   render(<LanguageProvider lang="he"><VoicesPanel /></LanguageProvider>);

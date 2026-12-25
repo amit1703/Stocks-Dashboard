@@ -174,15 +174,14 @@ test('search finds a well-known company by its Hebrew name or its short name, be
   expect(await searchCompanies('אפל', deps)).toEqual([]);   // not in this list of the SEC
 });
 
-test('the watchlist has the growth of the last visit to a company', async () => {
+test('the watchlist has the price of the last visit to a company', async () => {
   const { deps } = setup();
   const page = await getCompanyPage('NVDA', deps);
   await addToWatchlist('nvda', deps);
   await addToWatchlist('TSM', deps);
   const [nvda, tsm] = await listWatchlist(deps);
   expect(nvda).toMatchObject({ ticker: 'NVDA', name: 'NVIDIA', price: page.price });
-  expect(nvda.revenueGrowthYoY).toBeGreaterThan(0);
-  expect(tsm).toEqual({ ticker: 'TSM', name: 'TSMC', price: null, priceTrend: [], nextReport: null, revenueGrowthYoY: null });
+  expect(tsm).toEqual({ ticker: 'TSM', name: 'TSMC', price: null, priceTrend: [], nextReport: null });
   await removeFromWatchlist('nvda', deps);
   expect((await listWatchlist(deps)).map((i) => i.ticker)).toEqual(['TSM']);
 });
