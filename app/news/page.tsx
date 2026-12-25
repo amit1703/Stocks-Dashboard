@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** All the news. The home page shows only a summary and five headlines. */
 export default async function NewsPage({ searchParams }: { searchParams: Promise<{ about?: string | string[] }> }) {
   return (
-    <main className="mx-auto max-w-[1760px] px-5 py-8 sm:px-8 sm:py-12 xl:px-12">
+    <main className="mx-auto max-w-[1296px] px-5 py-8 sm:px-8 sm:py-12 xl:px-12">
       <NewsPanel initialFilter={categoryFromQuery(await searchParams)} />
     </main>
   );

@@ -74,7 +74,7 @@ test('asks the AI model for nothing', async () => {
   const mock = serve();
   render(<HomeView />);
   await screen.findByText(/Nvidia supplier expands/);
-  await screen.findByText(/Prices from Dec 24/);
+  await screen.findByText(/Prices from Dec 24, 2026/);
   expect(askedOf(mock).filter((one) => one.startsWith('POST'))).toEqual(['POST /api/news']);
   expect(JSON.parse(String(mock.mock.calls.find(([, init]) => init?.method === 'POST')![1]!.body))).toMatchObject({ translate: false });
 });

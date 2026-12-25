@@ -52,7 +52,7 @@ const Details = ({ title, children }: { title: string; children: ReactNode }) =>
   </details>
 );
 
-const frame = 'mx-auto max-w-[1760px] px-5 py-8 pb-24 sm:px-8 sm:py-12 xl:px-12';
+const frame = 'mx-auto max-w-[1296px] px-5 py-8 pb-24 sm:px-8 sm:py-12 xl:px-12';
 
 /** Fundamentals without a stock: the large technology and AI companies whose latest results are strong. */
 export function StrongCompanies(): JSX.Element {

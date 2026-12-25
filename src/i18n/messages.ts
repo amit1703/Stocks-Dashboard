@@ -46,6 +46,7 @@ const en = {
   inEnglish: 'In English:',
 
   search: 'Search ticker or company',
+  searchOpen: 'Search',
   companies: 'Companies',
   searching: 'Searching…',
   noCompanyFound: 'No company found',
@@ -84,6 +85,7 @@ const en = {
   },
 
   watchlist: 'Watchlist',
+  watchlistShort: 'Watchlist',   // under an icon, in the bar of a phone
   watchlistIntro: 'The companies you follow. Each one opens to its quarterly numbers or to its price chart.',
   watchlistEmpty: 'Your watchlist is empty. Search for a company to add it.',
   watchlistFailed: 'Could not load your watchlist. Reload the page to try again.',
@@ -570,6 +572,7 @@ const he: Messages = {
   inEnglish: 'באנגלית:',
 
   search: 'חיפוש לפי סימול או שם חברה',
+  searchOpen: 'חיפוש',
   companies: 'חברות',
   searching: 'מחפש…',
   noCompanyFound: 'לא נמצאה חברה',
@@ -606,6 +609,7 @@ const he: Messages = {
   },
 
   watchlist: 'רשימת מעקב',
+  watchlistShort: 'מעקב',
   watchlistIntro: 'החברות שבמעקב. ליד כל חברה יש כפתור למספרים שלה לפי רבעונים וכפתור לגרף המחיר.',
   watchlistEmpty: 'רשימת המעקב ריקה. אפשר לחפש חברה ולהוסיף אותה.',
   watchlistFailed: 'לא ניתן היה לטעון את רשימת המעקב. אפשר לרענן את העמוד ולנסות שוב.',

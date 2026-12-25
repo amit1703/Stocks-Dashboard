@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Technical without a stock in the address. */
 export default function TechnicalPage() {
   return (
-    <main className="mx-auto max-w-[1760px] px-5 py-8 pb-24 sm:px-8 sm:py-12 xl:px-12">
+    <main className="mx-auto max-w-[1296px] px-5 py-8 pb-24 sm:px-8 sm:py-12 xl:px-12">
       <InterestingCharts />
     </main>
   );

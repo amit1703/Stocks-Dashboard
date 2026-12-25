@@ -32,8 +32,9 @@ const serve = (body: unknown, status = 200) => vi.stubGlobal('fetch', vi.fn(asyn
 beforeEach(() => { serve([]); localStorage.clear(); });
 afterEach(() => vi.unstubAllGlobals());
 
-// What stays in Latin letters: currencies, scales, source names, tickers and settings. The stock page has no English abbreviations.
-const LATIN = /\b(?:USD|TWD|SEC|Alpha Vantage|Finnhub|API|Nebius|Yandex|ZZZZ|SEC_CONTACT|GEMINI_API_KEY|AI|\.?env\.local)\b|\d[BMTKx]\b/g;
+// What stays in Latin letters: currencies, scales, source names, tickers, settings and the keys that open the search box.
+// The stock page has no English abbreviations.
+const LATIN = /\b(?:USD|TWD|SEC|Alpha Vantage|Finnhub|API|Nebius|Yandex|ZZZZ|SEC_CONTACT|GEMINI_API_KEY|AI|Ctrl K|\.?env\.local)\b|\d[BMTKx]\b/g;
 
 function expectHebrew(allowed: string[] = []) {
   const texts: string[] = [];

@@ -45,7 +45,7 @@ export default async function ChartRoute({ params }: Props) {
   const exists = (view: 'quarterly' | 'annual') => cardsInOrder(page[view].cards).some((c) => c.id === id);
   if (!id || !exists('quarterly') || !exists('annual')) redirect(stockPath(ticker));
   return (
-    <main className="mx-auto max-w-[1760px] px-5 pt-6 pb-24 sm:px-8 xl:px-12 sm:pt-10">
+    <main className="mx-auto max-w-[1296px] px-5 pt-6 pb-24 sm:px-8 xl:px-12 sm:pt-10">
       <ChartPage key={`${page.company.ticker}-${id}`} page={page} cardId={id} />
     </main>
   );

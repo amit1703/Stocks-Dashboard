@@ -7,7 +7,7 @@ import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import type { SetupGroup } from '@/src/technical/setups';
 import { setupPath, stockPath, technicalPath } from './paths';
-import { Sparkline } from './Sparkline';
+import { Sparkline, toneOf } from './Sparkline';
 
 const ICON = 'flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-xl text-muted hover:bg-panel-border hover:text-text disabled:cursor-default disabled:opacity-30';
 
@@ -32,7 +32,7 @@ export function WatchlistRow({ item, setup, pricesDay, onRemove, move }: {
             <span dir="ltr" className="block text-xl leading-tight font-medium @lg:text-2xl @2xl:text-[1.75rem] rtl:text-right">{name}</span>
             <Ltr className="mt-0.5 block text-sm text-muted rtl:text-right">{ticker}</Ltr>
           </span>
-          <span className="hidden min-h-11 items-center @lg:flex"><Sparkline values={priceTrend} label={t.priceTrend} /></span>
+          <span className="hidden min-h-11 items-center @lg:flex"><Sparkline values={priceTrend} label={t.priceTrend} tone={toneOf(price?.change)} /></span>
           <span className="shrink-0 text-end @lg:w-28">
             <span className="block text-xl leading-tight font-medium"><Ltr>{formatValue(price?.value ?? null, 'perShare', price?.currency)}</Ltr></span>
             {price && <span className="block"><Ltr className={changeColour(price.change)}>{formatChange(price.change, 'pct')}</Ltr></span>}

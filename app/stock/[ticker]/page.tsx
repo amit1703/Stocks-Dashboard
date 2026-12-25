@@ -40,7 +40,7 @@ export default async function StockPage({ params }: Props) {
   const strength = assessStrength(page, isFixtureMode() ? new Date(page.fetchedAt) : new Date());
   const voices = voicesOnStock(page.company.ticker);
   return (
-    <main className="mx-auto max-w-[1760px] space-y-6 px-5 pb-24 sm:px-8 xl:px-12">
+    <main className="mx-auto max-w-[1296px] space-y-6 px-5 pb-24 sm:px-8 xl:px-12">
       <CompanyHeader page={page} />
       <Notices notices={page.notices} />
       <StockView

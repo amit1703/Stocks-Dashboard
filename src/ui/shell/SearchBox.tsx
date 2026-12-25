@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type JSX, type KeyboardEvent } from 'react';
 import type { SearchResult } from '@/src/contract/types';
 import { useMessages } from '@/src/i18n/LanguageProvider';
+import { Icon } from './icons';
 import { stockPath, technicalPath } from './paths';
 import { useWatchlist } from './useWatchlist';
 import { WatchlistToggle } from './WatchlistToggle';
@@ -29,6 +30,20 @@ export function SearchBox(): JSX.Element {
   const [attempt, setAttempt] = useState(0);
   // Enter pressed before the results arrived: open the first one when they do.
   const openFirst = useRef(false);
+  const input = useRef<HTMLInputElement>(null);
+  const [keys, setKeys] = useState('');   // the shortcut as this keyboard names it; the server does not know which it is
+
+  // ⌘K, or Ctrl+K, leads to the box from anywhere on the page.
+  useEffect(() => {
+    setKeys(/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K');
+    function onKey(event: globalThis.KeyboardEvent) {
+      if (event.key.toLowerCase() !== 'k' || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      input.current?.focus();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const query = text.trim();
   const current = answer?.query === query ? answer : null;
@@ -111,7 +126,9 @@ export function SearchBox(): JSX.Element {
       onKeyDown={(event) => { if (event.key === 'Escape' && !event.nativeEvent.isComposing) close(); }}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) close(); }}
     >
+      <Icon name="search" className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
       <input
+        ref={input}
         type="text"
         role="combobox"
         aria-label={t.search}
@@ -132,10 +149,18 @@ export function SearchBox(): JSX.Element {
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
-        className="w-full rounded-full border border-transparent bg-panel px-5 py-2 text-base placeholder:text-muted focus:border-rule focus:outline-none"
+        // Not under 16 pixels on a phone, or the browser zooms into the page when the box is pressed.
+        className="w-full rounded-[10px] border border-line bg-transparent py-2 ps-9 pe-3 text-base placeholder:text-muted hover:border-faint focus:border-faint focus:outline-none md:pe-14 md:text-sm"
       />
+      {keys && !text && (
+        // The direction is set inside, because on the element itself it would also decide which side is its end.
+        <span aria-hidden="true" className="pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 max-md:hidden">
+          <kbd dir="ltr" className="block rounded-md border border-line px-1.5 font-sans text-xs leading-normal text-muted">{keys}</kbd>
+        </span>
+      )}
       {showList && (
-        <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden max-md:end-auto max-md:w-[calc(100vw-2.5rem)] sm:max-md:w-[calc(100vw-4rem)] rounded-2xl bg-panel shadow-lg shadow-black/40">
+        // Wider than the box on a wide screen, where the box is small and stands at the end of the bar.
+        <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-line bg-panel shadow-lg shadow-black/40 lg:start-auto lg:w-[28rem]">
           {results.length > 0 ? (
             <div className="flex">
               <ul id={listId} role="listbox" aria-label={t.companies} className="min-w-0 flex-1">
@@ -151,7 +176,7 @@ export function SearchBox(): JSX.Element {
                     onClick={() => go(result.ticker)}
                     // Names are cut at their end, which is on the right in both directions.
                     dir="ltr"
-                    className="h-11 cursor-pointer truncate px-5 leading-11 aria-selected:bg-accent/20 rtl:text-right"
+                    className="h-11 cursor-pointer truncate px-5 leading-11 aria-selected:bg-white/6 rtl:text-right"
                   >
                     <span className="font-semibold">{result.ticker}</span>
                     <span className="text-muted"> — {result.name}</span>

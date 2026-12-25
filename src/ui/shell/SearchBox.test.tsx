@@ -34,6 +34,15 @@ test('shows results and Enter opens the first one', async () => {
   expect(input()).toHaveValue('');
 });
 
+test.each([['Ctrl', '{Control>}k{/Control}'], ['⌘', '{Meta>}k{/Meta}']])('%s K moves the cursor into the box from anywhere on the page', async (_name, keys) => {
+  render(<><button>Elsewhere</button><SearchBox /></>);
+  screen.getByRole('button', { name: 'Elsewhere' }).focus();
+  await userEvent.keyboard('k');
+  expect(input()).not.toHaveFocus();
+  await userEvent.keyboard(keys);
+  expect(input()).toHaveFocus();
+});
+
 test.each(['/technical', '/technical/NVDA'])('on %s a result opens its chart page', async (pathname) => {
   path.current = pathname;
   fetchMock.mockImplementation(async () => Response.json([{ ticker: 'AMD', name: 'Advanced Micro Devices' }]));

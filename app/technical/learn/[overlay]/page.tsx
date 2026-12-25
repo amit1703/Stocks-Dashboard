@@ -26,7 +26,7 @@ export default async function LearnPage({ params, searchParams }: Props) {
   const query = await searchParams;
   const ticker = typeof query.ticker === 'string' && query.ticker ? query.ticker.toUpperCase() : null;
   return (
-    <main className="mx-auto max-w-[1760px] px-5 pt-6 pb-24 sm:px-8 sm:pt-10 xl:px-12">
+    <main className="mx-auto max-w-[1296px] px-5 pt-6 pb-24 sm:px-8 sm:pt-10 xl:px-12">
       <Link
         href={ticker ? technicalPath(ticker, timeframeFromQuery(query)) : '/technical'}
         className="inline-block rounded-full bg-panel px-5 py-2 text-sm font-medium hover:bg-panel-border"
