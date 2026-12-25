@@ -17,7 +17,7 @@ const price = (change: number | null, day = '24'): StockPrice =>
   ({ value: 100, change, currency: 'USD', asOf: `2026-12-${day}T00:00:00.000Z`, high52w: 300, low52w: 50, source: 'yahoo' });
 const item = (ticker: string, change: number | null, report: string | null = null, day?: string): WatchlistItem =>
   ({ ticker, name: `${ticker} Corp`, price: price(change, day), priceTrend: [1, 2], revenueGrowthYoY: null, nextReport: report ? { date: report, estimated: false } : null });
-const ITEMS = [item('AAA', 0.01, '2027-02-20'), item('BBB', -0.05), item('CCC', 0.02, '2027-01-28'), item('DDD', 0.09, null, '23'), item('EEE', 0), item('FFF', 0.03)];
+const ITEMS = [item('AAA', 0.01, '2027-02-20'), item('BBB', -0.05), item('CCC', 0.02, '2027-01-28'), item('DDD', 0.09, null, '23'), item('EEE', 0.0004), item('FFF', 0.03)];
 
 const charts = sampleInteresting();
 type Answers = Record<string, unknown>;
@@ -69,6 +69,15 @@ test('asks the AI model for nothing', async () => {
   expect(JSON.parse(String(mock.mock.calls.find(([, init]) => init?.method === 'POST')![1]!.body))).toMatchObject({ translate: false });
 });
 
+test('while prices are on their way, the charts found so far are shown with the progress', async () => {
+  serve({ 'GET /api/technical/interesting': { ...charts, waiting: 100 } });
+  render(<HomeView />);
+  const part = within(screen.getByRole('region', { name: 'Charts that stand out' }));
+  expect(await part.findAllByRole('listitem')).toHaveLength(3);
+  expect(part.getByRole('status')).toHaveTextContent(/106/);
+  expect(part.getByRole('link', { name: /NVIDIA/ })).toHaveAttribute('href', '/technical/NVDA?view=setup');
+});
+
 test('a part that fails says so, and the others are shown', async () => {
   serve({ 'GET /api/watchlist': null, 'GET /api/voices': null, 'POST /api/news': null, 'GET /api/technical/interesting': null });
   render(<HomeView />);
@@ -90,7 +99,7 @@ test('is in Hebrew', async () => {
 
 test('the biggest moves are of the newest day, in either direction', () => {
   expect(biggestMoves(ITEMS).map(({ ticker }) => ticker)).toEqual(['BBB', 'FFF', 'CCC']);
-  expect(biggestMoves([])).toEqual([]);
+  expect(biggestMoves(ITEMS.filter(({ ticker }) => ticker === 'EEE'))).toEqual([]);   // it would show as 0.0%
 });
 
 test('the next reports are by date, without those that have none', () => {

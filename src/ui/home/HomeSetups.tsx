@@ -1,16 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, type JSX } from 'react';
+import type { JSX } from 'react';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
-import type { InterestingCharts, InterestingStock } from '@/src/technical/interesting';
+import type { InterestingStock } from '@/src/technical/interesting';
 import { SETUP_GROUPS } from '@/src/technical/setups';
-import { technicalPath } from '@/src/ui/shell/paths';
+import { setupPath } from '@/src/ui/shell/paths';
 import { MiniChart } from '@/src/ui/technical/MiniChart';
-import { fetchInterestingCharts } from '@/src/ui/technical/technicalApi';
 import { formatBarDate } from '@/src/ui/technical/time';
-import { useTechSettings } from '@/src/ui/technical/useTechSettings';
+import { useInterestingCharts } from '@/src/ui/technical/useInterestingCharts';
 import { HomePart } from './HomePart';
 
 const SHOWN = 3;
@@ -22,33 +21,21 @@ export const topSetups = (stocks: InterestingStock[]): InterestingStock[] =>
 export function HomeSetups(): JSX.Element {
   const lang = useLang();
   const { home, technical: { chart, shell: { interesting: t } } } = useMessages();
-  const [settings] = useTechSettings();
-  const [charts, setCharts] = useState<InterestingCharts | null>(null);
-  const [failed, setFailed] = useState(false);
-  const strength = settings?.pivotStrength;
-
-  useEffect(() => {
-    if (!strength) return;
-    let current = true;
-    fetchInterestingCharts(strength).then(
-      (found) => { if (current) setCharts(found); },
-      () => { if (current) setFailed(true); },
-    );
-    return () => { current = false; };
-  }, [strength]);
-
-  const { asOf, stocks = [] } = charts ?? {};
+  const { found, failed } = useInterestingCharts();
+  const { asOf, waiting = 0, stocks = [] } = found ?? {};
   return (
     <HomePart id="setups" title={home.setups} more={{ name: home.setupsMore, href: '/technical' }}>
-      {!charts && !failed && <p role="status" className="py-4 text-muted">{t.loading}</p>}
-      {(failed || (charts && !asOf)) && <p role="alert" className="py-4 text-warn">{chart.failed}</p>}
+      {!failed && (!found || waiting > 0) && (
+        <p role="status" className="py-4 text-muted">{found ? t.progress(found.scanned, found.scanned + waiting) : t.loading}</p>
+      )}
+      {((failed && !found) || (found && !asOf && waiting === 0)) && <p role="alert" className="py-4 text-warn">{chart.failed}</p>}
       {asOf && (
         <>
-          {stocks.length === 0 && <p className="py-4 text-muted">{t.none}</p>}
+          {stocks.length === 0 && waiting === 0 && <p className="py-4 text-muted">{t.none}</p>}
           <ul className="-mx-4 mt-2">
             {topSetups(stocks).map(({ ticker, name, group, events, closes, guide, touches }) => (
               <li key={ticker}>
-                <Link href={technicalPath(ticker)} className="flex items-center gap-x-6 rounded-3xl px-4 py-3 hover:bg-panel">
+                <Link href={setupPath(ticker)} className="flex items-center gap-x-6 rounded-3xl px-4 py-3 hover:bg-panel">
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-baseline gap-x-3">
                       <Ltr className="text-xl leading-tight font-medium">{name}</Ltr>

@@ -12,6 +12,7 @@ import { newestPriceDay } from '@/src/ui/shell/useWatchlistItems';
 import { HomePart } from './HomePart';
 
 const SHOWN = 3;
+const SMALLEST = 0.0005;   // a smaller move shows as 0.0%
 const DAY = 24 * 60 * 60 * 1000;
 
 interface Props { items: WatchlistItem[] | null; updating: boolean; error: 'list' | 'prices' | null; }
@@ -20,7 +21,7 @@ interface Props { items: WatchlistItem[] | null; updating: boolean; error: 'list
 export function biggestMoves(items: WatchlistItem[]): WatchlistItem[] {
   const day = newestPriceDay(items)?.slice(0, 10);
   const size = ({ price }: WatchlistItem) => Math.abs(price?.change ?? 0);
-  return items.filter((item) => size(item) > 0 && item.price?.asOf.slice(0, 10) === day).sort((a, b) => size(b) - size(a)).slice(0, SHOWN);
+  return items.filter((item) => size(item) >= SMALLEST && item.price?.asOf.slice(0, 10) === day).sort((a, b) => size(b) - size(a)).slice(0, SHOWN);
 }
 
 export const nextReports = (items: WatchlistItem[]): WatchlistItem[] =>
