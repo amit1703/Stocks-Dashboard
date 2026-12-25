@@ -99,7 +99,13 @@ test('links to every part of the page, and to the news when there is some', () =
   expect(links().at(-1)).toBe('#company-news');
   expect(document.querySelector('#company-news')).toHaveTextContent('headlines');
   rerender(<StockView page={loadSamplePage('NVDA')!} review={<p>summary</p>} news={<p>headlines</p>} />);
-  expect(links().slice(-2)).toEqual(['#ai-review', '#company-news']);
+  expect(links()).toEqual(['#ai-review', '#growth', '#profitability', '#cash', '#balance', '#company-news']);
   rerender(<StockView page={loadSamplePage('NVDA')!} review={<p>summary</p>} voices={<p>opinions</p>} news={<p>headlines</p>} />);
-  expect(links().slice(-3)).toEqual(['#ai-review', '#investors', '#company-news']);
+  expect(links()).toEqual(['#ai-review', '#investors', '#growth', '#profitability', '#cash', '#balance', '#company-news']);
+});
+
+test('the summary and the investors stand after the figures and before the charts', () => {
+  render(<StockView page={loadSamplePage('NVDA')!} review={<p>summary</p>} voices={<p>opinions</p>} news={<p>headlines</p>} />);
+  const parts = [screen.getByTestId('tiles'), ...['summary', 'opinions'].map((text) => screen.getByText(text)), screen.getByTestId('cards'), screen.getByText('headlines')];
+  parts.slice(1).forEach((part, i) => expect(parts[i].compareDocumentPosition(part)).toBe(Node.DOCUMENT_POSITION_FOLLOWING));
 });

@@ -21,7 +21,7 @@ function withGrowth(previous: number, latest: number): CompanyPageData {
 
 describe('getExplanation', () => {
   test('revenue growth says how its pace changed, and the page of revenue says it too', () => {
-    for (const [previous, latest, text] of [[0.71, 1.03, 'Growth is speeding up.'], [1.03, 0.71, 'Growth is slowing down.'], [0.71, 0.715, 'Growth is steady.']] as const) {
+    for (const [previous, latest, text] of [[0.71, 1.03, 'Growth is speeding up.'], [1.03, 0.71, 'Growth is slowing down.'], [0.71, 0.715, 'Growth is almost unchanged.']] as const) {
       expect(explain(withGrowth(previous, latest), 'revenueGrowth').summary).toBe(text);
       expect(explain(withGrowth(previous, latest), 'revenue').detail).toContain(text);
     }

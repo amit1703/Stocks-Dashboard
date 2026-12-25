@@ -19,7 +19,7 @@ let sampleTickers = ['NVDA', 'NBIS'];
 const growthOf = (page: CompanyPageData): number | null => {
   // A company that reports only once a year has no quarterly growth.
   const { tiles } = page.quarterly.periods.length > 0 ? page.quarterly : page.annual;
-  return tiles.find((t) => t.id === 'revenueGrowthYoY')?.value ?? null;
+  return tiles.find((t) => t.id === 'revenue')?.yoy ?? null;
 };
 
 function toItem(ticker: string, more: { name?: string; page?: CompanyPageData | null; quote: Quote | null; nextReport: NextReport | null }): WatchlistItem {

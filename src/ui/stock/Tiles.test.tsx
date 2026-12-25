@@ -23,6 +23,13 @@ test('a tile shows its value and both changes, and leads to its chart', () => {
   expect(screen.getByTestId('tile-epsDiluted')).toHaveAttribute('href', '#chart-earnings');
 });
 
+test('revenue growth stands once, as the change of the revenue', () => {
+  render(<Tiles tiles={tiles} periods={periods} currency="USD" />);
+  expect(screen.getAllByText('+103.2%')).toHaveLength(1);
+  expect(screen.queryByText('103.2%')).toBeNull();
+  expect(screen.getByTestId('tile-netMargin')).toHaveAttribute('href', '#chart-margins');
+});
+
 test('a missing change shows a dash', () => {
   render(<Tiles tiles={[{ ...tiles[0], yoy: null }]} periods={periods} currency="USD" />);
   expect(screen.getByText('—')).toBeInTheDocument();
@@ -44,12 +51,11 @@ describe('MarketTiles', () => {
   const sample = () => ({
     ...loadSamplePage('NVDA')!,
     price: { value: 150, currency: 'USD', asOf: '2026-12-24T00:00:00.000Z', change: 0.01, high52w: 200, low52w: 100, source: 'sample' as const },
-    nextReport: { date: '2027-02-24', estimated: true },
   });
   const show = (data: ReturnType<typeof sample>) => render(<MarketTiles page={data} view="quarterly" href="/stock/NVDA/valuation" />);
   const card = (data: ReturnType<typeof sample>, id: string) => data.quarterly.cards.find((c) => c.id === id)!;
 
-  test('shows the value of the company, the range of its price, its next report and the multiples', () => {
+  test('shows the value of the company, the range of its price and the multiples', () => {
     const data = sample();
     card(data, 'shares').series[0].points.at(-1)!.value = 2e10;
     card(data, 'valuation').series[0].points.at(-1)!.value = null;
@@ -57,7 +63,6 @@ describe('MarketTiles', () => {
     expect(screen.getByTestId('tile-marketCap')).toHaveTextContent('Market cap$3.0T');
     expect(screen.getByTestId('tile-range52w')).toHaveTextContent('$100.00$200.00');
     expect(screen.getByTestId('tile-range52w').querySelector('[style]')).toHaveStyle({ left: '50%' });
-    expect(screen.getByTestId('tile-nextReport')).toHaveTextContent('Feb 24estimated date');
     expect(screen.getByTestId('tile-pe')).toHaveTextContent('P/E—');
     expect(screen.getByTestId('tile-ps')).toHaveTextContent(/^P\/S\d+\.\dx$/);
     expect(screen.getByTestId('tile-pfcf')).toHaveAttribute('href', '/stock/NVDA/valuation');

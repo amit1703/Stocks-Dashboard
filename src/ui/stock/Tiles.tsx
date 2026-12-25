@@ -5,7 +5,7 @@ import type { JSX, ReactNode } from 'react';
 import { formatValue } from '@/src/contract/format';
 import type { CardId, TileId } from '@/src/contract/ids';
 import type { CompanyPageData, Period, StockPrice, Tile } from '@/src/contract/types';
-import { calendarLabel, formatDay, metricLabel, periodLabel } from '@/src/i18n/labels';
+import { calendarLabel, metricLabel, periodLabel } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import { translateNote } from '@/src/i18n/notes';
@@ -13,7 +13,7 @@ import { chartAnchor, type View } from '@/src/ui/shell/paths';
 import { ChangeBadge } from './ChangeBadge';
 
 const CHART_OF: Record<TileId, CardId> = {
-  revenue: 'revenue', revenueGrowthYoY: 'revenueGrowth', grossMargin: 'margins', operatingMargin: 'margins',
+  revenue: 'revenue', grossMargin: 'margins', operatingMargin: 'margins', netMargin: 'margins',
   freeCashFlow: 'freeCashFlow', epsDiluted: 'earnings',
 };
 
@@ -67,11 +67,11 @@ function YearRange({ price }: { price: StockPrice }): JSX.Element {
   );
 }
 
-/** What the market says today: the value of the company, the range of its price, its next report and the multiples. */
+/** What the market says today: the value of the company, the range of its price and the multiples. */
 export function MarketTiles({ page, view, href }: { page: CompanyPageData; view: View; href: string }): JSX.Element | null {
   const lang = useLang();
   const t = useMessages();
-  const { price, nextReport } = page;
+  const { price } = page;
   const valuation = page[view].cards.find((card) => card.id === 'valuation')!;
   const hasMultiples = valuation.status !== 'unavailable';
   // Shares and price do not fit together where the multiples are hidden, for example when a US share stands for several ordinary ones.
@@ -79,7 +79,7 @@ export function MarketTiles({ page, view, href }: { page: CompanyPageData; view:
 
   return (
     <div id={chartAnchor('valuation')} className="scroll-mt-44 lg:scroll-mt-40">
-      {(price || nextReport || hasMultiples) && (
+      {(price || hasMultiples) && (
         <TileRow title={t.market.title}>
           {price && shares && (
             <div data-testid="tile-marketCap" className={TILE}>
@@ -91,13 +91,6 @@ export function MarketTiles({ page, view, href }: { page: CompanyPageData; view:
             <div data-testid="tile-range52w" className={TILE}>
               <span className={LABEL}>{t.market.range52w}</span>
               <YearRange price={price} />
-            </div>
-          )}
-          {nextReport && (
-            <div data-testid="tile-nextReport" className={TILE}>
-              <span className={LABEL}>{t.market.nextReport}</span>
-              <span className={`mt-auto ${VALUE}`}>{formatDay(nextReport.date, lang)}</span>
-              {nextReport.estimated && <span className="text-xs text-muted">{t.market.estimated}</span>}
             </div>
           )}
           {hasMultiples && valuation.series.map((s) => (

@@ -77,6 +77,17 @@ test('a lower margin and a negative last quarter are named on a company that sti
     .toMatchObject({ obstacles: [], concerns: ['marginDown', 'cashFlowTurned'] });
 });
 
+test('every check has a result, also when a figure is missing', () => {
+  expect(check().checks).toEqual({ growth: 'passed', margin: 'passed', cashFlow: 'passed', debt: 'passed' });
+  expect(check({ revenueGrowthYoY: null, operatingMargin: 0.05, freeCashFlow: -1, totalDebt: 40 }).checks)
+    .toEqual({ growth: 'missing', margin: 'failed', cashFlow: 'failed', debt: 'passed' });
+});
+
+test('a debt that cannot be measured is missing, and does not keep a company off the list twice', () => {
+  expect(check({ freeCashFlow: -1, totalDebt: 500 })).toMatchObject({ checks: { debt: 'missing' }, obstacles: failed('cashFlow') });
+  expect(check({ cashAndInvestments: null })).toMatchObject({ checks: { debt: 'missing' }, obstacles: [] });
+});
+
 test('figures that are too old are not judged', () => {
   expect(assessStrength(loadSamplePage('TSM')!, NOW)).toMatchObject({ obstacles: [{ kind: 'outdated' }] });
 });

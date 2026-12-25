@@ -24,8 +24,8 @@ export function ChartCard({ card, page, view, range, className = '' }: {
   // Named only when the newest period has no figure yet, because the sentence is then about an older one.
   const last = Math.max(...card.series.map(lastReportedIndex));
   const older = last >= 0 && last < periods.length - 1 ? periodLabel(periods[last].label, lang) : null;
-  // Quarterly growth stands in the revenue tile, as its change.
-  const inTiles = new Set<MetricId>([...tiles.map((tile) => tile.metric), 'revenueGrowthQoQ']);
+  // Revenue growth stands in the revenue tile, as its changes.
+  const inTiles = new Set<MetricId>([...tiles.map((tile) => tile.metric), 'revenueGrowthYoY', 'revenueGrowthQoQ']);
 
   return (
     <section data-testid={`card-${card.id}`} id={chartAnchor(card.id)} aria-labelledby={`${card.id}-title`} className={`min-w-0 scroll-mt-44 lg:scroll-mt-40 ${className}`}>

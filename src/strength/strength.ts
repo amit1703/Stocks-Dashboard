@@ -4,8 +4,8 @@ import { isOutdated } from '@/src/metrics/periods';
 
 // What counts as strong. Percentages are fractions.
 const MIN_GROWTH = 0.10;           // revenue against the same quarter a year earlier
-const GOOD_MARGIN = 0.20;          // operating profit out of revenue, over twelve months
-const FAIR_MARGIN = 0.10;          // enough when it is also improving
+export const GOOD_MARGIN = 0.20;          // operating profit out of revenue, over twelve months
+export const FAIR_MARGIN = 0.10;          // enough when it is also improving
 const MAX_YEARS_OF_DEBT = 3;       // free cash flow needed to repay the debt that cash does not cover
 
 // What is said about a company.
@@ -16,6 +16,8 @@ const TREND_PERIODS = 12;
 
 export const CHECKS = ['growth', 'margin', 'cashFlow', 'debt'] as const;
 export type Check = typeof CHECKS[number];
+/** How a check ended. notApplicable: the figure does not fit this kind of company. */
+export type CheckResult = 'passed' | 'failed' | 'missing' | 'notApplicable';
 /** What is weaker in a company that is on the list all the same. */
 export type Concern = 'growsSlower' | 'marginDown' | 'cashFlowTurned';
 /** Why a company is not on the list: a check that it failed, or a figure that is missing or too old to check. */
@@ -30,6 +32,7 @@ export interface Strength {
   freeCashFlow: number | null;           // of the last twelve months
   netCash: number | null;                // cash minus debt; null when no debt is reported
   currency: string;                      // of the two amounts
+  checks: Record<Check, CheckResult>;    // of the latest figures, also when they are outdated
   concerns: Concern[];
   obstacles: Obstacle[];                 // none for a strong company
 }
@@ -75,20 +78,22 @@ export function assessStrength(page: CompanyPageData, now: Date): Strength | nul
   const netCash = cash === null || debt === null ? null : cash - debt;
 
   const improved = margin !== null && marginBefore !== null && margin - marginBefore >= MARGIN_MOVED;
-  const results: Record<Check, boolean | null> = {
+  const passes: Record<Check, boolean | null> = {
     growth: growth === null ? null : growth >= MIN_GROWTH,
     margin: margin === null ? null : margin >= GOOD_MARGIN || (margin >= FAIR_MARGIN && improved),
     cashFlow: freeCashFlow === null ? null : freeCashFlow > 0,
-    // A company that reports no debt is not held back by it, but nothing is said about its debt either.
-    debt: netCash === null || netCash >= 0 || (freeCashFlow === null || freeCashFlow <= 0 ? null : -netCash <= MAX_YEARS_OF_DEBT * freeCashFlow),
+    // A company that reports no debt is not held back by it.
+    debt: debt === null ? true : netCash === null ? null : netCash >= 0 || (freeCashFlow === null || freeCashFlow <= 0 ? null : -netCash <= MAX_YEARS_OF_DEBT * freeCashFlow),
   };
+  const resultOf = (check: Check): CheckResult => (passes[check] === null ? 'missing' : passes[check] ? 'passed' : 'failed');
+  const checks = Object.fromEntries(CHECKS.map((check) => [check, resultOf(check)])) as Record<Check, CheckResult>;
   const obstacles: Obstacle[] = isOutdated(latest, now) ? [{ kind: 'outdated' }]
     : CHECKS.flatMap((check): Obstacle[] => {
-      const passed = results[check];
-      if (passed) return [];
+      const result = checks[check];
+      if (result === 'passed' || result === 'notApplicable') return [];
       // Without free cash flow there is nothing to measure the debt against, and that is said already.
-      if (check === 'debt' && passed === null) return [];
-      return [{ kind: passed === null ? 'missing' : 'failed', check }];
+      if (check === 'debt' && result === 'missing') return [];
+      return [{ kind: result, check }];
     });
 
   const acceleration = growth === null || growthBefore === null ? 0 : growth - growthBefore;
@@ -99,7 +104,7 @@ export function assessStrength(page: CompanyPageData, now: Date): Strength | nul
 
   return {
     period: latest.label, revenueTrend: revenue.slice(-TREND_PERIODS),
-    growth, margin: { metric, value: margin }, freeCashFlow, netCash, currency: page.company.currency,
+    growth, margin: { metric, value: margin }, freeCashFlow, netCash, currency: page.company.currency, checks,
     concerns: obstacles.length === 0 ? concerns : [], obstacles,
   };
 }

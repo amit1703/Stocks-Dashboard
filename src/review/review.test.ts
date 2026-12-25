@@ -1,11 +1,14 @@
 // @vitest-environment node
 import { loadSamplePage, SAMPLE_TICKERS } from '@/fixtures';
 import { GeminiError, type Generate } from '@/src/news/gemini';
+import { MESSAGES } from '@/src/i18n/messages';
+import { assessStrength, CHECKS } from '@/src/strength/strength';
 import { reviewInput, reviewPrompt, writeReview } from './review';
 
 const page = (ticker = 'NVDA') => loadSamplePage(ticker)!;
-const input = (ticker = 'NVDA', lang: 'en' | 'he' = 'en') => reviewInput(page(ticker), lang)!;
-const good = { state: 'strong', summary: 'Growing.', growth: 'Revenue grew.', profitability: 'Margins hold.', cash: 'Cash comes in.', balance: 'More cash than debt.', watchFor: 'Margins.' };
+const NOW = new Date('2026-12-24T12:00:00.000Z');
+const input = (ticker = 'NVDA', lang: 'en' | 'he' = 'en') => reviewInput(page(ticker), lang, NOW)!;
+const good = { summary: 'Growing.', growth: 'Revenue grew.', profitability: 'Margins hold.', cash: 'Cash comes in.', balance: 'More cash than debt.', watchFor: 'Margins.' };
 const answers = (...list: unknown[]) => {
   const generate = vi.fn<Generate>();
   for (const one of list) if (one instanceof Error) generate.mockRejectedValueOnce(one); else generate.mockResolvedValueOnce(one);
@@ -25,8 +28,8 @@ test('the input has the last eight quarters as the page shows them, without a na
 });
 
 test.each(SAMPLE_TICKERS)('%s: the Hebrew input has no Latin letters in its figures', (ticker) => {
-  const { latest, periods, figures } = input(ticker, 'he');
-  const texts = [latest, ...periods, ...Object.values(figures).flat().flatMap((f) => Object.values(f).flat())];
+  const { latest, periods, figures, checks } = input(ticker, 'he');
+  const texts = [latest, ...periods, ...(checks ?? []).flatMap((check) => Object.values(check)), ...Object.values(figures).flat().flatMap((f) => Object.values(f).flat())];
   expect(texts.filter((text) => /[A-Za-z]/.test(text))).toEqual([]);
 });
 
@@ -34,7 +37,7 @@ test('a company without quarters gives years, and one without results gives noth
   expect(input('TSM').periods).toEqual(['FY20', 'FY21', 'FY22', 'FY23', 'FY24']);
   const empty = page();
   for (const view of [empty.quarterly, empty.annual]) Object.assign(view, { periods: [], cards: [], tiles: [] });
-  expect(reviewInput(empty, 'en')).toBeNull();
+  expect(reviewInput(empty, 'en', NOW)).toBeNull();
 });
 
 test('a figure that may come from a stock split is left out', () => {
@@ -43,13 +46,13 @@ test('a figure that may come from a stock split is left out', () => {
   shares.points.at(-1)!.flags = ['possibleSplit'];
   const names = (given = input()) => given.figures.balance!.map(({ name }) => name);
   expect(names()).toContain('Diluted shares');
-  expect(names(reviewInput(split, 'en')!)).not.toContain('Diluted shares');
+  expect(names(reviewInput(split, 'en', NOW)!)).not.toContain('Diluted shares');
 });
 
 test('the prompt asks only about sections that have figures', () => {
   const given = input();
   delete given.figures.balance;
-  expect((reviewPrompt(given, 'en').schema as { required: string[] }).required).toEqual(['state', 'summary', 'growth', 'profitability', 'cash', 'watchFor']);
+  expect((reviewPrompt(given, 'en').schema as { required: string[] }).required).toEqual(['summary', 'growth', 'profitability', 'cash', 'watchFor']);
   expect(reviewPrompt(given, 'he').system).toMatch(/without a single Latin letter/);
 });
 
@@ -82,7 +85,7 @@ test('a percentage does not pass for another kind of figure', async () => {
 });
 
 test('Hebrew with Latin letters is asked for again, and still shown when it stays', async () => {
-  const hebrew: Record<string, string> = { ...Object.fromEntries(Object.keys(good).map((id) => [id, 'ההכנסות עלו ב-103.2 אחוזים ל-115.8 מיליארד דולר.'])), state: 'weak' };
+  const hebrew: Record<string, string> = { ...Object.fromEntries(Object.keys(good).map((id) => [id, 'ההכנסות עלו ב-103.2 אחוזים ל-115.8 מיליארד דולר.'])) };
   const mixed = { ...hebrew, cash: 'ה-FCF עלה.' };
   const once = answers(hebrew);
   await writeReview(once, input('NVDA', 'he'), 'he');
@@ -96,9 +99,17 @@ test('an answer of another shape, or a failure, is an error', async () => {
   await expect(writeReview(answers(new GeminiError('down')), input(), 'en')).rejects.toThrow('down');
 });
 
-test('the state is one of three words, and a review without a usable one still stands', async () => {
-  expect(await writeReview(answers({ ...good, state: 'weak' }), input(), 'en')).toMatchObject({ state: 'weak' });
-  const generate = answers({ ...good, state: 'great' });
-  expect(await writeReview(generate, input(), 'en')).toMatchObject({ state: null, summary: 'Growing.' });
-  expect(generate).toHaveBeenCalledTimes(1);
+test('the model gets the results of the four checks to explain, and gives no rating of its own', () => {
+  const page = loadSamplePage('NBIS')!;
+  const given = reviewInput(page, 'en', NOW)!;
+  const strength = assessStrength(page, NOW)!;
+  expect(given.checks!.map(({ result }) => result)).toEqual(CHECKS.map((id) => MESSAGES.en.checks.results[strength.checks[id]]));
+  expect(given.checks![0]).toEqual({ name: 'Growth', result: 'Passes', reason: 'Revenue grew at least 10% in a year.' });
+  const { system, schema } = reviewPrompt(given, 'en');
+  expect((schema as { required: string[] }).required).not.toContain('state');
+  expect(system).toMatch(/no rating of your own/);
+});
+
+test('figures that are too old to be checked are sent without checks', () => {
+  expect(input('TSM')).not.toHaveProperty('checks');
 });
