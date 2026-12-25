@@ -1,3 +1,4 @@
+import { GET as readReview, POST as writeReview } from './company/[ticker]/review/route';
 import { getCompanyPage } from '@/src/server/company';
 import { UpstreamUnavailableError } from '@/src/server/live';
 import { searchCompanies } from '@/src/server/search';
@@ -98,4 +99,13 @@ test('GET and POST /api/news/ai answer in the asked language', async () => {
   const hebrew = new Request(url('/api/news/ai?lang=he'));
   expect(Object.keys((await (await getNewsAi(hebrew)).json()).translations)).not.toHaveLength(0);
   expect((await (await postNewsAi(new Request(url('/api/news/ai'), { method: 'POST' }))).json()).translations).toEqual({});
+});
+
+test('the AI summary of the reports: nothing stored in the samples, one on request, and 404 for an unknown ticker', async () => {
+  const context = (ticker: string) => ({ params: Promise.resolve({ ticker }) });
+  const url = 'http://localhost/api/company/NVDA/review';
+  expect(await (await readReview(new Request(`${url}?lang=he`), context('NVDA'))).json()).toBeNull();
+  const ask = (ticker: string) => writeReview(new Request(url, { method: 'POST', body: '{"lang":"he"}' }), context(ticker));
+  expect(await (await ask('NVDA')).json()).toMatchObject({ lang: 'he', period: 'Q3 FY27' });
+  expect((await ask('ZZZZ')).status).toBe(404);
 });

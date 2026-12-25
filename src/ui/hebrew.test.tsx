@@ -10,6 +10,7 @@ import { loadSamplePage, SAMPLE_TICKERS } from '@/fixtures';
 import { getGlossary } from '@/src/explain/terms';
 import { stripIsolates } from '@/src/i18n/bidi';
 import { LanguageProvider } from '@/src/i18n/LanguageProvider';
+import { sampleReview } from '@/fixtures/review';
 import news from '@/fixtures/news.json';
 import newsAi from '@/fixtures/news-ai.json';
 import { NewsPanel } from './news/NewsPanel';
@@ -21,6 +22,7 @@ import { WatchlistPanel } from './shell/WatchlistPanel';
 import { ChartPage } from './stock/ChartPage';
 import { ChartTooltip } from './stock/ChartTooltip';
 import { cardsInOrder } from './stock/groups';
+import { ReviewCard } from './stock/ReviewCard';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), useParams: () => ({ ticker: 'zzzz' }), usePathname: () => '/' }));
 
@@ -134,6 +136,15 @@ test.each([[[], 200], [{}, 500], [{ error: 'sec_contact_missing' }, 503]])('the 
   expectHebrew();
   await waitFor(() => expect(screen.getByRole('status')).not.toHaveTextContent('מחפש'));
   expectHebrew();
+});
+
+test('the AI summary is in Hebrew, before and after it is written', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => Response.json(init ? sampleReview('Q3 FY27', 'he') : null)));
+  hebrew(<ReviewCard ticker="NVDA" />);
+  expectHebrew();
+  await userEvent.click(screen.getByRole('button'));
+  await screen.findByText('מה לבדוק בדוח הבא');
+  expectHebrew(['sample']);
 });
 
 test('the other screens are in Hebrew', () => {

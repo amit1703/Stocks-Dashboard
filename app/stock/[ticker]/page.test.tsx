@@ -21,7 +21,8 @@ const open = (ticker: string) => StockPage({ params: Promise.resolve({ ticker })
 afterEach(() => vi.unstubAllGlobals());
 
 test('shows the header, the notices and the controls of the company in the address', async () => {
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(url.startsWith('/api/news') ? { stories: [], translations: {} } : [])));
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(
+    url.startsWith('/api/news') ? { stories: [], translations: {} } : url.includes('/review') ? null : [])));
   const page = loadSamplePage('NBIS')!;
   vi.mocked(getCompanyPage).mockResolvedValue(page);
   render(await open('nbis'));
@@ -30,6 +31,7 @@ test('shows the header, the notices and the controls of the company in the addre
   expect(screen.getByText(page.notices[0].text)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Annual' })).toBeInTheDocument();
   await screen.findByRole('button', { name: 'Add to watchlist' });
+  expect(screen.getByRole('button', { name: 'Summarize the reports with AI' })).toBeInTheDocument();
 });
 
 test('an unknown ticker goes to the not found page', async () => {

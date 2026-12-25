@@ -7,7 +7,8 @@ import { aggregateFourHour } from '@/src/technical/candles';
 import { interestingChartsSchema, technicalPageDataSchema } from '@/src/technical/schema';
 import { DEFAULT_SETTINGS, type Candle, type FetchInterval, type TechnicalPageData, type Timeframe } from '@/src/technical/types';
 import { UpstreamUnavailableError, type LiveDeps } from './live';
-import { addMark, getOpinion, getTechnicalPage, listEarnings, listInterestingCharts, listMarks, NoGeminiKeyError, removeMark, TechnicalNotFoundError } from './technical';
+import { NoGeminiKeyError } from './gemini';
+import { addMark, getOpinion, getTechnicalPage, listEarnings, listInterestingCharts, listMarks, removeMark, TechnicalNotFoundError } from './technical';
 
 const TICKERS = {
   0: { cik_str: 1045810, ticker: 'NVDA', title: 'NVIDIA CORP' },

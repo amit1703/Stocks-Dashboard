@@ -48,4 +48,6 @@ test('links to every part of the page, and to the news when there is some', () =
   rerender(<StockView page={loadSamplePage('NVDA')!} news={<p>headlines</p>} />);
   expect(links().at(-1)).toBe('#company-news');
   expect(document.querySelector('#company-news')).toHaveTextContent('headlines');
+  rerender(<StockView page={loadSamplePage('NVDA')!} review={<p>summary</p>} news={<p>headlines</p>} />);
+  expect(links().slice(-2)).toEqual(['#ai-review', '#company-news']);
 });

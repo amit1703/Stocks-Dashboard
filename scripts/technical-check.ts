@@ -55,7 +55,8 @@ async function main() {
   // After the settings are loaded, because these read them.
   const { createYahooCandleSource } = await import('../src/sources/yahoo');
   const { createTwelveDataCandleSource } = await import('../src/sources/twelvedata');
-  const { getOpinion, getTechnicalPage, NoGeminiKeyError } = await import('../src/server/technical');
+  const { getOpinion, getTechnicalPage } = await import('../src/server/technical');
+  const { NoGeminiKeyError } = await import('../src/server/gemini');
   const { technicalPageDataSchema } = await import('../src/technical/schema');
   const { DEFAULT_SETTINGS } = await import('../src/technical/types');
 
