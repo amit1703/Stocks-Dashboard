@@ -14,11 +14,11 @@ const LINE: KeyLine = {
   touches: [{ t: T - 120 * DAY, price: 209 }, { t: T - 80 * DAY, price: 210 }, { t: T - 30 * DAY, price: 208 }],
 };
 const NVDA: InterestingStock = {
-  ticker: 'NVDA', name: 'NVIDIA', group: 'breakout', close: 212.4, changePct: 3.14, closes: [200, 205, 212.4], guide: [210, 210, 210], touches: [{ i: 1, price: 209 }], oldPricesT: null,
+  ticker: 'NVDA', name: 'NVIDIA', group: 'breakout', close: 212.4, changePct: 3.14, closes: [200, 205, 212.4], guide: [210, 210, 210], touches: [{ i: 1, price: 209 }], oldPricesT: null, own: false,
   events: [{ kind: 'break', direction: 'up', line: LINE, daysAgo: 0, pctAway: 1.14, volume: 1.84 }],
 };
 const found = (stocks: InterestingStock[], rest: Partial<Found> = {}): Found =>
-  ({ stocks, scanned: 30, failed: [], waiting: 0, sources: ['yahoo'], asOf: { t: T, complete: true }, ...rest });
+  ({ stocks, ownScanned: 0, scanned: 30, failed: [], waiting: 0, sources: ['yahoo'], asOf: { t: T, complete: true }, ...rest });
 const serve = (body: unknown, status = 200) => vi.stubGlobal('fetch', vi.fn(async (url: string) =>
   (url === '/api/watchlist/tickers' ? Response.json(['NVDA']) : Response.json(body, { status }))));
 const show = (lang: Lang = 'en') => render(<LanguageProvider lang={lang}><InterestingCharts /></LanguageProvider>);
@@ -48,11 +48,34 @@ test('while prices are on their way it says how far it is, and asks again until 
   vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(url === '/api/watchlist/tickers' ? [] : answers.shift())));
   vi.useFakeTimers({ shouldAdvanceTime: true });
   show();
-  expect(await screen.findByText(/Checked 40 of 171 large stocks/)).toBeInTheDocument();
+  expect(await screen.findByText(/Checked 40 of 171 stocks/)).toBeInTheDocument();
   await vi.advanceTimersByTimeAsync(2500);
   vi.useRealTimers();
   expect(await screen.findByText('AMD')).toBeInTheDocument();
   expect(screen.queryByText(/Checked 40/)).not.toBeInTheDocument();
+});
+
+test('a stock of the watchlist stands first, with the name of its group, and only there', async () => {
+  const own = { ...NVDA, own: true };
+  serve(found([{ ...NVDA, ticker: 'AMD', name: 'Advanced Micro Devices' }, own], { ownScanned: 2 }));
+  show();
+  const [first, second] = await screen.findAllByRole('region');
+  expect(first).toHaveAccessibleName('From your watchlist');
+  expect(within(first).getByRole('link')).toHaveTextContent('NVIDIA');
+  expect(within(first).getByText('Breakout')).toBeInTheDocument();
+  expect(second).toHaveAccessibleName('Just broke out');
+  expect(within(second).getByRole('link')).toHaveTextContent('AMD');
+});
+
+test('a watchlist without anything special is said to be checked, and an empty one is not mentioned', async () => {
+  serve(found([NVDA], { ownScanned: 2 }));
+  const { unmount } = show();
+  expect(await screen.findByText('None of your stocks stands out right now.')).toBeInTheDocument();
+  unmount();
+  serve(found([NVDA]));
+  show();
+  await screen.findByRole('region', { name: 'Just broke out' });
+  expect(screen.queryByText('From your watchlist')).not.toBeInTheDocument();
 });
 
 test('many stocks without prices are counted and not named', async () => {

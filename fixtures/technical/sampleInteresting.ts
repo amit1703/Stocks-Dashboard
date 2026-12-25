@@ -7,6 +7,9 @@ import { syntheticDaily } from './synthetic';
 
 const DAYS = 600;
 
+/** The sample watchlist. */
+const OWN = new Set(['NVDA', 'NBIS']);
+
 /** The same candles upside down, so that a breakout becomes a breakdown. */
 const flip = (candles: Candle[]): Candle[] => candles.map(({ t, o, h, l, c, v }) => ({ t, o: 2e4 / o, h: 2e4 / l, l: 2e4 / h, c: 2e4 / c, v }));
 
@@ -30,10 +33,10 @@ const CANDLES: Record<typeof SAMPLE_TICKERS[number], () => Candle[]> = {
 export function sampleInteresting(): InterestingCharts {
   const stocks = Object.entries(CANDLES).flatMap(([ticker, candles]): InterestingStock[] => {
     const setup = findSetup(candles(), { settings: DEFAULT_SETTINGS, marks: [], complete: true });
-    return setup ? [{ ticker, name: companyName(ticker, loadSamplePage(ticker)!.company.name), ...setup, oldPricesT: null }] : [];
+    return setup ? [{ ticker, name: companyName(ticker, loadSamplePage(ticker)!.company.name), ...setup, oldPricesT: null, own: OWN.has(ticker) }] : [];
   });
   return {
-    stocks, scanned: Object.keys(CANDLES).length, failed: [], waiting: 0, sources: ['sample'],
+    stocks, ownScanned: OWN.size, scanned: Object.keys(CANDLES).length, failed: [], waiting: 0, sources: ['sample'],
     asOf: { t: Date.UTC(2026, 11, 24) / 1000, complete: true },
   };
 }

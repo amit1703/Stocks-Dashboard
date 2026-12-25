@@ -8,7 +8,7 @@ import { useTechSettings } from './useTechSettings';
 const ASK_AGAIN = 2500;   // milliseconds, while prices are on their way
 
 /**
- * The large stocks whose chart shows something now. It asks again while the prices of some are on their way, so `found`
+ * The stocks of the watchlist and the large stocks whose chart shows something now. It asks again while the prices of some are on their way, so `found`
  * grows. failed: an answer did not come; what was found before stays.
  */
 export function useInterestingCharts(): { found: InterestingCharts | null; failed: boolean } {

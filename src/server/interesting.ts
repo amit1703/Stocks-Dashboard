@@ -1,7 +1,10 @@
 import { sampleInteresting } from '@/fixtures/technical/sampleInteresting';
+import { companyName } from '@/src/companies/names';
 import { candlesFetchedAt, isFresh, maxAgeMs, storedCandles } from '@/src/store/candles';
 import type { Database } from '@/src/store/db';
 import { listMarks } from '@/src/store/marks';
+import { findTicker } from '@/src/store/tickers';
+import { listTickers } from '@/src/store/watchlist';
 import { BIG_STOCKS } from '@/src/technical/bigStocks';
 import type { InterestingCharts, InterestingStock } from '@/src/technical/interesting';
 import { findSetup, type SetupChart } from '@/src/technical/setups';
@@ -29,11 +32,23 @@ function scanOf(db: Database): Scan {
   return scan;
 }
 
+interface Scanned { ticker: string; name: string; own: boolean; }
+
+/** Every stock once: those of the watchlist, which are also the first to get prices, and then the other big ones. */
+function stocksToScan(db: Database): Scanned[] {
+  const own = listTickers(db);
+  const listed = new Set(own);
+  return [
+    ...own.map((ticker) => ({ ticker, name: companyName(ticker, findTicker(db, ticker)?.name ?? ticker), own: true })),
+    ...BIG_STOCKS.filter(({ ticker }) => !listed.has(ticker)).map(({ ticker, name }) => ({ ticker, name, own: false })),
+  ];
+}
+
 /** The stocks whose prices are missing or too old, without those that failed a moment ago. */
-function dueStocks({ db, now }: LiveDeps, { failedAt }: Scan): string[] {
+function dueStocks(stocks: Scanned[], { db, now }: LiveDeps, { failedAt }: Scan): string[] {
   const at = now();
   const maxAge = Math.max(maxAgeMs(at), PRICES_AGE);
-  return BIG_STOCKS.map(({ ticker }) => ticker).filter((ticker) => {
+  return stocks.map(({ ticker }) => ticker).filter((ticker) => {
     const fetchedAt = candlesFetchedAt(db, ticker, '1d');
     if (fetchedAt && isFresh(fetchedAt, at, maxAge)) return false;
     return at.getTime() - (failedAt.get(ticker) ?? -Infinity) >= RETRY_AFTER;
@@ -80,7 +95,7 @@ function check({ db }: LiveDeps, { checked }: Scan, ticker: string, settings: Te
 }
 
 /**
- * The big stocks whose daily chart shows something now, by the lines that their own chart page draws. It answers with
+ * The stocks of the watchlist and the big stocks whose daily chart shows something now, by the lines that their own chart page draws. It answers with
  * the prices there are, and fetches the missing ones in the background: `waiting` says how many are still on their way. With storedOnly it fetches
  * nothing and answers at once; `waiting` then counts the stocks whose prices are missing or too old.
  */
@@ -88,26 +103,28 @@ export async function listInterestingCharts(settings: TechSettings, given?: Live
   if (!given && isFixtureMode()) return sampleInteresting();
   const deps = given ?? liveDeps();
   const scan = scanOf(deps.db);
-  const due = dueStocks(deps, scan);
+  const stocks = stocksToScan(deps.db);
+  const due = dueStocks(stocks, deps, scan);
   if (due.length > 0 && !storedOnly) {
     scan.running ??= fetchPrices(deps, scan, due).finally(() => { scan.running = null; });
     await withPatience(scan.running, PATIENCE);
   }
 
-  const known = BIG_STOCKS.flatMap(({ ticker, name }) => {
-    const found = check(deps, scan, ticker, settings);
-    return found ? [{ ticker, name, ...found }] : [];
+  const known = stocks.flatMap((stock) => {
+    const found = check(deps, scan, stock.ticker, settings);
+    return found ? [{ ...stock, ...found }] : [];
   });
   const newest = known.reduce<Checked | null>((best, one) => (best && best.lastT >= one.lastT ? best : one), null);
   const withPrices = new Set(known.map(({ ticker }) => ticker));
   return {
-    stocks: known.flatMap(({ ticker, name, setup, lastT }): InterestingStock[] => {
+    stocks: known.flatMap(({ ticker, name, own, setup, lastT }): InterestingStock[] => {
       const isOld = scan.failedAt.has(ticker) || lastT < newest!.lastT;
-      return setup ? [{ ticker, name, ...setup, oldPricesT: isOld ? lastT : null }] : [];
+      return setup ? [{ ticker, name, ...setup, oldPricesT: isOld ? lastT : null, own }] : [];
     }),
+    ownScanned: known.filter(({ own }) => own).length,
     scanned: known.length,
-    failed: BIG_STOCKS.map(({ ticker }) => ticker).filter((ticker) => scan.failedAt.has(ticker) && !withPrices.has(ticker)),
-    waiting: scan.running || storedOnly ? dueStocks(deps, scan).length : 0,
+    failed: stocks.map(({ ticker }) => ticker).filter((ticker) => scan.failedAt.has(ticker) && !withPrices.has(ticker)),
+    waiting: scan.running || storedOnly ? dueStocks(stocks, deps, scan).length : 0,
     sources: [...new Set(known.map(({ source }) => source))],
     asOf: newest && { t: newest.lastT, complete: newest.complete },
   };

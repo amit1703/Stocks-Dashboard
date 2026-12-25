@@ -17,7 +17,8 @@ import { useInterestingCharts } from './useInterestingCharts';
 
 const NAMED = 10;   // more stocks without prices than this are only counted
 
-function StockItem({ stock, complete, watchlist }: { stock: InterestingStock; complete: boolean; watchlist: Watchlist }): JSX.Element {
+/** group: named on the row, for a list that is not of one group. */
+function StockItem({ stock, complete, watchlist, group }: { stock: InterestingStock; complete: boolean; watchlist: Watchlist; group?: string }): JSX.Element {
   const lang = useLang();
   const t = useMessages().technical.shell.interesting;
   const { ticker, name, close, changePct, closes, guide, touches, events, oldPricesT } = stock;
@@ -28,19 +29,21 @@ function StockItem({ stock, complete, watchlist }: { stock: InterestingStock; co
       figure={<Ltr>{formatValue(close, 'perShare', 'USD')}</Ltr>}
       figureNote={<Ltr className={changeColor(changePct)}>{formatChange(changePct === null ? null : changePct / 100, 'pct')}</Ltr>}
     >
+      {group && <span className="mb-1 block text-sm font-medium text-setup">{group}</span>}
       <SetupStory events={events} complete={complete} />
       {oldPricesT !== null && <span className="mt-1 block text-sm text-warn">{t.oldPrices(formatBarDate(oldPricesT, '1d', lang))}</span>}
     </StockRow>
   );
 }
 
-/** Technical without a stock: the large stocks whose chart shows something now. */
+/** Technical without a stock: the stocks whose chart shows something now, first those of the watchlist and then the other large ones. */
 export function InterestingCharts(): JSX.Element {
   const lang = useLang();
   const { chart, shell: { interesting: t } } = useMessages().technical;
   const { found, failed } = useInterestingCharts();
   const watchlist = useWatchlist();
-  const { asOf, waiting = 0 } = found ?? {};
+  const { asOf, waiting = 0, stocks: all = [], ownScanned = 0 } = found ?? {};
+  const own = all.filter((stock) => stock.own).sort((a, b) => SETUP_GROUPS.indexOf(a.group) - SETUP_GROUPS.indexOf(b.group));
   return (
     <>
       <h1 className="text-5xl font-semibold tracking-tight sm:text-6xl">{t.title}</h1>
@@ -51,9 +54,19 @@ export function InterestingCharts(): JSX.Element {
       {((failed && !found) || (found && !asOf && waiting === 0)) && <p role="alert" className="mt-10 text-warn">{chart.failed}</p>}
       {found && asOf && (
         <>
-          {found.stocks.length === 0 && waiting === 0 && <p className="mt-10 text-lg">{t.none}</p>}
+          {all.length === 0 && waiting === 0 && <p className="mt-10 text-lg">{t.none}</p>}
+          {all.length > 0 && ownScanned > 0 && (
+            <section aria-labelledby="group-own" className="mt-12">
+              <h2 id="group-own" className="text-2xl font-semibold tracking-tight">{t.own}</h2>
+              {own.length === 0 ? waiting === 0 && <p className="mt-1 text-muted">{t.noneOwn}</p> : (
+                <ul className="-mx-4 mt-3">
+                  {own.map((stock) => <StockItem key={stock.ticker} stock={stock} complete={asOf.complete} watchlist={watchlist} group={chart.setupNames[stock.group]} />)}
+                </ul>
+              )}
+            </section>
+          )}
           {SETUP_GROUPS.map((group) => {
-            const stocks = found.stocks.filter((stock) => stock.group === group);
+            const stocks = all.filter((stock) => stock.group === group && !stock.own);
             return stocks.length > 0 && (
               <section key={group} aria-labelledby={`group-${group}`} className="mt-12">
                 <h2 id={`group-${group}`} className="text-2xl font-semibold tracking-tight">{t.groups[group]}</h2>
