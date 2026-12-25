@@ -30,7 +30,7 @@ test('a company shows its growth, margin, cash flow and cash against debt, and o
   expect(link).toHaveAttribute('href', '/stock/NVDA');
   for (const text of ['66.1%Operating margin', '$148.7BFree cash flow', '$21.1BCash minus debt']) expect(link).toHaveTextContent(text);
   expect(within(link).getByRole('img', { name: 'Revenue over the last periods, up to Q3 FY27' })).toBeInTheDocument();
-  expect(within(link).getByText('+103.2%')).toBeInTheDocument();
+  expect(link).toHaveTextContent('+103.2%revenue growth in a year');
   expect(link).not.toHaveTextContent('slowing');
 });
 

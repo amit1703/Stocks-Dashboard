@@ -23,6 +23,8 @@ const show = (...args: Parameters<typeof fold>) => {
 };
 const DRAWN = CARD_IDS.filter((id) => id !== 'valuation'); // its figures are tiles
 const sample = (ticker: string) => loadSamplePage(ticker)!;
+/** The charts a narrow screen shows. A wide one shows all of them. */
+const unfolded = () => cardIds().filter((id) => !screen.getByTestId(`card-${id}`).classList.contains('max-lg:invisible'));
 const cardIds = () => screen.getAllByTestId(/^card-/).map((c) => c.dataset.testid!.replace('card-', ''));
 const bars = (card: HTMLElement) => card.querySelectorAll('.recharts-bar-rectangle path');
 
@@ -57,14 +59,19 @@ test('an unavailable card shows its note instead of a chart, and does not open i
   expect(card.querySelector('.recharts-wrapper')).toBeNull();
 });
 
-test('opens with one chart of each group, and names the rest on a button that opens and closes them', () => {
+test('a narrow screen opens with one chart of each group, and a button names, opens and closes the rest', () => {
   fold(sample('NVDA'));
-  expect(cardIds()).toEqual(['revenue', 'margins', 'freeCashFlow', 'cashDebt']);
-  const button = screen.getByRole('button', { name: '3 more charts: Capex, R&D, Stock-based compensation' });
-  fireEvent.click(button);
-  expect(cardIds()).toEqual(['revenue', 'margins', 'freeCashFlow', 'capex', 'rnd', 'sbc', 'cashDebt']);
+  expect(cardIds()).toEqual([...DRAWN]);
+  expect(unfolded()).toEqual(['revenue', 'margins', 'freeCashFlow', 'cashDebt']);
+  fireEvent.click(screen.getByRole('button', { name: '3 more charts: Capex, R&D, Stock-based compensation' }));
+  expect(unfolded()).toEqual(['revenue', 'margins', 'freeCashFlow', 'capex', 'rnd', 'sbc', 'cashDebt']);
   fireEvent.click(screen.getByRole('button', { name: 'Show fewer charts' }));
-  expect(cardIds()).toHaveLength(4);
+  expect(unfolded()).toHaveLength(4);
+});
+
+test('the first chart takes a whole row only in a group with an odd number of charts', () => {
+  fold(sample('NVDA'));
+  expect(cardIds().filter((id) => screen.getByTestId(`card-${id}`).classList.contains('lg:col-span-2'))).toEqual(['cashDebt']);
 });
 
 test('an address or a tile that leads to a folded chart opens its group and goes to it', () => {
@@ -72,12 +79,12 @@ test('an address or a tile that leads to a folded chart opens its group and goes
   Element.prototype.scrollIntoView = function scrollIntoView() { scrolled.push(this.id); };
   window.location.hash = '#chart-capex';
   fold(sample('NVDA'));
-  expect(cardIds()).toContain('capex');
+  expect(unfolded()).toContain('capex');
   act(() => {
     window.location.hash = '#chart-earnings';
     window.dispatchEvent(new HashChangeEvent('hashchange'));
   });
-  expect(cardIds()).toContain('earnings');
+  expect(unfolded()).toContain('earnings');
   expect(scrolled).toEqual(['chart-capex', 'chart-earnings']);
   window.location.hash = '';
 });
