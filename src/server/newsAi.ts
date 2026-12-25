@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import samples from '@/fixtures/news-ai.json';
-import type { Lang } from '@/src/i18n/lang';
+import { isIn, type Lang } from '@/src/i18n/lang';
 import { geminiClient, GeminiError, type Generate } from '@/src/news/gemini';
 import { rankStories } from '@/src/news/rank';
 import { planSummary, writeSummary, type SummaryPlan } from '@/src/news/summarize';
@@ -16,7 +16,7 @@ const PAUSE = 10 * 60 * 1000;  // after a failure, so that opening the page does
 const FIRST_BATCH = 10;        // stories translated first: what is on the screen
 const BATCH = 30;              // stories in each later translation request
 const TRANSLATED = 150;        // the top stories; the rest stay in English
-const VERSION = 2;             // raise it when the prompt changes, to write the summaries again
+const VERSION = 3;             // raise it when the prompt changes, to write the summaries again
 
 export interface NewsAiDeps { news: NewsDeps; generate: Generate | null; }
 export const aiDeps = (): NewsAiDeps => {
@@ -49,13 +49,21 @@ function pending({ live, ...rest }: NewsDeps, lang: Lang): { plan: SummaryPlan |
   };
 }
 
-const paused = new WeakMap<Database, { until: number; note: string }>(); // in memory, so a restart with a new key tries at once
+type Pauses = Partial<Record<NewsAiPart, { until: number; note: string }>>;
+const paused = new WeakMap<Database, Pauses>(); // in memory, so a restart with a new key tries at once. A summary that failed does not hold up the headlines
 const running = new WeakMap<Database, Map<string, Promise<boolean>>>();
 
-const pauseOf = ({ live: { db, now } }: NewsDeps) => {
-  const pause = paused.get(db);
+const pauseOf = ({ live: { db, now } }: NewsDeps, part: NewsAiPart) => {
+  const pause = paused.get(db)?.[part];
   return pause && now().getTime() < pause.until ? pause : null;
 };
+
+/** The stored summary. One that is not in its language was stored before that was checked, and is written again. */
+function storedSummary(db: Database, lang: Lang): NewsAi['summary'] {
+  const stored = getNewsState<StoredSummary>(db, summaryState(lang));
+  const points = Object.values(stored?.categories ?? {}).flat();
+  return stored && points.every(({ text }) => isIn(text, lang)) ? { madeAt: stored.madeAt, categories: stored.categories } : null;
+}
 
 /** What is stored, without asking the model for anything. */
 export function readNewsAi(lang: Lang, given?: NewsAiDeps): NewsAi {
@@ -65,15 +73,17 @@ export function readNewsAi(lang: Lang, given?: NewsAiDeps): NewsAi {
     return { enabled: false, summary: null, translations: {}, more: false, note: 'Add GEMINI_API_KEY to .env.local to see AI summaries and Hebrew headlines.' };
   }
   const { db } = news.live;
-  const stored = getNewsState<StoredSummary>(db, summaryState(lang));
   const { untranslated } = pending(news, lang);
-  const pause = pauseOf(news);
+  const failed = Object.fromEntries((['summary', 'headlines'] as const).flatMap((part) => {
+    const pause = part === 'headlines' && untranslated.length === 0 ? null : pauseOf(news, part);
+    return pause ? [[part, pause.note]] : [];
+  }));
   return {
     enabled: true,
-    summary: stored && { madeAt: stored.madeAt, categories: stored.categories },
+    summary: storedSummary(db, lang),
     translations: Object.fromEntries(listTranslations(db, lang).map(({ id, title, summary }) => [id, { title, summary }])),
-    more: !pause && untranslated.length > 0,
-    ...(pause && { note: pause.note }),
+    more: !failed.headlines && untranslated.length > 0,
+    ...(Object.keys(failed).length > 0 && { failed }),
   };
 }
 
@@ -99,12 +109,13 @@ async function translate(news: NewsDeps, lang: Lang, generate: Generate): Promis
 }
 
 /** Runs one request to the model. After a failure none is made for a while, and the page says why. */
-async function attempt(news: NewsDeps, name: string, work: () => Promise<boolean>): Promise<boolean> {
+async function attempt(news: NewsDeps, part: NewsAiPart, name: string, work: () => Promise<boolean>): Promise<boolean> {
   try {
     return await work();
   } catch (error) {
     console.warn(`The news could not be processed (${name}):`, error);
-    paused.set(news.live.db, { until: news.live.now().getTime() + PAUSE, note: error instanceof GeminiError ? error.message : 'Gemini gave no usable answer.' });
+    const note = error instanceof GeminiError ? error.message : 'Gemini gave no usable answer.';
+    paused.set(news.live.db, { ...paused.get(news.live.db), [part]: { until: news.live.now().getTime() + PAUSE, note } });
     return false;
   }
 }
@@ -114,11 +125,11 @@ export async function translateMissing(stories: NewsStory[], { news, generate }:
   const { db } = news.live;
   const done = new Set(listTranslations(db, 'he').map(({ id }) => id));
   const missing = stories.filter(({ id }) => !done.has(id));
-  if (!generate || pauseOf(news) || missing.length === 0) return;
+  if (!generate || pauseOf(news, 'headlines') || missing.length === 0) return;
   const tasks = running.get(db) ?? new Map<string, Promise<boolean>>();
   running.set(db, tasks);
   const name = `stories:${missing.map(({ id }) => id).join(' ')}`;
-  const task = tasks.get(name) ?? attempt(news, name, async () => {
+  const task = tasks.get(name) ?? attempt(news, 'headlines', name, async () => {
     saveTranslations(db, 'he', await translateStories(missing, generate));
     return true;
   }).finally(() => tasks.delete(name));
@@ -126,18 +137,19 @@ export async function translateMissing(stories: NewsStory[], { news, generate }:
   await task;
 }
 
-/** Adds the summary or a batch of headlines. The caller asks again while there is more. */
-export async function updateNewsAi(lang: Lang, part: NewsAiPart, given?: NewsAiDeps): Promise<NewsAi> {
+/** Adds the summary or a batch of headlines. The caller asks again while there is more. With retry, the reader pressed for it, so the pause after a failure ends. */
+export async function updateNewsAi(lang: Lang, part: NewsAiPart, given?: NewsAiDeps, retry = false): Promise<NewsAi> {
   if (!given && isFixtureMode()) return readNewsAi(lang);
   const deps = given ?? aiDeps();
   const { generate, news } = deps;
-  if (!generate || pauseOf(news)) return readNewsAi(lang, deps);
+  if (retry) paused.set(news.live.db, { ...paused.get(news.live.db), [part]: undefined });
+  if (!generate || pauseOf(news, part)) return readNewsAi(lang, deps);
   const { db } = news.live;
   const tasks = running.get(db) ?? new Map<string, Promise<boolean>>();
   running.set(db, tasks);
   // Two open tabs share one request instead of paying twice.
   const name = `${part}:${lang}`;
-  const task = tasks.get(name) ?? attempt(news, name, () => (part === 'summary' ? summarize : translate)(news, lang, generate))
+  const task = tasks.get(name) ?? attempt(news, part, name, () => (part === 'summary' ? summarize : translate)(news, lang, generate))
     .finally(() => tasks.delete(name));
   tasks.set(name, task);
   const added = await task;

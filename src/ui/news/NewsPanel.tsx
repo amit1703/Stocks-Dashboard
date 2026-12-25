@@ -4,7 +4,7 @@ import { useState, type JSX } from 'react';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { translateNote } from '@/src/i18n/notes';
 import { CATEGORIES } from '@/src/news/categories';
-import type { NewsCategory, NewsStory } from '@/src/news/types';
+import type { NewsAiPart, NewsCategory, NewsStory } from '@/src/news/types';
 import { LoadingRows, LoadingTitle } from '@/src/ui/shell/LoadingRows';
 import { LABEL, TITLE } from '@/src/ui/shell/type';
 import { MarketMood } from './MarketMood';
@@ -36,6 +36,17 @@ function Section({ title, stories, translations }: { title: string; stories: New
   );
 }
 
+/** Where something of the AI is missing, why, and a button that tries again at once. */
+function Failure({ text, reason, onRetry }: { text: string; reason?: string; onRetry: () => void }): JSX.Element {
+  const t = useMessages();
+  return (
+    <div role="status" className="mt-4 text-sm whitespace-pre-line text-warn">
+      {text}{reason && ` ${reason}`}{' '}
+      <button type="button" onClick={onRetry} className="cursor-pointer text-muted underline underline-offset-2 hover:text-text">{t.newsTryAgain}</button>
+    </div>
+  );
+}
+
 /** All the news, with filters. */
 export function NewsPanel({ initialFilter = 'all' }: { initialFilter?: NewsCategory }): JSX.Element {
   const lang = useLang();
@@ -43,7 +54,7 @@ export function NewsPanel({ initialFilter = 'all' }: { initialFilter?: NewsCateg
   const [filter, setFilter] = useState<NewsCategory>(initialFilter);
   const [original, setOriginal] = useState(false);
   const { feed, loading, failed, refresh } = useNews();
-  const { ai, summarizing, translating } = useNewsAi(lang, loading);
+  const { ai, summarizing, translating, broken, retry } = useNewsAi(lang, loading);
 
   const { keep } = CATEGORIES.find(({ id }) => id === filter)!;
   const stories = feed?.stories.filter(keep) ?? [];
@@ -55,6 +66,9 @@ export function NewsPanel({ initialFilter = 'all' }: { initialFilter?: NewsCateg
 
   const points = ai?.enabled && stories.length > 0 ? ai.summary?.categories[filter] : undefined;
   const isWriting = Boolean(ai?.enabled && stories.length > 0 && summarizing && !ai.summary);
+  const problemOf = (part: NewsAiPart, busy: boolean) => (busy || loading ? undefined : ai?.failed?.[part] && translateNote(ai.failed[part], lang));
+  const summaryProblem = problemOf('summary', summarizing);
+  const headlinesProblem = problemOf('headlines', translating);
   const fresh = stories.filter((story) => story.isNew);
 
   return (
@@ -77,6 +91,8 @@ export function NewsPanel({ initialFilter = 'all' }: { initialFilter?: NewsCateg
         ) : feed && !loading && (
           <p className={`${TITLE} lg:text-[48px]`}>{empty ? t.newsEmpty : t.newsCount(feed.newSince ? fresh.length : stories.length, Boolean(feed.newSince))}</p>
         )}
+        {summaryProblem && <Failure text={ai?.summary ? t.newsSummaryOld : t.newsSummaryFailed} reason={summaryProblem} onRetry={retry} />}
+        {broken && !loading && <Failure text={t.newsAiBroken} onRetry={retry} />}
       </div>
       {filter === 'all' && <MarketMood updatedAt={feed?.updatedAt} />}
 
@@ -94,6 +110,7 @@ export function NewsPanel({ initialFilter = 'all' }: { initialFilter?: NewsCateg
         {failed && <p role="alert" className="py-4 text-warn">{t.newsFailed}</p>}
         {!feed && !failed && <><p className="sr-only">{t.loading}</p><LoadingRows rows={4} className="mt-4" /></>}
         {translating && <p role="status" className="mt-4 text-sm text-muted">{t.newsTranslating}</p>}
+        {headlinesProblem && lang === 'he' && <Failure text={t.newsTranslateFailed} reason={headlinesProblem} onRetry={retry} />}
         {hasTranslations && (
           <p className="mt-4 text-sm text-muted">
             {t.newsTranslated}{' '}

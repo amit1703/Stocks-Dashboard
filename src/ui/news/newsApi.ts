@@ -18,8 +18,8 @@ export const updateNews = (force = false, translate = true) => send({
 });
 
 /** The stored summaries and translations; with a part, the server first adds some of what is missing in it. */
-export async function fetchNewsAi(lang: Lang, part?: NewsAiPart): Promise<NewsAi> {
-  const response = await (part ? fetch(`${URL}/ai?lang=${lang}&part=${part}`, { method: 'POST' }) : fetch(`${URL}/ai?lang=${lang}`));
+export async function fetchNewsAi(lang: Lang, part?: NewsAiPart, retry = false): Promise<NewsAi> {
+  const response = await (part ? fetch(`${URL}/ai?lang=${lang}&part=${part}${retry ? '&retry=1' : ''}`, { method: 'POST' }) : fetch(`${URL}/ai?lang=${lang}`));
   if (!response.ok) throw new Error(`News summary request failed with status ${response.status}`);
   return response.json();
 }

@@ -138,3 +138,16 @@ test("'All' shows the state of the market with the day of each figure, and the o
   await userEvent.click(screen.getByRole('button', { name: 'Macro' }));
   expect(screen.queryByRole('region', { name: 'The mood of the market' })).toBeNull();
 });
+
+test('in Hebrew a translation that failed says why, and one press tries again', async () => {
+  const reason = 'Gemini answered in English instead of Hebrew.';
+  fetchMock.mockImplementation(answer({ ...ai.he, summary: null, translations: {}, more: false, failed: { summary: reason, headlines: reason } }));
+  render(<LanguageProvider lang="he"><NewsPanel /></LanguageProvider>);
+  await screen.findByText(/חלק מהכותרות עדיין באנגלית/);
+  const failure = screen.getByText(/לא ניתן היה לכתוב את סיכום/);
+  expect(stripIsolates(failure.textContent ?? '')).toContain('Gemini ענה באנגלית במקום בעברית.');
+  fetchMock.mockImplementation(answer(ai.he));
+  await userEvent.click(within(failure).getByRole('button', { name: 'לנסות שוב' }));
+  await waitFor(() => expect(screen.queryByText(/חלק מהכותרות עדיין באנגלית/)).toBeNull());
+  expect(fetchMock.mock.calls.map(([url]) => url)).toContain('/api/news/ai?lang=he&part=summary&retry=1');
+});

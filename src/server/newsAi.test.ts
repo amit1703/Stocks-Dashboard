@@ -2,7 +2,7 @@
 import { GeminiError, type Prompt } from '@/src/news/gemini';
 import type { NewsItem } from '@/src/news/types';
 import { openDb } from '@/src/store/db';
-import { deleteNewsBefore, listTranslations, saveNews } from '@/src/store/news';
+import { deleteNewsBefore, listTranslations, saveNews, setNewsState } from '@/src/store/news';
 import { addTicker } from '@/src/store/watchlist';
 import type { LiveDeps } from './live';
 import { readNews } from './news';
@@ -30,10 +30,10 @@ function setup(items: NewsItem[] = [DEAL, FED]) {
   const add = (...more: NewsItem[]) => saveNews(db, more, now());
   add(...items);
   // Answers like the model: one point per story of a category, and a Hebrew title for every item.
-  const answer = async ({ input }: Prompt): Promise<unknown> => {
+  const answer = async ({ input, system }: Prompt): Promise<unknown> => {
     const { stories, items: titles, categories } = input as Input;
     if (titles) return { items: titles.map(({ number, title }) => ({ number, title: `עברית ${title}`, description: 'תיאור' })) };
-    return Object.fromEntries(categories!.map(({ id, stories: numbers }) => [id, numbers.map((n) => ({ text: stories![n - 1].title, stories: [n] }))]));
+    return Object.fromEntries(categories!.map(({ id, stories: numbers }) => [id, numbers.map((n) => ({ text: `${system.includes('in Hebrew') ? 'עברית ' : ''}${stories![n - 1].title}`, stories: [n] }))]));
   };
   const generate = vi.fn(answer);
   const deps = { news: { live: { db, now } as unknown as LiveDeps, fetch: { text: vi.fn(), json: vi.fn() } }, generate } satisfies NewsAiDeps;
@@ -99,19 +99,19 @@ test('a failure keeps what is stored, says why, and is tried again only after 10
   add(item('new'));
   generate.mockRejectedValueOnce(new GeminiError('The Gemini limit is used up for now. Try again later.'));
   const failed = await updateNewsAi('en', deps);
-  expect(failed).toMatchObject({ summary: first.summary, more: false, note: expect.stringContaining('limit') });
+  expect(failed).toMatchObject({ summary: first.summary, more: false, failed: { summary: expect.stringContaining('limit') } });
   await updateNewsAi('en', deps);
   expect(generate).toHaveBeenCalledTimes(2);
   wait(11);
   const later = await updateNewsAi('en', deps);
-  expect(later.note).toBeUndefined();
+  expect(later.failed).toBeUndefined();
   expect(texts(later, 'all')).toContain('Headline new');
 });
 
 test('an answer of another shape counts as a failure', async () => {
   const { deps, generate } = setup();
   generate.mockResolvedValue({ all: 'text' });
-  expect(await updateNewsAi('he', deps)).toMatchObject({ summary: null, translations: {}, note: 'Gemini gave no usable answer.' });
+  expect(await updateNewsAi('he', deps)).toMatchObject({ summary: null, translations: {}, failed: { summary: 'Gemini gave no usable answer.', headlines: 'Gemini gave no usable answer.' } });
 });
 
 const many = () => Array.from({ length: 50 }, (_, i) => item(`n${i}`, { title: `Topic${i} word${i} thing${i}` }));
@@ -151,4 +151,46 @@ test('a translation goes when its article is deleted', async () => {
   await updateNewsAi('he', deps);
   deleteNewsBefore(db, new Date('2026-12-25'));
   expect(listTranslations(db, 'he')).toEqual([]);
+});
+
+/** Answers in English also when it is asked for Hebrew, as a small model sometimes does. */
+const inEnglish = async ({ input }: Prompt): Promise<unknown> => {
+  const { stories, items, categories } = input as Input;
+  if (items) return { items: items.map(({ number, title }) => ({ number, title, description: '' })) };
+  return Object.fromEntries(categories!.map(({ id, stories: numbers }) => [id, numbers.map((n) => ({ text: stories![n - 1].title, stories: [n] }))]));
+};
+
+test('a Hebrew summary that came in English is asked for once more', async () => {
+  const { deps, generate } = setup();
+  generate.mockImplementationOnce(inEnglish);
+  const ai = await updatePart('he', 'summary', deps);
+  expect(texts(ai, 'macro')).toEqual([`עברית ${FED.title}`]);
+  expect(generate).toHaveBeenCalledTimes(2);
+  expect(generate.mock.calls[1][0].system).toContain('An earlier answer was in English');
+});
+
+test('English is never stored as Hebrew, and the reason is given', async () => {
+  const { deps, generate } = setup(many());
+  generate.mockImplementation(inEnglish);
+  const reason = 'Gemini answered in English instead of Hebrew.';
+  expect(await updateNewsAi('he', deps)).toMatchObject({ summary: null, translations: {}, more: false, failed: { summary: reason, headlines: reason } });
+  expect(generate).toHaveBeenCalledTimes(4);
+});
+
+test('an English summary stored as Hebrew before this was checked is not shown', async () => {
+  const { db, deps } = setup();
+  setNewsState(db, 'summary:he', { key: 'old', madeAt: '2026-12-24T12:00:00.000Z', categories: { all: [{ text: 'English', links: [] }] } });
+  expect(readNewsAi('he', deps).summary).toBeNull();
+  expect(texts(await updatePart('he', 'summary', deps), 'macro')).toEqual([`עברית ${FED.title}`]);
+});
+
+test('a summary that failed does not hold up the headlines, and pressing again does not wait', async () => {
+  const { deps, generate } = setup();
+  generate.mockRejectedValueOnce(new GeminiError('Gemini could not be reached.'));
+  expect((await updatePart('he', 'summary', deps)).failed).toEqual({ summary: 'Gemini could not be reached.' });
+  expect(Object.keys((await updatePart('he', 'headlines', deps)).translations)).toHaveLength(2);
+  expect((await updatePart('he', 'summary', deps)).summary).toBeNull();
+  const again = await updatePart('he', 'summary', deps, true);
+  expect(again.summary).not.toBeNull();
+  expect(again.failed).toBeUndefined();
 });
