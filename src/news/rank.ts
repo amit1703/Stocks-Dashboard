@@ -75,7 +75,9 @@ export function rankStories(items: StoredNewsItem[], watchlist: string[], newSin
   return groups.map(({ items: all }) => {
     const publishers = new Set(all.map((item) => item.publisher));
     const scored = all.map((item) => ({ item, score: scoreOf(item, watched, publishers.size - 1) }));
-    const lead = scored.reduce((best, next) => (next.score > best.score ? next : best));
+    // Of two that are equal, not the one from Finnhub, which may not be sent for translation.
+    const lead = scored.reduce((best, next) => (next.score > best.score
+      || (next.score === best.score && best.item.source === 'finnhub' && next.item.source !== 'finnhub') ? next : best));
     const newest = Math.max(...all.map((item) => Date.parse(item.publishedAt)));
     const story: NewsStory = {
       ...linkOf(lead.item), id: lead.item.id, kind: lead.item.kind, summary: lead.item.summary,

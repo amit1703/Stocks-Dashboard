@@ -15,7 +15,8 @@ import { newsDeps, readNews, recentSince, type NewsDeps } from './news';
 const PAUSE = 10 * 60 * 1000;  // after a failure, so that opening the page does not repeat it
 const FIRST_BATCH = 10;        // stories translated first: what is on the screen
 const BATCH = 30;              // stories in each later translation request
-const TRANSLATED = 150;        // the top stories; the rest stay in English
+const TRANSLATED = 60;         // the top stories, translated ahead; the others when they come on the screen
+const ATTEMPTS = 2;            // for a headline that the model leaves out or in English, so that it cannot hold up the others
 const VERSION = 4;             // raise it when the prompt changes, to write the summaries again
 
 export interface NewsAiDeps { news: NewsDeps; generate: Generate | null; }
@@ -31,7 +32,7 @@ const keyOf = ({ stories, categories }: SummaryPlan) => createHash('sha256').upd
   VERSION, Object.entries(categories).map(([id, numbers]) => [id, numbers.map((number) => stories[number - 1].id).sort()]),
 ])).digest('hex');
 
-/** What there is to write. Finnhub's terms do not allow passing its data on, so its articles are left out. */
+/** What there is to write: `untranslated` are all the headlines without Hebrew, the most important first. Finnhub's terms do not allow passing its data on, so its articles are left out. */
 function pending({ live, ...rest }: NewsDeps, lang: Lang): { plan: SummaryPlan | null; key: string; untranslated: NewsStory[] } {
   const { db, now } = live;
   const watchlist = listTickers(db);
@@ -43,7 +44,7 @@ function pending({ live, ...rest }: NewsDeps, lang: Lang): { plan: SummaryPlan |
   return {
     plan: plan.stories.length > 0 && getNewsState<StoredSummary>(db, summaryState(lang))?.key !== key ? plan : null,
     key,
-    untranslated: lang === 'en' ? [] : readNews({ live, ...rest }).stories.slice(0, TRANSLATED)
+    untranslated: lang === 'en' ? [] : readNews({ live, ...rest }).stories
       // The titles of filings are ours and have a translation in src/i18n/filings.ts.
       .filter((story) => story.kind !== 'filing' && allowed.has(story.id) && !done.has(story.id)),
   };
@@ -57,6 +58,33 @@ const pauseOf = ({ live: { db, now } }: NewsDeps, part: NewsAiPart) => {
   const pause = paused.get(db)?.[part];
   return pause && now().getTime() < pause.until ? pause : null;
 };
+
+const attempts = new WeakMap<Database, Map<string, number>>(); // by story id, in memory: a restart tries once more
+const attemptsOf = (db: Database) => {
+  const known = attempts.get(db) ?? new Map<string, number>();
+  attempts.set(db, known);
+  return known;
+};
+/** The model was asked often enough for this headline, which stays as it was published. */
+export const isGivenUp = (db: Database, id: string): boolean => (attemptsOf(db).get(id) ?? 0) >= ATTEMPTS;
+
+/** Why headlines are not translated now, or undefined. */
+export const headlinesFailure = (news: NewsDeps): string | undefined => pauseOf(news, 'headlines')?.note;
+
+/** The headlines still to translate that are translated ahead, before anyone looks at them. */
+function ahead(news: NewsDeps, untranslated: NewsStory[]): NewsStory[] {
+  const top = new Set(readNews(news).stories.slice(0, TRANSLATED).map(({ id }) => id));
+  return untranslated.filter(({ id }) => top.has(id) && !isGivenUp(news.live.db, id));
+}
+
+async function translateAndCount(db: Database, stories: NewsStory[], generate: Generate): Promise<boolean> {
+  const translations = await translateStories(stories, generate);
+  saveTranslations(db, 'he', translations);
+  const done = new Set(translations.map(({ id }) => id));
+  const known = attemptsOf(db);
+  for (const { id } of stories) if (!done.has(id)) known.set(id, (known.get(id) ?? 0) + 1);
+  return translations.length > 0;
+}
 
 /** The stored summary. One that is not in its language was stored before that was checked, and is written again. */
 function storedSummary(db: Database, lang: Lang): NewsAi['summary'] {
@@ -78,11 +106,16 @@ export function readNewsAi(lang: Lang, given?: NewsAiDeps): NewsAi {
     const pause = part === 'headlines' && untranslated.length === 0 ? null : pauseOf(news, part);
     return pause ? [[part, pause.note]] : [];
   }));
+  const waiting = new Set(untranslated.filter(({ id }) => !isGivenUp(db, id)).map(({ id }) => id));
+  const translated = new Set(listTranslations(db, lang).map(({ id }) => id));
+  const english = lang === 'en' ? [] : readNews(news).stories
+    .filter(({ id, kind }) => kind !== 'filing' && !waiting.has(id) && !translated.has(id)).map(({ id }) => id);
   return {
     enabled: true,
+    ...(english.length > 0 && { english }),
     summary: storedSummary(db, lang),
     translations: Object.fromEntries(listTranslations(db, lang).map(({ id, title, summary }) => [id, { title, summary }])),
-    more: !failed.headlines && untranslated.length > 0,
+    more: !failed.headlines && ahead(news, untranslated).length > 0,
     ...(Object.keys(failed).length > 0 && { failed }),
   };
 }
@@ -97,15 +130,25 @@ async function summarize(news: NewsDeps, lang: Lang, generate: Generate): Promis
   return true;
 }
 
-/** Translates one batch. The first is small, so that the top of the screen is in Hebrew soon. */
-async function translate(news: NewsDeps, lang: Lang, generate: Generate): Promise<boolean> {
+/**
+ * Translates one batch: the given stories, those on the screen, or else the next ones to translate ahead. The first of
+ * these is small, so that the top of the screen is in Hebrew soon.
+ */
+async function translate(news: NewsDeps, lang: Lang, generate: Generate, ids?: string[]): Promise<boolean> {
+  const { db } = news.live;
   const { untranslated } = pending(news, lang);
-  if (untranslated.length === 0) return false;
-  const top = new Set(readNews(news).stories.slice(0, FIRST_BATCH).map(({ id }) => id));
-  const first = untranslated.filter(({ id }) => top.has(id));
-  const translations = await translateStories(first.length > 0 ? first : untranslated.slice(0, BATCH), generate);
-  saveTranslations(news.live.db, lang, translations);
-  return translations.length > 0;
+  let batch: NewsStory[];
+  if (ids) {
+    const wanted = new Set(ids);
+    batch = untranslated.filter(({ id }) => wanted.has(id) && !isGivenUp(db, id));
+  } else {
+    const triedBefore = ({ id }: NewsStory) => attemptsOf(db).get(id) ?? 0;
+    const next = ahead(news, untranslated).sort((a, b) => triedBefore(a) - triedBefore(b));
+    const top = new Set(readNews(news).stories.slice(0, FIRST_BATCH).map(({ id }) => id));
+    const first = next.filter((story) => top.has(story.id) && triedBefore(story) === 0);
+    batch = first.length > 0 ? first : next;
+  }
+  return batch.length > 0 && translateAndCount(db, batch.slice(0, BATCH), generate);
 }
 
 /** Runs one request to the model. After a failure none is made for a while, and the page says why. */
@@ -124,37 +167,43 @@ async function attempt(news: NewsDeps, part: NewsAiPart, name: string, work: () 
 export async function translateMissing(stories: NewsStory[], { news, generate }: NewsAiDeps): Promise<void> {
   const { db } = news.live;
   const done = new Set(listTranslations(db, 'he').map(({ id }) => id));
-  const missing = stories.filter(({ id }) => !done.has(id));
+  const missing = stories.filter(({ id }) => !done.has(id) && !isGivenUp(db, id));
   if (!generate || pauseOf(news, 'headlines') || missing.length === 0) return;
   const tasks = running.get(db) ?? new Map<string, Promise<boolean>>();
   running.set(db, tasks);
   const name = `stories:${missing.map(({ id }) => id).join(' ')}`;
   const task = tasks.get(name) ?? attempt(news, 'headlines', name, async () => {
-    saveTranslations(db, 'he', await translateStories(missing, generate));
+    for (let left = missing; left.length > 0;) {
+      await translateAndCount(db, left, generate);
+      const saved = new Set(listTranslations(db, 'he').map(({ id }) => id));
+      left = left.filter(({ id }) => !saved.has(id) && !isGivenUp(db, id));
+    }
     return true;
   }).finally(() => tasks.delete(name));
   tasks.set(name, task);
   await task;
 }
 
-/** Adds the summary or a batch of headlines. The caller asks again while there is more. With retry, the reader pressed for it, so the pause after a failure ends. */
-export async function updateNewsAi(lang: Lang, part: NewsAiPart, given?: NewsAiDeps, retry = false): Promise<NewsAi> {
+/** Adds the summary or a batch of headlines. The caller asks again while there is more. With retry, the reader pressed for it, so the pause after a failure ends. ids: the headlines on the screen, in place of the next ones. */
+export async function updateNewsAi(lang: Lang, part: NewsAiPart, given?: NewsAiDeps, { retry = false, ids }: { retry?: boolean; ids?: string[] } = {}): Promise<NewsAi> {
   if (!given && isFixtureMode()) return readNewsAi(lang);
   const deps = given ?? aiDeps();
   const { generate, news } = deps;
-  if (retry) paused.set(news.live.db, { ...paused.get(news.live.db), [part]: undefined });
+  if (retry) {
+    paused.set(news.live.db, { ...paused.get(news.live.db), [part]: undefined });
+    if (part === 'headlines') attempts.delete(news.live.db);
+  }
   if (!generate || pauseOf(news, part)) return readNewsAi(lang, deps);
   const { db } = news.live;
   const tasks = running.get(db) ?? new Map<string, Promise<boolean>>();
   running.set(db, tasks);
   // Two open tabs share one request instead of paying twice.
-  const name = `${part}:${lang}`;
-  const task = tasks.get(name) ?? attempt(news, part, name, () => (part === 'summary' ? summarize : translate)(news, lang, generate))
+  const name = `${part}:${lang}${ids ? `:${[...ids].sort().join(' ')}` : ''}`;
+  const task = tasks.get(name) ?? attempt(news, part, name, () => (part === 'summary' ? summarize(news, lang, generate) : translate(news, lang, generate, ids)))
     .finally(() => tasks.delete(name));
   tasks.set(name, task);
-  const added = await task;
-  const result = readNewsAi(lang, deps);
-  return { ...result, more: result.more && added }; // a story the model keeps leaving out must not cause endless requests
+  await task;
+  return readNewsAi(lang, deps);
 }
 
 /** Translates headlines that just arrived, also while the page is in English, once Hebrew has been used. */

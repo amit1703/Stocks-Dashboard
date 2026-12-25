@@ -41,7 +41,8 @@ export interface NewsAi {
   enabled: boolean;            // false without a key
   summary: { madeAt: string; categories: Partial<Record<NewsCategory, NewsPoint[]>> } | null;
   translations: Record<string, { title: string; summary: string }>; // by story id; empty in English
-  more: boolean;               // headlines are left to translate
+  english?: string[];          // ids of stories that stay in English: their source does not allow sending them, or the model does not translate them
+  more: boolean;               // headlines are left to translate ahead
   note?: string;               // why nothing is enabled
   failed?: Partial<Record<NewsAiPart, string>>; // why a part is missing or old; it is tried again after a while
 }
@@ -49,6 +50,8 @@ export interface NewsAi {
 export interface CompanyNews {
   stories: NewsStory[];
   translations: NewsAi['translations'];
+  english?: string[];          // as in NewsAi
+  failed?: string;             // why headlines wait for their translation
 }
 export interface NewsSourceStatus { source: NewsSourceId; name: string; ok: boolean; note?: string; }
 export interface NewsFeed {

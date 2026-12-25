@@ -17,9 +17,9 @@ export const updateNews = (force = false, translate = true) => send({
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(translate ? { force } : { force, translate }),
 });
 
-/** The stored summaries and translations; with a part, the server first adds some of what is missing in it. */
-export async function fetchNewsAi(lang: Lang, part?: NewsAiPart, retry = false): Promise<NewsAi> {
-  const response = await (part ? fetch(`${URL}/ai?lang=${lang}&part=${part}${retry ? '&retry=1' : ''}`, { method: 'POST' }) : fetch(`${URL}/ai?lang=${lang}`));
+/** The stored summaries and translations; with a part, the server first adds some of what is missing in it. ids: the headlines to translate. */
+export async function fetchNewsAi(lang: Lang, part?: NewsAiPart, retry = false, ids?: string[]): Promise<NewsAi> {
+  const response = await (part ? fetch(`${URL}/ai?lang=${lang}&part=${part}${retry ? '&retry=1' : ''}`, { method: 'POST', ...(ids && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) }) }) : fetch(`${URL}/ai?lang=${lang}`));
   if (!response.ok) throw new Error(`News summary request failed with status ${response.status}`);
   return response.json();
 }

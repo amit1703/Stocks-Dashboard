@@ -8,7 +8,7 @@ import { findTicker } from '@/src/store/tickers';
 import { once } from './cached';
 import { ensureTickers, isFixtureMode } from './live';
 import { readNews, recentSince, runAll, type NewsDeps } from './news';
-import { aiDeps, translateMissing, type NewsAiDeps } from './newsAi';
+import { aiDeps, headlinesFailure, isGivenUp, translateMissing, type NewsAiDeps } from './newsAi';
 
 const FRESH = 30 * 60 * 1000;
 const KEPT = 30 * 24 * 60 * 60 * 1000;
@@ -61,14 +61,14 @@ export async function getCompanyNews(ticker: string, lang: Lang, options: { tran
   await once(news.live.db, `news/${ticker}`, () => refresh(ticker, news));
   const { stories, items } = pick(ticker, news);
   if (lang === 'en') return { stories, translations: {} };
-  if (options.translate) {
-    // Finnhub's terms do not allow passing its articles on, and filings have a translation of their own.
-    const allowed = new Set(items.filter((item) => item.source !== 'finnhub' && item.kind !== 'filing').map((item) => item.id));
-    await translateMissing(stories.filter((story) => allowed.has(story.id)), deps);
-  }
+  // Finnhub's terms do not allow passing its articles on, and filings have a translation of their own.
+  const allowed = new Set(items.filter((item) => item.source !== 'finnhub' && item.kind !== 'filing').map((item) => item.id));
+  if (options.translate) await translateMissing(stories.filter((story) => allowed.has(story.id)), deps);
+  const { db } = news.live;
   const shown = new Set(stories.map(({ id }) => id));
-  return {
-    stories,
-    translations: Object.fromEntries(listTranslations(news.live.db, 'he').filter(({ id }) => shown.has(id)).map(({ id, title, summary }) => [id, { title, summary }])),
-  };
+  const translations = Object.fromEntries(listTranslations(db, 'he').filter(({ id }) => shown.has(id)).map(({ id, title, summary }) => [id, { title, summary }]));
+  const missing = stories.filter(({ id, kind }) => kind !== 'filing' && !translations[id]).map(({ id }) => id);
+  const english = missing.filter((id) => !deps.generate || !allowed.has(id) || isGivenUp(db, id));
+  const failed = missing.length > english.length ? headlinesFailure(news) : undefined;
+  return { stories, translations, ...(english.length > 0 && { english }), ...(failed && { failed }) };
 }

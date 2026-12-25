@@ -36,3 +36,18 @@ test('says when there is no news, and when it could not be loaded', async () => 
   render(<CompanyNews ticker="NVDA" />);
   expect(await screen.findByText('The headlines could not be loaded.')).toBeInTheDocument();
 });
+
+test('in Hebrew a headline waits for its translation with a word about it, and a failure is said', async () => {
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const story = { id: 'x', kind: 'article', publisher: 'a.com', title: 'Nvidia signs a deal', url: 'https://a.com/x', publishedAt: '2026-12-24T10:00:00.000Z', summary: '', topics: [], tickers: ['NVDA'], isNew: false, others: [] };
+  vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+    if (init?.method === 'POST') await gate;
+    return Response.json({ stories: [story], translations: {}, ...(init?.method === 'POST' && { failed: 'Gemini could not be reached.' }) });
+  }));
+  render(<LanguageProvider lang="he"><CompanyNews ticker="NVDA" /></LanguageProvider>);
+  expect(await screen.findByText('ממתין לתרגום…')).toBeInTheDocument();
+  release();
+  expect(await screen.findByText(/חלק מהכותרות עדיין באנגלית/)).toBeInTheDocument();
+  expect(screen.queryByText('ממתין לתרגום…')).toBeNull();
+});

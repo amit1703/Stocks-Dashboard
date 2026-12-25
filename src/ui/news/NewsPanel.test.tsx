@@ -153,3 +153,20 @@ test('in Hebrew a translation that failed says why, and one press tries again', 
   await waitFor(() => expect(screen.queryByText(/חלק מהכותרות עדיין באנגלית/)).toBeNull());
   await waitFor(() => expect(fetchMock.mock.calls.map(([url]) => url)).toContain('/api/news/ai?lang=he&part=summary&retry=1'));
 });
+
+test('in Hebrew a headline that came on the screen without a translation is asked for, and marked until it arrives', async () => {
+  const untranslated = { ...ai.he, translations: {}, english: ['sample-4'] };
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  fetchMock.mockImplementation(async (url, init) => {
+    if (init?.method === 'POST' && init.body && url.includes('part=headlines')) { await gate; return respond({ ...ai.he, english: ['sample-4'] }); }
+    return answer(untranslated)(url);
+  });
+  render(<LanguageProvider lang="he"><NewsPanel /></LanguageProvider>);
+  await waitFor(() => expect(fetchMock.mock.calls.filter(([, init]) => typeof init?.body === 'string' && init.body.includes('ids')).map(([, init]) => init!.body)).toEqual(
+    expect.arrayContaining([expect.stringContaining('sample-2'), expect.stringContaining('sample-3')])));
+  expect(screen.getAllByText('ממתין לתרגום…')).toHaveLength(2);
+  expect(screen.getByText('באנגלית, כמו שפורסם')).toBeInTheDocument();
+  release();
+  await waitFor(() => expect(screen.queryByText('ממתין לתרגום…')).toBeNull());
+});

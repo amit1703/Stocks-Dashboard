@@ -24,6 +24,9 @@ const SCHEMA = {
 };
 const answerSchema = z.object({ items: z.array(z.object({ number: z.number(), title: z.string(), description: z.string() })) });
 
+const LONGEST = 300; // of a description, of which the screen shows two lines
+const short = (text: string) => (text.length > LONGEST ? `${text.slice(0, LONGEST).replace(/\s+\S*$/, '')}…` : text);
+
 const FEW = 3; // so few headlines may be names alone, which stay as they are in Hebrew too
 
 /**
@@ -34,7 +37,7 @@ export async function translateStories(stories: NewsStory[], generate: Generate)
   const ask = async (system: string) => {
     const { items } = answerSchema.parse(await generate({
       system,
-      input: { items: stories.map((story, i) => ({ number: i + 1, title: story.title, description: story.summary })) },
+      input: { items: stories.map((story, i) => ({ number: i + 1, title: story.title, description: short(story.summary) })) },
       schema: SCHEMA,
     }));
     const translated = items.flatMap(({ number, title, description }) => {
