@@ -69,7 +69,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - An unknown ticker shows the "not found" page with HTTP status 200.
 - **News is sorted by rules**, not by understanding: the kind of source, whether the title names a company you follow, and the age. Stock-picking columns and crypto sites are recognised by their wording or their site, and come after everything else, so a good article among them is easy to miss.
 - **News older than the feeds.** A feed holds only its latest items, so after a few days without opening the dashboard some headlines are missing. SEC filings are always complete for 30 days.
-- **Fear and sentiment figures.** Only the VIX is shown. CNN's Fear & Greed may not be collected by a program, NAAIM's index needs a paid subscription, and FRED, which has the consumer sentiment of the University of Michigan a month late, forbids scraping and storing.
+- **Fear and sentiment figures.** Only the VIX is shown. CNN's Fear & Greed may not be collected by a program, AAII's site answers automated requests with 403 (tried on December 25, 2026), NAAIM's index needs a paid subscription, and FRED, which has the consumer sentiment of the University of Michigan a month late, forbids scraping and storing.
 - **The summary of "All"** with its market-first prompt was checked with live headlines up to the request, and not yet with an answer of Gemini.
 - **CNBC and the BLS** refused automated requests, so they are not used. Inflation and jobs figures appear only when an article covers them.
 

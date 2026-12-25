@@ -134,6 +134,7 @@ test("'All' shows the state of the market with the day of each figure, and the o
   expect(row).toHaveTextContent('+0.7%Dec 24');
   expect(row).toHaveTextContent('14.8Lower than on 88% of days in the past year · Dec 23');
   expect(within(row).getByRole('link', { name: 'Fear & Greed on CNN' })).toHaveAttribute('href', 'https://edition.cnn.com/markets/fear-and-greed');
+  expect(within(row).getByRole('link', { name: 'Weekly investor survey by AAII' })).toHaveAttribute('href', 'https://www.aaii.com/sentimentsurvey');
   await userEvent.click(screen.getByRole('button', { name: 'Macro' }));
   expect(screen.queryByRole('region', { name: 'The mood of the market' })).toBeNull();
 });

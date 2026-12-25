@@ -5,8 +5,11 @@ import { formatDay } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 
-// CNN's terms do not allow a program to collect its index, so the page leads to it and shows no number.
-const FEAR_GREED = 'https://edition.cnn.com/markets/fear-and-greed';
+// Neither may be collected by a program: CNN's terms forbid it, and AAII's site refuses it. So these are links without numbers.
+const ELSEWHERE = [
+  { id: 'fearGreed', url: 'https://edition.cnn.com/markets/fear-and-greed' },
+  { id: 'aaii', url: 'https://www.aaii.com/sentimentsurvey' },
+] as const;
 
 function Figure({ name, value, tone = '', note }: { name: string; value: string; tone?: string; note: ReactNode }): JSX.Element {
   return (
@@ -49,7 +52,12 @@ export function MarketMood({ updatedAt }: { updatedAt?: string | null }): JSX.El
       </dl>
       <p className="mt-4 text-[13px] text-faint">
         {vix && <>{t.mood.vixMeaning}{' '}</>}
-        <a href={FEAR_GREED} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-text">{t.mood.fearGreed}</a>
+        {ELSEWHERE.map(({ id, url }, i) => (
+          <span key={id}>
+            {i > 0 && ' · '}
+            <a href={url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-text">{t.mood[id]}</a>
+          </span>
+        ))}
       </p>
     </section>
   );
