@@ -1,6 +1,7 @@
 import { GET as readReview, POST as writeReview } from './company/[ticker]/review/route';
 import { getCompanyPage } from '@/src/server/company';
 import { UpstreamUnavailableError } from '@/src/server/live';
+import { prepareHebrew } from '@/src/server/newsAi';
 import { searchCompanies } from '@/src/server/search';
 import { companyPageDataSchema } from '@/src/contract/schema';
 import { GET as getCompany } from './company/[ticker]/route';
@@ -14,6 +15,10 @@ import { GET as listTickers } from './watchlist/tickers/route';
 vi.mock('@/src/server/company', async (original) => {
   const actual = await original<typeof import('@/src/server/company')>();
   return { ...actual, getCompanyPage: vi.fn(actual.getCompanyPage) };
+});
+vi.mock('@/src/server/newsAi', async (original) => {
+  const actual = await original<typeof import('@/src/server/newsAi')>();
+  return { ...actual, prepareHebrew: vi.fn(actual.prepareHebrew) };
 });
 vi.mock('@/src/server/search', async (original) => {
   const actual = await original<typeof import('@/src/server/search')>();
@@ -93,6 +98,15 @@ test('GET and POST /api/news return the feed', async () => {
   expect(stored.stories.length).toBeGreaterThan(0);
   const updated = await postNews(new Request(url('/api/news'), { method: 'POST' }));
   expect((await updated.json()).stories).toEqual(stored.stories);
+});
+
+test('POST /api/news translates new headlines, but not when the home page asks', async () => {
+  const send = (body: string) => postNews(new Request(url('/api/news'), { method: 'POST', body }));
+  vi.mocked(prepareHebrew).mockClear();
+  await send('{"force":false,"translate":false}');
+  expect(prepareHebrew).not.toHaveBeenCalled();
+  await send('{"force":false}');
+  expect(prepareHebrew).toHaveBeenCalledTimes(1);
 });
 
 test('GET and POST /api/news/ai answer in the asked language', async () => {
