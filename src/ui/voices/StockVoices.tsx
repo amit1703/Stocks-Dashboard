@@ -15,7 +15,8 @@ export function StockVoices({ people }: { people: PersonOnStock[] }): JSX.Elemen
   return (
     <section aria-labelledby="stock-voices-title">
       <h2 id="stock-voices-title" className={LABEL}>{t.onStock.title}</h2>
-      <ul className="mt-5 grid gap-x-16 gap-y-8 md:grid-cols-2">
+      {people.length === 0 && <p className="mt-4 text-muted">{t.onStock.none}</p>}
+      {people.length > 0 && <ul className="mt-4 space-y-8">
         {people.map(({ person, name, opinions: [latest, ...earlier] }) => (
           <li key={person} className="max-w-[65ch]">
             <h3 className="flex flex-wrap items-baseline gap-x-3 text-lg font-medium">
@@ -38,9 +39,9 @@ export function StockVoices({ people }: { people: PersonOnStock[] }): JSX.Elemen
             )}
           </li>
         ))}
-      </ul>
-      <p className="mt-6 text-sm text-muted">
-        {t.onStock.madeBy}{' '}
+      </ul>}
+      <p className="mt-5 text-sm text-muted">
+        {people.length > 0 && `${t.onStock.madeBy} `}
         <Link href="/investors" className="underline underline-offset-4 hover:text-text">{t.onStock.more}</Link>
       </p>
     </section>
