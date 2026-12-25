@@ -1,6 +1,7 @@
 import { formatValue } from '@/src/contract/format';
 import type { NewsSourceId } from '@/src/news/types';
 import type { PointFlag } from '@/src/contract/types';
+import type { ResultsState } from '@/src/review/types';
 import type { Concern, Obstacle } from '@/src/strength/strength';
 import type { SetupEvent, SetupGroup } from '@/src/technical/setups';
 import { STRONG_VOLUME, type CandleSourceId, type Stance, type Timeframe, type TrendState } from '@/src/technical/types';
@@ -87,6 +88,7 @@ const en = {
     intro: 'An AI reads the figures of the latest reports on this page and says in plain words what they show. It sees no news and no share price.',
     ask: 'Summarize the reports with AI',
     asking: 'Reading the reports…',
+    states: { strong: 'Strong results', mixed: 'Mixed results', weak: 'Weak results' } satisfies Record<ResultsState, string>,
     watchFor: 'What to check in the next report',
     writtenBy: (model: string, period: string, time: string) => `Written by ${model} from the results of ${period}, ${time}. Not advice. It stays until there are new results.`,
     noKey: 'Add GEMINI_API_KEY to .env.local to get a summary.',
@@ -482,6 +484,7 @@ const he: Messages = {
     intro: isolateLatin('AI קורא את המספרים של הדוחות האחרונים שבעמוד הזה ואומר במילים פשוטות מה רואים בהם. הוא לא רואה חדשות ולא את מחיר המניה.'),
     ask: isolateLatin('לסכם את הדוחות עם AI'),
     asking: 'קורא את הדוחות…',
+    states: { strong: 'תוצאות חזקות', mixed: 'תוצאות מעורבות', weak: 'תוצאות חלשות' },
     watchFor: 'מה לבדוק בדוח הבא',
     writtenBy: (model, period, time) => `נכתב על ידי ${isolate(model)} לפי התוצאות של ${period} (${time}). לא המלצה. הסיכום נשמר עד שיהיו תוצאות חדשות.`,
     noKey: `כדי לקבל סיכום צריך להוסיף מפתח לקובץ ההגדרות.${settingLine('GEMINI_API_KEY')}`,
