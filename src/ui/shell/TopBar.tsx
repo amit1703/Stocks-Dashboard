@@ -28,7 +28,8 @@ export function TopBar(): JSX.Element {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[1296px] flex-wrap items-center gap-x-2 px-5 py-1.5 sm:px-8 md:gap-x-7 md:gap-y-2 md:py-3 lg:gap-x-10 xl:px-12">
+        {/* As high as --bar in globals.css says, less the line under it. */}
+        <div className="mx-auto flex min-h-14 max-w-[1296px] flex-wrap items-center gap-x-2 px-5 py-1.5 sm:px-8 md:min-h-17 md:gap-x-7 md:gap-y-2 md:py-3 lg:gap-x-10 xl:px-12">
           <Link href="/" aria-label={t.appName} className="flex min-h-11 items-center hover:text-soft"><Mark /></Link>
           <NavLinks className="flex flex-wrap gap-x-5 text-[15px] max-md:hidden lg:gap-x-7" />
           <search ref={search} className={`min-w-0 max-lg:order-last max-lg:basis-full max-md:pb-2 lg:ms-auto lg:w-72 ${searching ? '' : 'max-lg:hidden'}`}>

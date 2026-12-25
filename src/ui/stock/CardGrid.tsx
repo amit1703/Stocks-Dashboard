@@ -52,7 +52,7 @@ export function CardGrid({ page, view, range }: { page: CompanyPageData; view: V
   return (
     <div className="space-y-16">
       {chartGroups(cards).map(({ id, lead, rest }) => (
-        <section key={id} id={id} aria-labelledby={`${id}-title`} className="scroll-mt-44 lg:scroll-mt-40">
+        <section key={id} id={id} aria-labelledby={`${id}-title`} className="scroll-mt-28 lg:scroll-mt-36">
           <h2 id={`${id}-title`} className="mb-4 text-sm font-medium tracking-wide text-muted uppercase">{t.groups[id]}</h2>
           <div id={`${id}-charts`} className="relative grid gap-x-14 gap-y-12 lg:grid-cols-2">
             {/* With an odd number of charts the first takes the whole row, so that the others still stand in pairs. */}

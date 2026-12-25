@@ -31,7 +31,14 @@
   --candle-down: #ff4259;
   --warn: #d9c074;
   --setup: #e9a352; /* what stands out in a chart: its line, its marks and its sentence */
+  --bar: 57px; /* the height of the top bar with its line, for what sticks under it */
   color-scheme: dark;
+}
+
+@media (width >= 48rem) {
+  :root {
+    --bar: 69px;
+  }
 }
 
 @theme inline {

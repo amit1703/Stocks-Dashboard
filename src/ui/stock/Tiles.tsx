@@ -83,7 +83,7 @@ export function MarketTiles({ page, view, href }: { page: CompanyPageData; view:
   const shares = hasMultiples ? page.quarterly.cards.find((card) => card.id === 'shares')?.series[0]?.points.findLast((p) => p.value !== null)?.value : null;
 
   return (
-    <div id={chartAnchor('valuation')} className="scroll-mt-44 lg:scroll-mt-40">
+    <div id={chartAnchor('valuation')} className="scroll-mt-28 lg:scroll-mt-36">
       {(price || hasMultiples) && (
         <TileRow title={t.market.title}>
           {price && shares && (
