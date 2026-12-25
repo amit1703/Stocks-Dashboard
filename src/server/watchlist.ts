@@ -51,3 +51,7 @@ export async function removeFromWatchlist(ticker: string, deps?: LiveDeps): Prom
   if (!deps && isFixtureMode()) sampleTickers.delete(ticker.toUpperCase());
   else removeTicker((deps ?? liveDeps()).db, ticker);
 }
+
+export function listWatchlistTickers(deps?: LiveDeps): string[] {
+  return !deps && isFixtureMode() ? [...sampleTickers] : listTickers((deps ?? liveDeps()).db);
+}

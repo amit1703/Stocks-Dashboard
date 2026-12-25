@@ -15,19 +15,20 @@ const fetchMock = vi.fn();
 beforeEach(() => {
   push.mockReset();
   path.current = '/';
-  fetchMock.mockReset().mockImplementation(async () => Response.json(RESULTS));
+  fetchMock.mockReset().mockImplementation(async (url: string, init?: RequestInit) =>
+    (init?.method ? new Response(null, { status: 204 }) : Response.json(url === '/api/watchlist/tickers' ? ['NVDA'] : RESULTS)));
   vi.stubGlobal('fetch', fetchMock);
 });
 afterEach(() => vi.unstubAllGlobals());
 
+const searches = () => fetchMock.mock.calls.map(([url]) => url).filter((url) => url.startsWith('/api/search'));
 const input = () => screen.getByPlaceholderText('Search ticker or company');
 
 test('shows results and Enter opens the first one', async () => {
   render(<SearchBox />);
   await userEvent.type(input(), 'nv');
   expect(await screen.findByRole('option', { name: 'NVDA — NVIDIA Corp' })).toBeInTheDocument();
-  expect(fetchMock).toHaveBeenCalledTimes(1);
-  expect(fetchMock.mock.calls[0][0]).toBe('/api/search?q=nv');
+  expect(searches()).toEqual(['/api/search?q=nv']);
   await userEvent.keyboard('{Enter}');
   expect(push).toHaveBeenCalledExactlyOnceWith('/stock/NVDA');
   expect(input()).toHaveValue('');
@@ -146,7 +147,7 @@ test('fast typing makes one request, for the final text', async () => {
   render(<SearchBox />);
   await userEvent.type(input(), 'nvda');
   await screen.findAllByRole('option');
-  expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/search?q=nvda']);
+  expect(searches()).toEqual(['/api/search?q=nvda']);
 });
 
 test('a slow answer to an older query never replaces a newer one', async () => {
@@ -161,4 +162,25 @@ test('a slow answer to an older query never replaces a newer one', async () => {
   answerOld(Response.json([{ ticker: 'AMD', name: 'Advanced Micro Devices' }]));
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['NVDA — NVIDIA Corp', 'NVS — Novartis AG']);
+});
+
+test('results in the watchlist are marked, and another can be added without leaving the search', async () => {
+  render(<SearchBox />);
+  await userEvent.type(input(), 'nv');
+  expect(await screen.findByRole('button', { name: 'Remove NVDA from watchlist' })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Add NVS to watchlist' }));
+  expect(await screen.findByRole('button', { name: 'Remove NVS from watchlist' })).toBeInTheDocument();
+  expect(screen.getAllByRole('option')).toHaveLength(2);
+  expect(push).not.toHaveBeenCalled();
+});
+
+test('the buttons can be reached with the keyboard, and leaving them closes the list', async () => {
+  render(<SearchBox />);
+  await userEvent.type(input(), 'nv');
+  await screen.findByRole('button', { name: 'Add NVS to watchlist' });
+  await userEvent.tab();
+  expect(screen.getByRole('button', { name: 'Remove NVDA from watchlist' })).toHaveFocus();
+  await userEvent.tab();
+  await userEvent.tab();
+  expect(screen.queryByRole('option')).not.toBeInTheDocument();
 });

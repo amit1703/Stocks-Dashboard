@@ -8,19 +8,20 @@ import type { InterestingCharts as Found, InterestingStock } from '@/src/technic
 import { SETUP_GROUPS } from '@/src/technical/setups';
 import { technicalPath } from '@/src/ui/shell/paths';
 import { StockRow } from '@/src/ui/shell/StockRow';
+import { useWatchlist, type Watchlist } from '@/src/ui/shell/useWatchlist';
 import { changeColor } from './changeColor';
 import { MiniChart } from './MiniChart';
 import { fetchInterestingCharts } from './technicalApi';
 import { formatBarDate } from './time';
 import { useTechSettings } from './useTechSettings';
 
-function StockItem({ stock, complete }: { stock: InterestingStock; complete: boolean }): JSX.Element {
+function StockItem({ stock, complete, watchlist }: { stock: InterestingStock; complete: boolean; watchlist: Watchlist }): JSX.Element {
   const lang = useLang();
   const t = useMessages().technical.shell.interesting;
   const { ticker, name, close, changePct, closes, guide, events, oldPricesT } = stock;
   return (
     <StockRow
-      href={technicalPath(ticker)} ticker={ticker} name={name}
+      href={technicalPath(ticker)} ticker={ticker} name={name} watchlist={watchlist}
       chart={<MiniChart closes={closes} guide={guide} label={t.smallChart} />}
       figure={<Ltr>{formatValue(close, 'perShare', 'USD')}</Ltr>}
       figureNote={<Ltr className={changeColor(changePct)}>{formatChange(changePct === null ? null : changePct / 100, 'pct')}</Ltr>}
@@ -38,6 +39,7 @@ export function InterestingCharts(): JSX.Element {
   const lang = useLang();
   const { chart, shell: { interesting: t } } = useMessages().technical;
   const [settings] = useTechSettings();
+  const watchlist = useWatchlist();
   const [found, setFound] = useState<Found | null>(null);
   const [failed, setFailed] = useState(false);
   const strength = settings?.pivotStrength;
@@ -68,7 +70,7 @@ export function InterestingCharts(): JSX.Element {
               <section key={group} aria-labelledby={`group-${group}`} className="mt-12">
                 <h2 id={`group-${group}`} className="text-2xl font-semibold tracking-tight">{t.groups[group]}</h2>
                 <ul className="-mx-4 mt-3">
-                  {stocks.map((stock) => <StockItem key={stock.ticker} stock={stock} complete={asOf.complete} />)}
+                  {stocks.map((stock) => <StockItem key={stock.ticker} stock={stock} complete={asOf.complete} watchlist={watchlist} />)}
                 </ul>
               </section>
             );

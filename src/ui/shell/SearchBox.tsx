@@ -5,6 +5,8 @@ import { useEffect, useId, useRef, useState, type JSX, type KeyboardEvent } from
 import type { SearchResult } from '@/src/contract/types';
 import { useMessages } from '@/src/i18n/LanguageProvider';
 import { stockPath, technicalPath } from './paths';
+import { useWatchlist } from './useWatchlist';
+import { WatchlistToggle } from './WatchlistToggle';
 
 const MIN_LENGTH = 2;
 const DEBOUNCE_MS = 200;
@@ -30,6 +32,7 @@ export function SearchBox(): JSX.Element {
   const current = answer?.query === query ? answer : null;
   const results = current?.results ?? [];
   const showList = open && query.length >= MIN_LENGTH;
+  const watchlist = useWatchlist(showList && results.length > 0);
 
   function go(ticker: string) {
     openFirst.current = false;
@@ -38,6 +41,10 @@ export function SearchBox(): JSX.Element {
     setOpen(false);
     // A search made on the Technical screen stays on it.
     router.push(pathname.startsWith('/technical') ? technicalPath(ticker) : stockPath(ticker));
+  }
+  function close() {
+    openFirst.current = false;
+    setOpen(false);
   }
   const goRef = useRef(go);
   useEffect(() => { goRef.current = go; });
@@ -69,10 +76,7 @@ export function SearchBox(): JSX.Element {
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing) return;
-    if (event.key === 'Escape') {
-      openFirst.current = false;
-      setOpen(false);
-    } else if (event.key === 'Enter') {
+    if (event.key === 'Enter') {
       event.preventDefault();
       if (!query) return;
       if (query.length < MIN_LENGTH) return go(query);
@@ -94,7 +98,12 @@ export function SearchBox(): JSX.Element {
   }
 
   return (
-    <div className="relative w-full">
+    <div
+      className="relative w-full"
+      // Also from the buttons beside the results.
+      onKeyDown={(event) => { if (event.key === 'Escape' && !event.nativeEvent.isComposing) close(); }}
+      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) close(); }}
+    >
       <input
         type="text"
         role="combobox"
@@ -115,36 +124,40 @@ export function SearchBox(): JSX.Element {
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
-        onBlur={() => {
-          openFirst.current = false;
-          setOpen(false);
-        }}
         onKeyDown={onKeyDown}
         className="w-full rounded-full border border-transparent bg-panel px-5 py-2 text-base placeholder:text-muted focus:border-rule focus:outline-none"
       />
       {showList && (
         <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl bg-panel shadow-lg shadow-black/40">
           {results.length > 0 ? (
-            <ul id={listId} role="listbox" aria-label={t.companies}>
-              {results.map((result, index) => (
-                <li
-                  key={result.ticker}
-                  id={`${listId}-${index}`}
-                  role="option"
-                  aria-selected={index === selected}
-                  // Keeps the focus in the input, whose blur would close the list before the click lands.
-                  onMouseDown={(event) => event.preventDefault()}
-                  onMouseEnter={() => setSelected(index)}
-                  onClick={() => go(result.ticker)}
-                  // Names are cut at their end, which is on the right in both directions.
-                  dir="ltr"
-                  className="cursor-pointer truncate rtl:text-right px-5 py-2.5 aria-selected:bg-accent/20"
-                >
-                  <span className="font-semibold">{result.ticker}</span>
-                  <span className="text-muted"> — {result.name}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="flex">
+              <ul id={listId} role="listbox" aria-label={t.companies} className="min-w-0 flex-1">
+                {results.map((result, index) => (
+                  <li
+                    key={result.ticker}
+                    id={`${listId}-${index}`}
+                    role="option"
+                    aria-selected={index === selected}
+                    // Keeps the focus in the input, whose blur would close the list before the click lands.
+                    onMouseDown={(event) => event.preventDefault()}
+                    onMouseEnter={() => setSelected(index)}
+                    onClick={() => go(result.ticker)}
+                    // Names are cut at their end, which is on the right in both directions.
+                    dir="ltr"
+                    className="h-11 cursor-pointer truncate px-5 leading-11 aria-selected:bg-accent/20 rtl:text-right"
+                  >
+                    <span className="font-semibold">{result.ticker}</span>
+                    <span className="text-muted"> — {result.name}</span>
+                  </li>
+                ))}
+              </ul>
+              {/* Beside the options and as high as they are, because an option cannot hold a button. */}
+              <div>
+                {results.map(({ ticker }) => (
+                  <WatchlistToggle key={ticker} ticker={ticker} watchlist={watchlist} className="block h-11" onMouseDown={(event) => event.preventDefault()} />
+                ))}
+              </div>
+            </div>
           ) : (
             <p role="status" className="px-5 py-2.5 text-muted">
               {!current ? t.searching : current.results ? t.noCompanyFound
