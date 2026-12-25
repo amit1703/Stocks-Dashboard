@@ -1,5 +1,6 @@
 import { SAMPLE_TICKERS } from '@/fixtures';
-import { sampleOpinion, samplePage, sampleRows } from '@/fixtures/technical/samplePage';
+import { sampleInteresting } from '@/fixtures/technical/sampleInteresting';
+import { sampleOpinion, samplePage } from '@/fixtures/technical/samplePage';
 import type { Notice } from '@/src/contract/types';
 import type { Lang } from '@/src/i18n/lang';
 import { DEFAULT_MODEL, geminiClient, type Generate } from '@/src/news/gemini';
@@ -7,17 +8,20 @@ import { getCachedAnyAge, putCached } from '@/src/store/cache';
 import { CandlesUnavailableError, loadCandles, type StoredCandles } from '@/src/store/candles';
 import * as store from '@/src/store/marks';
 import { findTicker, type TickerRow } from '@/src/store/tickers';
-import { listTickers } from '@/src/store/watchlist';
 import { analyzeDaily, intradayChart } from '@/src/technical/assemble';
+import { BIG_STOCKS } from '@/src/technical/bigStocks';
 import { aggregateWeekly, isBarComplete, newYorkTime } from '@/src/technical/candles';
+import type { InterestingCharts, InterestingStock } from '@/src/technical/interesting';
 import { OPINION_VERSION, opinionInput, writeOpinion } from '@/src/technical/opinion';
+import { findSetup } from '@/src/technical/setups';
 import {
-  DEFAULT_SETTINGS, type Candle, type FetchInterval, type Mark, type MarkKind, type Opinion, type TechnicalPageData, type TechnicalRow,
+  DEFAULT_SETTINGS, type Candle, type FetchInterval, type Mark, type MarkKind, type Opinion, type TechnicalPageData,
   type TechSettings, type Timeframe,
 } from '@/src/technical/types';
 import { ensureTickers, formatDay, isFixtureMode, liveDeps, loadResultsTimes, once, UpstreamUnavailableError, type LiveDeps } from './live';
 
 const LONG_AVERAGE = 200;   // days, and weeks
+const SCANNED_AT_ONCE = 4;  // requests to a price source at the same time
 const SEC_PATIENCE = 4000;  // milliseconds
 
 export class TechnicalNotFoundError extends Error {
@@ -145,30 +149,43 @@ export async function getTechnicalPage(
   }
 }
 
-// ---- list ----------------------------------------------------------------------------------------
+// ---- interesting charts --------------------------------------------------------------------------
 
-/** The watchlist, one stock after another. A stock without prices keeps its row, with nothing in it. */
-export async function listTechnicalRows(given?: LiveDeps): Promise<TechnicalRow[]> {
-  if (!given && isFixtureMode()) return sampleRows;
+/** The big stocks whose daily chart shows something now, by the levels that their own chart page draws. */
+export async function listInterestingCharts(settings: TechSettings, given?: LiveDeps): Promise<InterestingCharts> {
+  if (!given && isFixtureMode()) return sampleInteresting();
   const deps = given ?? liveDeps();
-  const rows: TechnicalRow[] = [];
-  for (const ticker of listTickers(deps.db)) {
-    const { symbol, row } = identify(ticker, deps);
-    const name = row?.name ?? symbol;
+  const loaded = new Map<string, StoredCandles>();
+  const found = new Map<string, InterestingStock>();
+  const failed = new Set<string>();
+
+  async function scan({ ticker, name }: typeof BIG_STOCKS[number]) {
     try {
-      const daily = await candlesOf(deps, symbol, '1d');
-      if (!daily) throw new TechnicalNotFoundError(symbol);
-      const { readout } = analyzeDaily(daily.candles, { settings: DEFAULT_SETTINGS, marks: [], resultsAt: [], complete: isDone(daily, '1d') });
-      rows.push({
-        ticker: symbol, name, close: readout.close, changePct: readout.changePct, pctFromSma200d: readout.pctFrom.sma200d,
-        trendShort: readout.trend.short, trendLong: readout.trend.long, cci: readout.cci?.value ?? null,
-      });
+      const daily = await candlesOf(deps, ticker, '1d');
+      if (!daily) throw new TechnicalNotFoundError(ticker);
+      const setup = findSetup(daily.candles, { settings, marks: store.listMarks(deps.db, ticker), complete: isDone(daily, '1d') });
+      loaded.set(ticker, daily);
+      if (setup) found.set(ticker, { ticker, name, ...setup, oldPricesT: daily.stale ? daily.candles[daily.candles.length - 1].t : null });
     } catch (error) {
-      console.warn(`No technical row for ${symbol}:`, error);
-      rows.push({ ticker: symbol, name, close: null, changePct: null, pctFromSma200d: null, trendShort: null, trendLong: null, cci: null });
+      console.warn(`${ticker} was left out of the interesting charts:`, error);
+      failed.add(ticker);
     }
   }
-  return rows;
+  const waiting = [...BIG_STOCKS];
+  await Promise.all(Array.from({ length: SCANNED_AT_ONCE }, async () => {
+    for (let stock = waiting.shift(); stock; stock = waiting.shift()) await scan(stock);
+  }));
+
+  const all = [...loaded.values()];
+  const newest = all.reduce<StoredCandles | null>((best, one) => (best && best.candles.at(-1)!.t >= one.candles.at(-1)!.t ? best : one), null);
+  return {
+    // In the order of the list, and not in the order in which the prices came.
+    stocks: BIG_STOCKS.flatMap(({ ticker }) => found.get(ticker) ?? []),
+    failed: BIG_STOCKS.map(({ ticker }) => ticker).filter((ticker) => failed.has(ticker)),
+    scanned: all.length,
+    sources: [...new Set(all.map(({ source }) => source))],
+    asOf: newest && { t: newest.candles.at(-1)!.t, complete: isDone(newest, '1d') },
+  };
 }
 
 // ---- marks ---------------------------------------------------------------------------------------

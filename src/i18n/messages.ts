@@ -1,5 +1,7 @@
+import { formatValue } from '@/src/contract/format';
 import type { NewsSourceId } from '@/src/news/types';
 import type { PointFlag } from '@/src/contract/types';
+import type { SetupEvent, SetupGroup } from '@/src/technical/setups';
 import type { AnchorKind, CandleSourceId, Stance, Timeframe, TrendState } from '@/src/technical/types';
 import type { OverlaySwitch } from '@/src/ui/technical/overlays';
 import { isolate, isolateLatin } from './bidi';
@@ -203,6 +205,37 @@ const en = {
       nav: { label: 'Screens', fundamentals: 'Fundamentals', technical: 'Technical', glossary: 'Glossary' },
       whatIs: (title: string) => `What is this: ${title}`,
       backToList: 'Back to Technical',
+      interesting: {
+        title: 'Interesting charts',
+        intro: 'Large stocks whose daily chart shows something now. The dashed line is the level or the average that it is about. This describes what happened and is not advice.',
+        loading: 'Checking the charts of the large stocks. The first time in a day takes a little longer.',
+        none: 'No chart stands out right now.',
+        checked: (count: number) => (count === 1 ? '1 stock was checked.' : `${count} stocks were checked.`),
+        missing: (tickers: string) => `No prices for: ${tickers}.`,
+        oldPrices: (date: string) => `Prices from ${date}`,
+        smallChart: 'Closing prices of the last three months',
+        groups: {
+          breakout: 'Just broke out', nearBreakout: 'Close to a breakout', breakdown: 'Just broke down',
+          nearSupport: 'Close to support', unusual: 'Unusual activity',
+        } satisfies Record<SetupGroup, string>,
+        event: (event: SetupEvent, complete: boolean): string => {
+          const price = (value: number) => formatValue(value, 'perShare', 'USD');
+          if (event.kind === 'volume') return `Volume was ${event.ratio.toFixed(1)} times its average${complete ? '' : ' on the last finished day'}.`;
+          if (event.kind === 'momentum') {
+            return `Unusually ${event.cci > 0 ? 'strong' : 'weak'} momentum: CCI at ${event.cci.toFixed(0)}${complete ? '' : ' on the last finished day'}.`;
+          }
+          if (event.kind === 'near') {
+            const place = event.of === 'sma200d' ? 'its 200-day average' : event.side === 'below' ? 'resistance' : 'support';
+            return event.inside ? `Reached the ${event.side === 'below' ? 'resistance' : 'support'} zone around ${price(event.price)}.`
+              : `Close to ${place} at ${price(event.price)}, ${Math.abs(event.pctAway).toFixed(1)}% away.`;
+          }
+          const up = event.direction === 'up';
+          const when = event.daysAgo === 0 ? (complete ? 'on the last trading day' : 'today, with the session still open')
+            : event.daysAgo === 1 ? '1 trading day ago' : `${event.daysAgo} trading days ago`;
+          if (event.of === 'level') return `Broke ${up ? 'above resistance' : 'below support'} at ${price(event.price)}${event.daysAgo === 0 ? '' : ','} ${when}.`;
+          return `${up ? 'Rose above' : 'Fell below'} its ${event.of === 'sma200d' ? '200-day' : '200-week'} average, now at ${price(event.price)}, ${when}.`;
+        },
+      },
       parts: {
         definition: 'What it is', calculation: 'How it is calculated', howToRead: 'How to read it',
         watchFor: 'What to watch for', ourRule: 'The rule used here',
@@ -423,6 +456,39 @@ const he: Messages = {
       nav: { label: 'מסכים', fundamentals: 'פונדמנטלי', technical: 'טכני', glossary: 'מילון' },
       whatIs: (title) => `מה זה: ${title}`,
       backToList: 'חזרה למסך הטכני',
+      interesting: {
+        title: 'גרפים מעניינים',
+        intro: 'מניות גדולות שקורה עכשיו משהו בגרף היומי שלהן. הקו המקווקו הוא הרמה או הממוצע שמדובר בהם. זה תיאור של מה שקרה, ולא המלצה.',
+        loading: 'בודק את הגרפים של המניות הגדולות. הבדיקה הראשונה ביום לוקחת קצת יותר זמן.',
+        none: 'אין כרגע גרף שבולט במיוחד.',
+        checked: (count) => (count === 1 ? 'נבדקה מניה אחת.' : `נבדקו ${count} מניות.`),
+        missing: (tickers) => isolateLatin(`אין מחירים עבור: ${tickers}.`),
+        oldPrices: (date) => `מחירים מ-${date}`,
+        smallChart: 'מחירי הסגירה בשלושת החודשים האחרונים',
+        groups: {
+          breakout: 'פרצו עכשיו', nearBreakout: 'לקראת פריצה', breakdown: 'שברו כלפי מטה',
+          nearSupport: 'קרובות לתמיכה', unusual: 'תנועה חריגה',
+        },
+        event: (event, complete) => {
+          const price = (value: number) => isolate(formatValue(value, 'perShare', 'USD'));
+          const finished = complete ? '' : ' ביום המסחר האחרון שהסתיים';
+          if (event.kind === 'volume') return `נפח המסחר היה פי ${isolate(event.ratio.toFixed(1))} מהממוצע${finished}.`;
+          if (event.kind === 'momentum') {
+            return `מומנטום ${event.cci > 0 ? 'חזק' : 'חלש'} במיוחד: מדד ${isolate('CCI')} ב-${isolate(event.cci.toFixed(0))}${finished}.`;
+          }
+          if (event.kind === 'near') {
+            const up = event.side === 'below';
+            if (event.inside) return `הגיעה לאזור ${up ? 'ההתנגדות' : 'התמיכה'} סביב ${price(event.price)}.`;
+            const place = event.of === 'sma200d' ? 'לממוצע 200 יום' : up ? 'להתנגדות' : 'לתמיכה';
+            return `קרובה ${place} ב-${price(event.price)}, במרחק של ${isolate(`${Math.abs(event.pctAway).toFixed(1)}%`)}.`;
+          }
+          const up = event.direction === 'up';
+          const when = event.daysAgo === 0 ? (complete ? 'ביום המסחר האחרון' : 'היום, והמסחר עוד פתוח')
+            : event.daysAgo === 1 ? 'לפני יום מסחר אחד' : `לפני ${event.daysAgo} ימי מסחר`;
+          if (event.of === 'level') return `${up ? 'פרצה את ההתנגדות' : 'שברה את התמיכה'} ב-${price(event.price)} ${when}.`;
+          return `${up ? 'עלתה מעל ממוצע' : 'ירדה מתחת לממוצע'} ${event.of === 'sma200d' ? '200 יום' : '200 שבועות'}, שנמצא ב-${price(event.price)}, ${when}.`;
+        },
+      },
       parts: {
         definition: 'מה זה', calculation: 'איך מחשבים', howToRead: 'איך קוראים את זה',
         watchFor: 'למה לשים לב', ourRule: 'הכלל שלפיו זה מצויר כאן',

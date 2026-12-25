@@ -1,6 +1,8 @@
-import { opinionSchema, technicalPageDataSchema, technicalRowSchema } from '@/src/technical/schema';
+import { interestingChartsSchema, opinionSchema, technicalPageDataSchema } from '@/src/technical/schema';
 import type { Timeframe } from '@/src/technical/types';
-import { sampleOpinion, samplePage, sampleRows } from './samplePage';
+import { SETUP_GROUPS } from '@/src/technical/setups';
+import { sampleInteresting } from './sampleInteresting';
+import { sampleOpinion, samplePage } from './samplePage';
 import { fromCloses, syntheticDaily } from './synthetic';
 
 const TIMEFRAMES: Timeframe[] = ['1d', '4h', '1h'];
@@ -66,8 +68,9 @@ describe('samplePage', () => {
   });
 });
 
-test('the sample opinion and rows satisfy the contract', () => {
+test('the sample opinion satisfies the contract, and so do the sample stocks, with one in every group', () => {
   expect(opinionSchema.parse(sampleOpinion)).toEqual(sampleOpinion);
-  for (const row of sampleRows) expect(technicalRowSchema.parse(row)).toEqual(row);
-  expect(sampleRows.some((r) => r.cci === null)).toBe(true);
+  const found = sampleInteresting();
+  expect(interestingChartsSchema.parse(found)).toEqual(found);
+  expect(new Set(found.stocks.map((stock) => stock.group))).toEqual(new Set(SETUP_GROUPS));
 });

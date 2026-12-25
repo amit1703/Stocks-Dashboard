@@ -1,3 +1,4 @@
+import type { InterestingCharts } from '@/src/technical/interesting';
 import type { Mark, MarkKind, TechnicalPageData, TechSettings, Timeframe } from '@/src/technical/types';
 
 /** The ticker has no price history anywhere. */
@@ -14,6 +15,11 @@ async function send(url: string, init?: RequestInit): Promise<Response> {
 
 export async function fetchTechnicalPage(ticker: string, timeframe: Timeframe, settings: TechSettings): Promise<TechnicalPageData> {
   return (await send(`${urlOf(ticker)}?tf=${timeframe}&strength=${settings.pivotStrength}&channel=${settings.channelBars}`)).json();
+}
+
+/** Found with the sensitivity of the chart page, so that both speak of the same levels. */
+export async function fetchInterestingCharts(strength: TechSettings['pivotStrength']): Promise<InterestingCharts> {
+  return (await send(`/api/technical/interesting?strength=${strength}`)).json();
 }
 
 export async function fetchMarks(ticker: string): Promise<Mark[]> {

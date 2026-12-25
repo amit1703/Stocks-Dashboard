@@ -63,5 +63,3 @@ export interface Mark { id: number; ticker: string; kind: MarkKind; value: numbe
 export type Stance = 'bullish' | 'neutral' | 'bearish';
 export interface Opinion { stance: Stance; summary: string; trend: string; momentum: string; volume: string; levels: string;
   watchFor: string; lang: Lang; model: string; asOfT: number; createdAt: string; }
-export interface TechnicalRow { ticker: string; name: string; close: number | null; changePct: number | null;
-  pctFromSma200d: number | null; trendShort: TrendState | null; trendLong: TrendState | null; cci: number | null; }

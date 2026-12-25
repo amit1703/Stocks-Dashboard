@@ -37,7 +37,7 @@ After a change to `.env.local`, stop it and start it again.
 
 ## Screens
 
-The menu has Watchlist, Fundamentals, Technical and Glossary. The watchlist is the home page, and each company in it has a button to its Fundamentals and one to its Technical screen. In the menu these two keep the stock that is open; from any other page they open the stock you looked at last, or the first in the watchlist. The last stock is remembered in the browser.
+The menu has Watchlist, Fundamentals, Technical and Glossary. The watchlist is the home page, and each company in it has a button to its Fundamentals and one to its Technical screen. In the menu these two keep the stock that is open. From any other page, Fundamentals opens the stock you looked at last, or the first in the watchlist, and Technical opens the interesting charts. The last stock is remembered in the browser.
 
 ## News
 
@@ -61,6 +61,8 @@ The prompts are in `src/news/summarize.ts` and `src/news/translate.ts`.
 
 ## Technical
 
+`/technical` looks through a fixed list of 30 large stocks and shows the ones whose daily chart stands out: those that broke through a level or a long average in the last three trading days, those next to one, and those with unusual volume or momentum. The list is in `src/technical/bigStocks.ts`, and you can edit it. Each stock is one request to Yahoo Finance, at most four at a time, and only when its stored prices are too old.
+
 `/technical/NVDA` is the chart page of a stock: daily, 4-hour and 1-hour candles with averages, VWAP, Anchored VWAP, support and resistance, trend lines, a channel, volume and CCI. Click a candle to start an Anchored VWAP there. Levels can be hidden or added. These choices are stored in `data/app.db`.
 
 - Prices come from Yahoo Finance, without a key. Yahoo documents no such service, so it can stop answering. The page then shows the stored prices with their date, or uses Twelve Data when `TWELVEDATA_API_KEY` is set.
@@ -73,6 +75,7 @@ Every drawing follows a fixed rule. The rules are in `src/technical/`, and the d
 | --- | --- |
 | How levels are grouped, and how old touches count | `levels.ts` |
 | When a trend line counts as broken or touched | `trendlines.ts` |
+| What makes a chart interesting | `setups.ts` |
 | Where the automatic Anchored VWAPs start | `anchors.ts` |
 | Lengths of the averages and of CCI | `assemble.ts` |
 | The prompt of the AI reading | `opinion.ts`; raise `OPINION_VERSION` with it |

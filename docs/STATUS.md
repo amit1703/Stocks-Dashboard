@@ -28,6 +28,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 
 ## Not verified
 
+- **The interesting charts on live prices.** The rules were run on two years of real IBM prices, and the screen was opened with sample prices only. How long 30 stocks take to load from Yahoo Finance is not known.
 - **Prices from Yahoo Finance to the app itself.** The service was tried only from a browser. `npm run technical-check` tests it from the app, and prints the 200-day average, EMA 21 and CCI of NVDA to compare with another chart.
 - **The AI reading of a chart** by the real Gemini. Tested only on hand-written answers.
 - **Gemini's answers.** Summaries and translations are tested only on hand-written answers. With a wrong key, Google's real answer was received and explained on the page. The quality of the Hebrew, the time an answer takes and the limits of the free tier are unknown until a key is added.

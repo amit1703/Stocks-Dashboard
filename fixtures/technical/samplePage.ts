@@ -1,7 +1,7 @@
-import { loadSamplePage, SAMPLE_TICKERS } from '@/fixtures';
+import { loadSamplePage } from '@/fixtures';
 import {
   DEFAULT_SETTINGS, type AnchorKind, type AnchoredVwap, type Candle, type Channel, type Level, type LinePoint, type Opinion,
-  type Pivot, type Readout, type TechnicalPageData, type TechnicalRow, type Timeframe, type TrendLine,
+  type Pivot, type Readout, type TechnicalPageData, type Timeframe, type TrendLine,
 } from '@/src/technical/types';
 import { syntheticDaily } from './synthetic';
 
@@ -199,16 +199,3 @@ export const sampleOpinion: Opinion = {
   watchFor: 'A close below the 21-day average would weaken this reading.',
   lang: 'en', model: 'sample', asOfT: Date.UTC(2026, 11, 24) / 1000, createdAt: '2026-12-24T21:30:00.000Z',
 };
-
-/** NBIS lacks what needs a long history, and TSM has no prices at all. */
-const ROWS: Record<typeof SAMPLE_TICKERS[number], Omit<TechnicalRow, 'ticker' | 'name'>> = {
-  NVDA: { close: 234.01, changePct: -0.17, pctFromSma200d: 8.14, trendShort: 'sideways', trendLong: 'up', cci: 62.4 },
-  MSFT: { close: 512.3, changePct: 0.42, pctFromSma200d: 3.2, trendShort: 'up', trendLong: 'up', cci: 118.6 },
-  AMD: { close: 187.55, changePct: -1.86, pctFromSma200d: -6.75, trendShort: 'down', trendLong: 'down', cci: -132.9 },
-  SNOW: { close: 221.08, changePct: 0, pctFromSma200d: 0.4, trendShort: 'up', trendLong: 'sideways', cci: 14.2 },
-  NBIS: { close: 96.4, changePct: 2.31, pctFromSma200d: null, trendShort: 'up', trendLong: null, cci: null },
-  TSM: { close: null, changePct: null, pctFromSma200d: null, trendShort: null, trendLong: null, cci: null },
-};
-export const sampleRows: TechnicalRow[] = SAMPLE_TICKERS.map((ticker) => ({
-  ticker, name: loadSamplePage(ticker)!.company.name, ...ROWS[ticker],
-}));
