@@ -7,7 +7,7 @@ Checked on December 24, 2026. Version 1 runs on live SEC data. No API keys were 
 1. In the project folder: `npm install`, then `cp .env.example .env.local`.
 2. Open `.env.local` and fill in `SEC_CONTACT` with your name and email address. Without it no company loads.
 3. `npm run dev`, then open <http://localhost:3000>.
-4. When you have time, add the two free keys to `.env.local` and start the dashboard again: [Finnhub](https://finnhub.io/register) for the share price and valuation, [Alpha Vantage](https://www.alphavantage.co/support/#api-key) for the quarters of foreign companies.
+4. When you have time, add the two free keys to `.env.local` and start the dashboard again: [Alpha Vantage](https://www.alphavantage.co/support/#api-key) for the quarters of foreign companies and the days of the next reports, [Finnhub](https://finnhub.io/register) for more news.
 5. After adding the keys, run `npm run live-check`. It also compares Alpha Vantage's Nebius revenue with the figures taken from the company's releases.
 
 ## What works
@@ -33,7 +33,9 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - **The interesting charts on live prices.** The rules were run on two years of real IBM prices, and the screen was opened with sample prices only. How long 30 stocks take to load from Yahoo Finance is not known.
 - **The Hebrew of the AI reading.** The prompt now asks for no Latin letters, and asks again when some are left. Not tried with the real Gemini since that change.
 - **Gemini's answers.** Summaries and translations are tested only on hand-written answers. With a wrong key, Google's real answer was received and explained on the page. The quality of the Hebrew, the time an answer takes and the limits of the free tier are unknown until a key is added.
-- Live answers from Finnhub. Its code is tested only on a hand-written sample file.
+- Live answers from Finnhub's news. Prices no longer come from it.
+- **The watchlist and the valuation card on live prices.** They now read the candles of the Technical screen. Yahoo Finance could not be reached where this was built, so it was opened with sample prices only.
+- The report calendar with a real key. Its format was checked on Alpha Vantage's public demo answer, which lists about 2,300 companies, among them AMD, MSFT, NBIS and TSM but not NVDA.
 - **TSM among the strong companies.** It needs quarters from Alpha Vantage, which were not available where this was checked.
 - Alpha Vantage beyond TSM. There the page showed 20 quarters up to Q3 2026, with revenue, growth, margins and free cash flow. The figures were not compared with TSM's own reports.
 - Opening it from a real phone.
@@ -47,7 +49,8 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - **TSM** has no SEC figures after 2024, so its page is two years old without an Alpha Vantage key. The page says so.
 - **Right after a stock split**, P/E and P/S are wrong by the split ratio until the company's next quarterly filing, and nothing on the page says so. Adding the split to `data/overrides.json` corrects it.
 - **Quarters from Alpha Vantage have no EPS**, so P/E is empty for these companies. Its statements do not include EPS, and its separate earnings report gives adjusted EPS without a currency, which cannot stand next to the SEC's figures. Its share counts are shares outstanding, not diluted. The page says so.
-- **The watchlist** shows the price and growth from your last visit to each company, with the date of the price.
+- **The watchlist** shows the revenue growth from your last visit to each company. A company you never opened has none.
+- **Days of the next reports** marked "around" are estimates, and days from the calendar can still be moved by the company.
 - **The stock split warning** also appears where a company listed on the stock market and its share count jumped (SNOW, PLTR, CRWV). Nothing is wrong with the figures there.
 - **The strong companies** are found by fixed limits, so a company just under one is left out. Debt is taken as the reports name it: a company without a debt figure (PLTR, ANET) passes that check, and nothing is said about its debt. AppLovin is left out because it no longer reports capex, so it has no free cash flow figure.
 - **NVDA** did not report capex separately for the first three quarters of fiscal 2023, and **SNOW** its share count for Q1 of fiscal 2025. They show as missing.

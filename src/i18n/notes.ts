@@ -36,7 +36,6 @@ const RULES: Rule[] = [
   ['Valuation is hidden for companies that do not report in US dollars.', 'המכפילים מוסתרים בחברות שלא מדווחות בדולרים.'],
   ['Valuation needs four quarters of results.', 'כדי לחשב מכפילים צריך תוצאות של ארבעה רבעונים.'],
   ['Valuation is shown only for common shares.', 'המכפילים מוצגים רק למניות רגילות.'],
-  ['Add a Finnhub API key to see valuation.', 'כדי לראות מכפילים צריך להוסיף מפתח API של Finnhub.'],
   ['The share price is not available right now.', 'מחיר המניה לא זמין כרגע.'],
   ['Alpha Vantage does not provide EPS.', 'ב-Alpha Vantage אין נתוני רווח למניה.'],
   // Notices

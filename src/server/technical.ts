@@ -5,7 +5,7 @@ import type { Notice } from '@/src/contract/types';
 import type { Lang } from '@/src/i18n/lang';
 import { DEFAULT_MODEL, geminiClient, type Generate } from '@/src/news/gemini';
 import { getCachedAnyAge, putCached } from '@/src/store/cache';
-import { CandlesUnavailableError, loadCandles, type StoredCandles } from '@/src/store/candles';
+import { CandlesUnavailableError, type StoredCandles } from '@/src/store/candles';
 import * as store from '@/src/store/marks';
 import { findTicker, type TickerRow } from '@/src/store/tickers';
 import { analyzeDaily, intradayChart } from '@/src/technical/assemble';
@@ -15,10 +15,13 @@ import type { InterestingCharts, InterestingStock } from '@/src/technical/intere
 import { OPINION_VERSION, opinionInput, writeOpinion } from '@/src/technical/opinion';
 import { findSetup } from '@/src/technical/setups';
 import {
-  DEFAULT_SETTINGS, type Candle, type FetchInterval, type Mark, type MarkKind, type Opinion, type TechnicalPageData,
+  DEFAULT_SETTINGS, type Candle, type Mark, type MarkKind, type Opinion, type TechnicalPageData,
   type TechSettings, type Timeframe,
 } from '@/src/technical/types';
-import { ensureTickers, formatDay, isFixtureMode, liveDeps, loadResultsTimes, once, UpstreamUnavailableError, type LiveDeps } from './live';
+import { forEachLimited, once, withPatience } from './cached';
+import { ensureTickers, formatDay, isFixtureMode, liveDeps, UpstreamUnavailableError, type LiveDeps } from './live';
+import { candlesOf } from './prices';
+import { loadResultsTimes } from './reports';
 
 const LONG_AVERAGE = 200;   // days, and weeks
 const SCANNED_AT_ONCE = 4;  // requests to a price source at the same time
@@ -57,10 +60,6 @@ function identify(ticker: string, { db }: LiveDeps): { symbol: string; row: Tick
   return { symbol: row?.ticker ?? asked, row };
 }
 
-/** Requests at the same time share one load. */
-const candlesOf = ({ db, candleSources, now }: LiveDeps, symbol: string, interval: FetchInterval) =>
-  once(db, `candles/${symbol}:${interval}`, () => loadCandles(db, candleSources, symbol, interval, now()));
-
 const isDone = ({ candles, fetchedAt }: { candles: Candle[]; fetchedAt: string }, timeframe: Timeframe) =>
   isBarComplete(candles[candles.length - 1].t, timeframe, new Date(fetchedAt));
 
@@ -84,16 +83,9 @@ function noticesFor(timeframe: Timeframe, daily: StoredCandles, shown: StoredCan
   return notices;
 }
 
-/** The SEC gives only the name, so a chart does not wait long for it. A slow answer is still stored for the next time. */
-async function prepareNames(deps: LiveDeps): Promise<void> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const patience = new Promise<void>((resolve) => { timer = setTimeout(resolve, SEC_PATIENCE); });
-  const names = ensureTickers(deps).catch((error) => console.warn('No ticker list for the technical page:', error));
-  await Promise.race([names, patience]).finally(() => clearTimeout(timer));
-}
-
 async function buildTechnicalPage(ticker: string, timeframe: Timeframe, settings: TechSettings, deps: LiveDeps): Promise<TechnicalPageData> {
-  await prepareNames(deps);
+  // The SEC gives only the name, so a chart does not wait long for it.
+  await withPatience(ensureTickers(deps).catch((error) => console.warn('No ticker list for the technical page:', error)), SEC_PATIENCE);
   const { symbol, row } = identify(ticker, deps);
   const [daily, hourly] = await Promise.all([
     candlesOf(deps, symbol, '1d'),
@@ -153,10 +145,7 @@ export async function listInterestingCharts(settings: TechSettings, given?: Live
       failed.add(ticker);
     }
   }
-  const waiting = [...BIG_STOCKS];
-  await Promise.all(Array.from({ length: SCANNED_AT_ONCE }, async () => {
-    for (let stock = waiting.shift(); stock; stock = waiting.shift()) await scan(stock);
-  }));
+  await forEachLimited(BIG_STOCKS, SCANNED_AT_ONCE, scan);
 
   const all = [...loaded.values()];
   const newest = all.reduce<StoredCandles | null>((best, one) => (best && best.candles.at(-1)!.t >= one.candles.at(-1)!.t ? best : one), null);

@@ -13,5 +13,3 @@ export interface RawFact {
   source: SourceId;
 }
 export interface StatementSource { id: SourceId; fetchFacts(company: CompanyRef): Promise<RawFact[]>; }
-export interface PriceQuote { value: number; currency: string; asOf: string; source: SourceId; }
-export interface PriceSource { id: SourceId; fetchQuote(ticker: string): Promise<PriceQuote | null>; }

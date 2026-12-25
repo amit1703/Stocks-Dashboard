@@ -2,6 +2,8 @@ import NVDA from '@/fixtures/sec/NVDA.json';
 import TSM from '@/fixtures/sec/TSM.json';
 import type { RawFact } from '@/src/sources/types';
 import { QuotaExceededError } from '@/src/sources/alphavantage';
+import type { Candle } from '@/src/technical/types';
+import { fromCloses } from '@/fixtures/technical/synthetic';
 import { SecRequestError } from '@/src/sources/sec';
 import { recordCall } from '@/src/store/cache';
 import { openDb } from '@/src/store/db';
@@ -29,11 +31,11 @@ function setup(more: Partial<LiveDeps> = {}) {
     throw new SecRequestError(url, 404);
   });
   const alphaVantage = { id: 'alphavantage' as const, fetchFacts: vi.fn(async () => [TSM_QUARTER]) };
-  const price = { id: 'finnhub' as const, fetchQuote: vi.fn(async () => (
-    { value: 200, currency: 'USD', asOf: '2026-12-24T12:00:00.000Z', source: 'finnhub' as const })) };
+  const fetchCandles = vi.fn(async (): Promise<Candle[] | null> => fromCloses([160, 200]));
   const deps: LiveDeps = { db: openDb(':memory:'), fetchSecJson: secFetch, hasSecContact: true,
-    manual: { id: 'manual', fetchFacts: async () => [] }, alphaVantage, price, candleSources: [], now: () => new Date(time), ...more };
-  return { deps, secFetch, alphaVantage, price, wait: (ms: number) => { time += ms; } };
+    manual: { id: 'manual', fetchFacts: async () => [] }, alphaVantage, reportCalendar: null,
+    candleSources: [{ id: 'yahoo', fetchCandles }], now: () => new Date(time), ...more };
+  return { deps, secFetch, alphaVantage, fetchCandles, wait: (ms: number) => { time += ms; } };
 }
 const texts = (page: { notices: { text: string }[] }) => page.notices.map((n) => n.text);
 const down = async () => { throw new Error('unreachable'); };
@@ -44,20 +46,20 @@ test('an unknown ticker is not found, and costs only the ticker list', async () 
   expect(secFetch).toHaveBeenCalledTimes(1);
 });
 
-test('SEC data is fetched once in 24 hours, and the price every 15 minutes', async () => {
-  const { deps, secFetch, price, wait } = setup();
+test('SEC figures are fetched once in 24 hours, and the price every 12 hours while the market is closed', async () => {
+  const { deps, secFetch, fetchCandles, wait } = setup();
   const page = await getCompanyPage('nvda', deps);
   expect(page.company).toMatchObject({ ticker: 'NVDA', name: 'NVIDIA CORP', cik: '0001045810', companyType: 'semiconductor' });
-  expect(page.price?.value).toBe(200);
+  expect(page.price).toMatchObject({ value: 200, change: 0.25, high52w: 200.5, low52w: 159.5, asOf: '2026-12-24T00:00:00.000Z' });
   expect(secFetch).toHaveBeenCalledTimes(3);
   wait(23 * HOUR);
   const again = await getCompanyPage('NVDA', deps);
   expect(again.quarterly).toEqual(page.quarterly);
-  expect(secFetch).toHaveBeenCalledTimes(3);
-  expect(price.fetchQuote).toHaveBeenCalledTimes(2);
+  expect(secFetch).toHaveBeenCalledTimes(4);   // the list of filings, which is kept for 12 hours
+  expect(fetchCandles).toHaveBeenCalledTimes(2);
   wait(10 * 60 * 1000);
   await getCompanyPage('NVDA', deps);
-  expect(price.fetchQuote).toHaveBeenCalledTimes(2);
+  expect(fetchCandles).toHaveBeenCalledTimes(2);
   wait(HOUR);
   await getCompanyPage('NVDA', deps);
   expect(secFetch).toHaveBeenCalledTimes(5);
@@ -116,11 +118,9 @@ test('a used-up quota falls back to the stored quarters and gives their date', a
 });
 
 test('without keys the page opens and says what a key would add', async () => {
-  const { deps } = setup({ alphaVantage: null, price: null });
+  const { deps } = setup({ alphaVantage: null });
   expect(texts(await getCompanyPage('TSM', deps))[0]).toMatch(/only once a year\. .*ALPHAVANTAGE_API_KEY/);
-  const nvda = await getCompanyPage('NVDA', deps);
-  expect(nvda.price).toBeNull();
-  expect(nvda.quarterly.cards.at(-1)!.note).toBe('Add a Finnhub API key to see valuation.');
+  expect((await getCompanyPage('NVDA', deps)).quarterly.cards.at(-1)!.status).toBe('ok');   // the multiples need no key
 });
 
 test('an unreachable SEC serves the stored figures with a notice', async () => {
@@ -143,13 +143,14 @@ test('an unreachable SEC without stored figures is an upstream error that names 
 });
 
 test('a failing price service keeps the last price, or leaves valuation out with the reason', async () => {
-  const { deps, price, wait } = setup();
-  price.fetchQuote.mockRejectedValueOnce(new Error('down'));
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const { deps, fetchCandles, wait } = setup();
+  fetchCandles.mockRejectedValueOnce(new Error('down'));
   const without = await getCompanyPage('NVDA', deps);
   expect(without.quarterly.cards.at(-1)!.note).toBe('The share price is not available right now.');
   await getCompanyPage('NVDA', deps);
-  wait(HOUR);
-  price.fetchQuote.mockRejectedValueOnce(new Error('down'));
+  wait(13 * HOUR);
+  fetchCandles.mockRejectedValueOnce(new Error('down'));
   const page = await getCompanyPage('NVDA', deps);
   expect(page.price?.value).toBe(200);
   expect(texts(page)).toEqual(['The share price could not be updated. It is from Dec 24, 2026.']);
@@ -166,22 +167,30 @@ test('search uses the SEC list, and an old list is refreshed without waiting', a
   expect(secFetch).toHaveBeenCalledTimes(2);
 });
 
-test('the watchlist is stored and never fetches', async () => {
-  const { deps, secFetch, price, alphaVantage } = setup();
-  await getCompanyPage('NVDA', deps);
-  vi.clearAllMocks();
+test('the watchlist has the growth of the last visit to a company', async () => {
+  const { deps } = setup();
+  const page = await getCompanyPage('NVDA', deps);
   await addToWatchlist('nvda', deps);
   await addToWatchlist('TSM', deps);
   const [nvda, tsm] = await listWatchlist(deps);
-  expect(nvda).toMatchObject({ ticker: 'NVDA', name: 'NVIDIA CORP', price: 200, priceAsOf: '2026-12-24T12:00:00.000Z' });
+  expect(nvda).toMatchObject({ ticker: 'NVDA', name: 'NVIDIA CORP', price: page.price });
   expect(nvda.revenueGrowthYoY).toBeGreaterThan(0);
-  expect(nvda).toMatchObject({ period: expect.stringMatching(/^Q\d FY\d\d$/), revenue: expect.any(Number), currency: 'USD' });
-  expect(nvda.revenueTrend!.at(-1)).toBe(nvda.revenue);
-  expect(tsm).toEqual({ ticker: 'TSM', name: 'TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD', price: null, priceAsOf: null, revenueGrowthYoY: null,
-    period: null, revenue: null, currency: undefined, revenueTrend: [] });
+  expect(tsm).toEqual({ ticker: 'TSM', name: 'TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD', price: null, priceTrend: [], nextReport: null, revenueGrowthYoY: null });
   await removeFromWatchlist('nvda', deps);
   expect((await listWatchlist(deps)).map((i) => i.ticker)).toEqual(['TSM']);
-  for (const fetcher of [secFetch, price.fetchQuote, alphaVantage.fetchFacts]) expect(fetcher).not.toHaveBeenCalled();
+});
+
+test('a page has the next report of its company', async () => {
+  const { deps } = setup({ reportCalendar: async () => ({ NVDA: '2027-02-24' }) });
+  expect((await getCompanyPage('NVDA', deps)).nextReport).toEqual({ date: '2027-02-24', estimated: false });
+});
+
+test('a check of results alone asks for no prices and no calendar', async () => {
+  const reportCalendar = vi.fn(async () => ({}));
+  const { deps, fetchCandles } = setup({ reportCalendar });
+  expect((await getCompanyPage('NVDA', deps, { resultsOnly: true })).price).toBeNull();
+  expect(fetchCandles).not.toHaveBeenCalled();
+  expect(reportCalendar).not.toHaveBeenCalled();
 });
 
 test('a 404 counts as no filings even when the error class comes from another module copy', async () => {

@@ -29,15 +29,23 @@ After a change to `.env.local`, stop it and start it again.
 | Variable | What it is for |
 | --- | --- |
 | `SEC_CONTACT` | A name and email address, sent to the SEC with every request as it requires. The only setting that is needed |
-| `ALPHAVANTAGE_API_KEY` | Quarterly figures of foreign companies. Nebius works without it |
-| `FINNHUB_API_KEY` | Current share price, used by the valuation card, and more news about the companies in the watchlist |
+| `ALPHAVANTAGE_API_KEY` | Quarterly figures of foreign companies, and the days of the next reports. Nebius's quarters work without it |
+| `FINNHUB_API_KEY` | More news about the companies in the watchlist |
 | `GEMINI_API_KEY` | An AI summary for each news category, headlines in Hebrew, and the AI reading on the Technical screen |
 | `GEMINI_MODEL` | Another Gemini model than the default, `gemini-3.5-flash-lite` |
-| `TWELVEDATA_API_KEY` | Price history for the Technical screen, asked for only when Yahoo Finance does not answer |
+| `TWELVEDATA_API_KEY` | Prices, asked for only when Yahoo Finance does not answer |
 
 ## Screens
 
 The menu has Watchlist, Fundamentals, Technical and Glossary. The watchlist is the home page, and each company in it has a button to its Fundamentals and one to its Technical screen. In the menu, Fundamentals and Technical lead to the other screen of the stock that is open. From any other page, Fundamentals opens the strong companies and Technical opens the interesting charts.
+
+## Watchlist and prices
+
+The whole site has one price for a stock: the last close of its daily candles, from Yahoo Finance, which is the latest price while the market is open. The watchlist shows what is stored at once, and then loads prices that are too old, by the same rule as the Technical screen: at most every 15 minutes while the US market is open, and every 12 hours otherwise. The code is in `src/server/prices.ts`.
+
+The list can be sorted by your own order, by daily change or by the next report. "Change order" moves companies up and down in your own order.
+
+The day of the next report comes from Alpha Vantage's calendar, one request a day for all companies. For a company that is not in it, or without a key, the day is estimated from the results the company published a year ago, by its SEC filings, and is shown as "around". Foreign companies have no such filings, so without a key they have no day. The code is in `src/server/reports.ts`.
 
 ## Fundamentals
 

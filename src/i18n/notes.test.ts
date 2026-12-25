@@ -41,7 +41,6 @@ const SERVER_TEXTS = [
   'Valuation needs four quarters of results.',
   'Valuation is shown only for common shares.',
   'Valuation is hidden for companies that do not report in US dollars.',
-  'Add a Finnhub API key to see valuation.',
   'The share price is not available right now.',
   'No quarterly figures are available for this company.',
   'No annual figures are available for this company.',

@@ -28,7 +28,7 @@ function makePage(): CompanyPageData {
   return {
     company: { ticker: 'TEST', name: 'Test Corp', cik: '0000000001', currency: 'USD', companyType: 'other',
       fiscalYearEndMonth: 12, isForeignFiler: false },
-    price: null, quarterly: makeView(quarter), annual: makeView(year), notices: [],
+    price: null, nextReport: null, quarterly: makeView(quarter), annual: makeView(year), notices: [],
     fetchedAt: '2026-12-24T00:00:00.000Z',
   };
 }

@@ -1,9 +1,9 @@
-import type { CompanyPageData, Notice, SourceId, ViewData } from '@/src/contract/types';
+import type { CompanyPageData, NextReport, Notice, SourceId, StockPrice, ViewData } from '@/src/contract/types';
 import { buildTables } from '@/src/metrics/derive';
 import { detectFiscalYearEndMonth, isOutdated } from '@/src/metrics/periods';
 import { adjustFactsForSplits, flagPossibleSplits } from '@/src/metrics/splits';
 import { buildView } from '@/src/metrics/view';
-import type { PriceQuote, RawFact } from '@/src/sources/types';
+import type { RawFact } from '@/src/sources/types';
 import { applyHistoryStart, type CompanyOverride } from '@/src/store/overrides';
 import { companyTypeFromSic } from './companyType';
 
@@ -12,12 +12,13 @@ export interface AssembleInput {
   secFacts: RawFact[];
   foreignQuarterFacts: RawFact[];
   foreignSource: SourceId | null;
-  quote: PriceQuote | null;
+  quote: StockPrice | null;
+  nextReport: NextReport | null;
   override: CompanyOverride;
   now: Date;
   staleNotice?: string;
-  /** Why there is no price, shown on the valuation card. */
-  priceNote?: string;
+  /** Why the price says nothing about the value of the company, shown on the valuation card instead of multiples. */
+  noMultiples?: string;
   /** What would bring quarterly figures, added to the notice that there are none. */
   quarterlyHint?: string;
 }
@@ -63,7 +64,7 @@ export function assemblePage(input: AssembleInput): CompanyPageData {
   const secLabel = annualLabel(input.secFacts, isForeign);
   const foreignLabel = input.foreignSource === 'manual' ? 'Company results releases (6-K)' : 'Alpha Vantage';
   const hasForeignQuarters = isForeign && quarterly.periods.length > 0;
-  const opts = { price: quote?.value ?? null, currency, priceNote: input.priceNote };
+  const opts = { price: input.noMultiples ? null : quote?.value ?? null, currency, priceNote: input.noMultiples };
   const isAlphaVantage = hasForeignQuarters && input.foreignSource === 'alphavantage';
   const quarterlyView = buildView(quarterly, false, { ...opts,
     ...(isAlphaVantage && { notProvided: { epsDiluted: 'Alpha Vantage does not provide EPS.' } }),
@@ -91,6 +92,7 @@ export function assemblePage(input: AssembleInput): CompanyPageData {
       fiscalYearEndMonth: month, isForeignFiler: isForeign,
     },
     price: quote,
+    nextReport: input.nextReport,
     quarterly: quarterlyView,
     annual: annualView,
     notices,

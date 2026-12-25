@@ -1,6 +1,6 @@
 import type { CardId, MetricId, TileId, Unit } from './ids';
 
-export type SourceId = 'sec' | 'alphavantage' | 'finnhub' | 'manual' | 'computed' | 'sample';
+export type SourceId = 'sec' | 'alphavantage' | 'yahoo' | 'twelvedata' | 'manual' | 'computed' | 'sample';
 export type CompanyType = 'hyperscaler' | 'semiconductor' | 'software' | 'other';
 export type PointFlag = 'derived' | 'splitAdjusted' | 'possibleSplit';
 export interface Period {
@@ -26,16 +26,33 @@ export interface Tile { id: TileId; metric: MetricId; unit: Unit; changeUnit: 'p
   value: number | null; qoq: number | null; yoy: number | null; period: string; }
 export interface ViewData { periods: Period[]; tiles: Tile[]; cards: CardData[]; }   // periods oldest first
 export interface Notice { level: 'info' | 'warn'; text: string; }
+/** The price of a stock, the same on every screen: from the daily candles of the technical chart. */
+export interface StockPrice {
+  value: number; currency: string;
+  asOf: string;                // the trading day, as an ISO timestamp at 00:00 UTC
+  change: number | null;       // from the close before: 0.012 is up 1.2%
+  high52w: number; low52w: number;
+  source: SourceId;
+}
+/** date: '2027-02-24'. estimated: not a known date, but the week in which the company reported a year ago. */
+export interface NextReport { date: string; estimated: boolean }
 export interface CompanyPageData {
   company: { ticker: string; name: string; cik: string; currency: string; companyType: CompanyType;
              fiscalYearEndMonth: number; isForeignFiler: boolean; };
-  price: { value: number; currency: string; asOf: string; source: SourceId } | null;
+  price: StockPrice | null;
+  nextReport: NextReport | null;
   quarterly: ViewData;
   annual: ViewData;
   notices: Notice[];
   fetchedAt: string;           // ISO timestamp
 }
 export interface SearchResult { ticker: string; name: string; }
-export interface WatchlistItem { ticker: string; name: string; price: number | null; priceAsOf?: string | null; revenueGrowthYoY: number | null;
-  /** The latest reported period, its revenue, and the revenue of the periods up to it, oldest first. */
-  period?: string | null; revenue?: number | null; currency?: string; revenueTrend?: (number | null)[]; }
+/** One line about the market. asOf and change as in StockPrice. */
+export interface MarketIndex { id: 'sp500' | 'nasdaq'; value: number; change: number | null; asOf: string }
+export interface WatchlistItem {
+  ticker: string; name: string;
+  price: StockPrice | null;
+  priceTrend: number[];             // closing prices of the last three months, oldest first
+  nextReport: NextReport | null;
+  revenueGrowthYoY: number | null;  // of the latest reported period, from the last visit to the company
+}
