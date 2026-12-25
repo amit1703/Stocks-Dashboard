@@ -220,6 +220,7 @@ const en = {
     vixAgainstYear: (share: number) => (share >= 0.5 ? `Higher than on ${Math.round(share * 100)}% of days in the past year` : `Lower than on ${Math.round((1 - share) * 100)}% of days in the past year`),
     vixMeaning: 'The VIX shows how large the moves are that options traders expect in the S&P 500. It rises when they are afraid.',
     fearGreed: 'Fear & Greed on CNN',
+    aaii: 'Weekly investor survey by AAII',
   },
   /** The largest words of the news screen when there is no summary. isNew: counted since the last visit, and otherwise all that is shown. */
   newsCount: (count: number, isNew: boolean): string => (isNew
@@ -772,6 +773,7 @@ const he: Messages = {
     vixAgainstYear: (share) => (share >= 0.5 ? `גבוה יותר מאשר ב-${Math.round(share * 100)}% מהימים בשנה האחרונה` : `נמוך יותר מאשר ב-${Math.round((1 - share) * 100)}% מהימים בשנה האחרונה`),
     vixMeaning: 'ה-VIX מראה כמה גדולות התנודות שסוחרי האופציות מצפים להן ב-S&P 500. הוא עולה כשהם חוששים.',
     fearGreed: 'Fear & Greed באתר CNN',
+    aaii: 'סקר המשקיעים השבועי של AAII',
   },
   newsCount: (count, isNew) => (isNew
     ? count === 0 ? 'אין כותרות חדשות מאז הביקור האחרון.' : count === 1 ? 'כותרת חדשה אחת מאז הביקור האחרון.' : `${count} כותרות חדשות מאז הביקור האחרון.`
