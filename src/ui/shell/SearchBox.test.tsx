@@ -179,8 +179,22 @@ test('the buttons can be reached with the keyboard, and leaving them closes the 
   await userEvent.type(input(), 'nv');
   await screen.findByRole('button', { name: 'Add NVS to watchlist' });
   await userEvent.tab();
+  expect(screen.getByRole('link', { name: 'Fundamentals NVDA' })).toHaveFocus();
+  await userEvent.tab();
+  await userEvent.tab();
   expect(screen.getByRole('button', { name: 'Remove NVDA from watchlist' })).toHaveFocus();
-  await userEvent.tab();
-  await userEvent.tab();
+  for (let i = 0; i < 4; i++) await userEvent.tab();
+  expect(screen.queryByRole('option')).not.toBeInTheDocument();
+});
+
+test('each result also leads to each of its two screens, whatever screen the search is on', async () => {
+  path.current = '/technical';
+  render(<SearchBox />);
+  await userEvent.type(input(), 'nv');
+  expect(await screen.findByRole('link', { name: 'Fundamentals NVS' })).toHaveAttribute('href', '/stock/NVS');
+  const technical = screen.getByRole('link', { name: 'Technical NVS' });
+  expect(technical).toHaveAttribute('href', '/technical/NVS');
+  await userEvent.click(technical);
+  expect(input()).toHaveValue('');
   expect(screen.queryByRole('option')).not.toBeInTheDocument();
 });

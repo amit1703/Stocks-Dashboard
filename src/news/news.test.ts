@@ -47,7 +47,7 @@ test('filings get a readable title and link, and insider trades are left out', (
   };
   const items = parseFilings({ filings: { recent } }, { ticker: 'NVDA', cik: '0001045810', name: 'NVIDIA CORP' }, new Date('2026-12-10'));
   expect(items.map((item) => item.title)).toEqual([
-    'NVIDIA CORP: Executive or board change (8-K)', 'NVIDIA CORP: Quarterly report (10-Q, amended)']);
+    'NVIDIA: Executive or board change (8-K)', 'NVIDIA: Quarterly report (10-Q, amended)']);
   expect(items[0].url).toBe('https://www.sec.gov/Archives/edgar/data/1045810/0001261/a.htm');
 });
 
