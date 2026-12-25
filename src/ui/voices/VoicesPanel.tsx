@@ -10,12 +10,11 @@ import { when } from '@/src/ui/news/Story';
 import { LoadingRows, LoadingTitle } from '@/src/ui/shell/LoadingRows';
 import { stockPath } from '@/src/ui/shell/paths';
 import { LABEL, Sentence, TITLE } from '@/src/ui/shell/type';
-import type { Mood, Point, StockTalk, VoicePerson, VoicesPage } from '@/src/voices/types';
+import type { Mood, Point, VoicePerson, VoicesPage } from '@/src/voices/types';
 import { AddLink, sendLink, type AddKind } from './AddLink';
 import { Credit, MOOD_COLOR, Said, type Names } from './parts';
+import { StockTable } from './StockTable';
 import { useVoices } from './useVoices';
-
-const STOCKS_SHOWN = 8;
 
 function Points({ points, names, empty }: { points: Point[]; names: Names; empty?: string }): JSX.Element {
   if (points.length === 0) return <p className="mt-3 text-muted">{empty}</p>;
@@ -37,27 +36,6 @@ function Section({ id, title, children }: { id: string; title: string; children:
       <h2 id={id} className={LABEL}>{title}</h2>
       {children}
     </section>
-  );
-}
-
-/** A stock on one row: the name leads to its page, and beside it is what each person thinks. */
-function StockTalkRow({ talk: { ticker, name, opinions }, names }: { talk: StockTalk; names: Names }): JSX.Element {
-  const t = useMessages().voices;
-  return (
-    <li className="grid gap-x-10 gap-y-3 border-t border-line py-6 md:grid-cols-[11rem_minmax(0,1fr)]">
-      <Link href={stockPath(ticker)} className="group min-w-0 self-start">
-        <Ltr className="block text-[21px] leading-tight font-medium group-hover:underline rtl:text-right">{ticker}</Ltr>
-        {name !== ticker && <Ltr className="mt-0.5 block truncate text-[13px] text-muted rtl:text-right">{name}</Ltr>}
-      </Link>
-      <ul className="grid gap-x-10 gap-y-5 xl:grid-cols-2">
-        {opinions.map(({ personId, mood, text, link }) => (
-          <li key={personId} className="max-w-[62ch]">
-            <p className="leading-relaxed"><span className={`font-semibold ${MOOD_COLOR[mood]}`}>{t.moods[mood]}.</span> <Said text={text} /></p>
-            <p className="mt-1"><Credit link={link} names={names} /></p>
-          </li>
-        ))}
-      </ul>
-    </li>
   );
 }
 
@@ -130,7 +108,6 @@ export function VoicesPanel(): JSX.Element {
   const { page, failed, checkNow, show, remove } = useVoices();
   const [adding, setAdding] = useState<AddKind | null>(null);
   const [removed, setRemoved] = useState<VoicePerson | null>(null);
-  const [allStocks, setAllStocks] = useState(false);
 
   const take: Remove = (what, id) => {
     if (what === 'people') setRemoved(page?.people.find((person) => person.id === id) ?? null);
@@ -199,15 +176,7 @@ export function VoicesPanel(): JSX.Element {
 
       {page && picture && (
         <Section id="voices-together" title={t.together}>
-          <dl className="mt-6 grid grid-cols-2 gap-x-10 gap-y-5 md:flex md:flex-wrap md:gap-x-16" aria-label={t.onMarket}>
-            {page.people.filter(({ id }) => picture.people[id]).map(({ id, name }) => (
-              <div key={id}>
-                <dt className="text-sm text-muted">{name[lang]}</dt>
-                <dd className={`text-[17px] font-semibold ${MOOD_COLOR[picture.people[id].mood]}`}>{t.moods[picture.people[id].mood]}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="mt-10 grid gap-x-16 gap-y-10 lg:grid-cols-2">
+          <div className="mt-6 grid gap-x-16 gap-y-10 lg:grid-cols-2">
             <div>
               <h3 className={LABEL}>{t.agree}</h3>
               <Points points={picture.agree} names={names} empty={t.noAgree} />
@@ -220,16 +189,9 @@ export function VoicesPanel(): JSX.Element {
         </Section>
       )}
 
-      {stocks.length > 0 && (
-        <Section id="voices-stocks" title={t.stocks}>
-          <ul className="mt-4">
-            {(allStocks ? stocks : stocks.slice(0, STOCKS_SHOWN)).map((talk) => <StockTalkRow key={talk.ticker} talk={talk} names={names} />)}
-          </ul>
-          {stocks.length > STOCKS_SHOWN && (
-            <button type="button" onClick={() => setAllStocks(!allStocks)} className="mt-1 cursor-pointer py-2 text-sm text-muted hover:text-text">
-              {allStocks ? messages.showFewer : messages.showMore(stocks.length - STOCKS_SHOWN)}
-            </button>
-          )}
+      {page && (stocks.length > 0 || picture) && (
+        <Section id="voices-stocks" title={t.whoThinksWhat}>
+          <StockTable page={page} names={names} />
         </Section>
       )}
 
