@@ -34,7 +34,8 @@ export interface ChartModel {
   /** anchor: set on an anchored VWAP, which is labelled where it starts. */
   lines: { id: string; color: string; pane: Pane; width: 1 | 2; dashed?: true; data: ModelPoint[]; anchor?: AnchoredVwap }[];
   volume: (ModelPoint & { color: string })[];
-  levels: LevelLine[];
+  /** kind: set on a level that is named in words, and not by its short name. */
+  levels: (LevelLine & { kind?: 'support' | 'resistance' })[];
   /** What stands out in the stock. It is drawn whatever is switched on, because it is why the chart was opened. */
   setup: SetupModel | null;
   /** The candles to count volume by price from; empty when it is off. */
@@ -84,9 +85,10 @@ function isCovered(level: Level, { price, touches }: KeyLine): boolean {
   return level.low <= Math.max(...prices) && level.high >= Math.min(...prices);
 }
 
-/** What a chart shows when it is about its setup alone: the candles, and a line only when the setup is about it. */
-export function setupOverlays({ setup }: TechnicalPageData): Set<OverlaySwitch> {
-  return new Set<OverlaySwitch>(['volume', ...(setup?.events.some(({ kind }) => kind === 'average' || kind === 'momentum') ? ['sma200d' as const] : [])]);
+/** What a chart without a choice of layers draws: with a setup only what it is about, and otherwise the averages and the volume. */
+export function mainOverlays({ setup, timeframe }: TechnicalPageData): Set<OverlaySwitch> {
+  if (!setup || setup.events.length === 0 || timeframe !== '1d') return new Set(['sma200d', 'sma200w', 'ema21', 'ema9', 'volume', 'volumeProfile']);
+  return new Set<OverlaySwitch>(['volume', ...(setup.events.some(({ kind }) => kind === 'average' || kind === 'momentum') ? ['sma200d' as const] : [])]);
 }
 
 function setupModel(page: TechnicalPageData): SetupModel | null {
@@ -135,13 +137,24 @@ function withoutGaps(points: LinePoint[]): ModelPoint[] {
 
 export const candleColor = ({ o, c }: Candle): string => (c >= o ? 'var(--candle-up)' : 'var(--candle-down)');
 
-/** reportedAt: when the company reported its results, in unix seconds. */
-export function buildChartModel(page: TechnicalPageData, on: Set<OverlaySwitch>, reportedAt: number[] = []): ChartModel {
+/** The nearest support and resistance, which the sentence over the chart is about, with their distance from the price. */
+function nextLevels({ levels, readout: { nearestSupport, nearestResistance } }: TechnicalPageData): (Level & { distance: string })[] {
+  return ([['support', nearestSupport], ['resistance', nearestResistance]] as const).flatMap(([kind, next]) => {
+    const level = next && levels.find((one) => one.kind === kind && one.price === next.price);
+    return level ? [{ ...level, distance: `${Math.abs(next.pctAway).toFixed(1)}%` }] : [];
+  });
+}
+
+/**
+ * reportedAt: when the company reported its results, in unix seconds. isMain: the chart is not of the reader's layers but of
+ * its story, so without a setup it has the nearest level on each side.
+ */
+export function buildChartModel(page: TechnicalPageData, on: Set<OverlaySwitch>, reportedAt: number[] = [], isMain = false): ChartModel {
   const { candles, channel } = page;
   const times = new Set(candles.map((c) => c.t));
   const names = levelNames(page.levels);
   const keys = keyLinesOf(page);
-  const levels = !on.has('levels') ? [] : nearestLevels(page.levels, page.hiddenLevels, page.readout.close)
+  const levels: (Level & { distance?: string })[] = isMain && keys.length === 0 && !page.setup?.events.length ? nextLevels(page) : !on.has('levels') ? [] : nearestLevels(page.levels, page.hiddenLevels, page.readout.close)
     .filter((level) => !keys.some(({ line }) => isCovered(level, line)));
 
   const lines: ChartModel['lines'] = (Object.keys(LINE_STYLE) as LineId[])
@@ -175,6 +188,7 @@ export function buildChartModel(page: TechnicalPageData, on: Set<OverlaySwitch>,
     levels: levels.map((l) => ({
       id: l.id, name: names.get(l.id)!, price: l.price, color: LEVEL_COLORS[l.kind],
       strong: l.score >= STRONG_SCORE, dashed: l.origin === 'manual',
+      ...(l.distance && { kind: l.kind === 'support' ? 'support' as const : 'resistance' as const, note: l.distance }),
     })),
     setup: setupModel(page),
     segments,

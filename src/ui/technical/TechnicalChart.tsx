@@ -70,11 +70,13 @@ function onEveryCandle([from, to]: ModelPoint[], candles: Candle[]): ModelPoint[
   return candles.slice(first, last + 1).map(({ t }, i) => ({ time: t, value: from.value + ((to.value - from.value) * i) / (last - first) }));
 }
 
-export function TechnicalChart({ page, on, focused = false, reportedAt, onCandleClick, onItemClick, onHover }: {
+export function TechnicalChart({ page, on, isMain = false, isFull = false, reportedAt, onCandleClick, onItemClick, onHover }: {
   page: TechnicalPageData;
   on: Set<OverlaySwitch>;
-  /** The chart is about its setup: the first view holds all of it, with room for the texts. */
-  focused?: boolean;
+  /** The chart is of its story, and not of the reader's layers. With a setup the first view holds all of it, with room for the texts. */
+  isMain?: boolean;
+  /** It takes the height of what it stands in. */
+  isFull?: boolean;
   /** When the company reported its results, in unix seconds. */
   reportedAt?: number[];
   /** point: where the candle was clicked, in pixels from the top left corner of the chart. */
@@ -89,7 +91,9 @@ export function TechnicalChart({ page, on, focused = false, reportedAt, onCandle
   const container = useRef<HTMLDivElement>(null);
   const drawn = useRef<Drawn | null>(null);
   const shown = useRef<{ candles: Candle[] | null; view: string }>({ candles: null, view: '' });
-  const model = useMemo(() => buildChartModel(page, on, reportedAt), [page, on, reportedAt]);
+  const model = useMemo(() => buildChartModel(page, on, reportedAt, isMain), [page, on, reportedAt, isMain]);
+  // Touches and events are days, so only a daily chart is about them.
+  const focused = isMain && page.timeframe === '1d' && model.setup !== null;
 
   // The candle found with the keyboard. After a change of timeframe it is no longer there, and the last one takes its place.
   const [reached, setReached] = useState<Candle | null>(null);
@@ -265,7 +269,7 @@ export function TechnicalChart({ page, on, focused = false, reportedAt, onCandle
     // On a phone the name would cover the touches. The sentence over the chart has it.
     const narrow = container.current!.clientWidth < NARROW;
     levels.setLevels(
-      [...model.levels, ...(model.setup?.lines ?? []).map(({ role, ...line }) => ({ ...line, name: narrow ? '' : t.keyLines[role] }))]
+      [...model.levels.map(({ kind, ...level }) => ({ ...level, name: !kind ? level.name : narrow ? '' : t.keyLines[kind] })), ...(model.setup?.lines ?? []).map(({ role, ...line }) => ({ ...line, name: narrow ? '' : t.keyLines[role] }))]
         .map((level) => ({ ...level, color: color(level.color) })),
       { background: color('var(--bg)'), font: `500 12px ${styles.fontFamily}` },
     );
@@ -324,9 +328,9 @@ export function TechnicalChart({ page, on, focused = false, reportedAt, onCandle
     onHover?.(candle);
   }
 
-  function onBlur({ currentTarget, relatedTarget }: FocusEvent) {
+  function onBlur({ relatedTarget }: FocusEvent) {
     // The candle stays marked while its menu, which opens beside the chart, has the focus.
-    if (!reached || currentTarget.parentElement?.contains(relatedTarget)) return;
+    if (!reached || relatedTarget?.closest('[role="dialog"]')) return;
     drawn.current?.chart.clearCrosshairPosition();
     setReached(null);
     onHover?.(null);
@@ -337,7 +341,7 @@ export function TechnicalChart({ page, on, focused = false, reportedAt, onCandle
   return (
     <>
       <div
-        ref={container} dir="ltr" data-testid="technical-chart" className={CHART_HEIGHT}
+        ref={container} dir="ltr" data-testid="technical-chart" className={isFull ? 'h-full' : CHART_HEIGHT}
         role="slider" tabIndex={0} aria-label={t.chartLabel(page.ticker)} aria-describedby={hint}
         aria-valuemin={1} aria-valuemax={page.candles.length} aria-valuenow={index + 1}
         aria-valuetext={`${formatBarTime(time, page.timeframe, lang)}, ${t.ohlc.close} ${formatValue(close, 'perShare', page.currency)}`}

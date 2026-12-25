@@ -3,6 +3,7 @@ import type { NewsSourceId } from '@/src/news/types';
 import type { PointFlag } from '@/src/contract/types';
 import type { ResultsState } from '@/src/review/types';
 import type { Concern, Obstacle } from '@/src/strength/strength';
+import type { Momentum, VolumeState, YearPlace } from '@/src/technical/outlook';
 import type { SetupEvent, SetupGroup } from '@/src/technical/setups';
 import { STRONG_VOLUME, type CandleSourceId, type Stance, type Timeframe, type TrendState } from '@/src/technical/types';
 import type { KeyLineRole } from '@/src/ui/technical/chartModel';
@@ -11,6 +12,9 @@ import type { Mood } from '@/src/voices/types';
 import { isolate, isolateLatin, settingLine } from './bidi';
 import { periodLabel } from './labels';
 import type { Lang } from './lang';
+
+/** The nearest support or resistance, or the high or low of the year where there is none. */
+interface NextPrice { price: number; pctAway: number; isYearExtreme: boolean; }
 
 /** Facts as one sentence. `and` stands before the last one, with its spaces: in Hebrew it is part of the next word. */
 function sentence(facts: string[], and: string, capital = true): string {
@@ -300,7 +304,31 @@ const en = {
         }
       },
       onlySetup: 'What was found',
+      mainView: 'Quick look',
       allLayers: 'All layers',
+      fullScreen: 'Full screen',
+      leaveFullScreen: 'Leave full screen',
+      outlook: {
+        title: 'The picture now',
+        trend: 'Trend', trends: { up: 'rising', down: 'falling', sideways: 'sideways' } satisfies Record<TrendState, string>,
+        momentum: 'Momentum',
+        momentums: { strong: 'strong', weakening: 'weakening', recovering: 'recovering', weak: 'weak' } satisfies Record<Momentum, string>,
+        volume: 'Volume', volumes: { high: 'high', normal: 'normal', low: 'low' } satisfies Record<VolumeState, string>,
+        place: 'Price',
+        places: {
+          nearHigh: 'near the high of the year', upper: 'in the upper part of its year', middle: 'in the middle of its year',
+          lower: 'in the lower part of its year', nearLow: 'near the low of the year',
+        } satisfies Record<YearPlace, string>,
+        /** What would change the picture. */
+        next: (above: NextPrice, below: NextPrice, currency: string): string => {
+          const price = (value: number) => formatValue(value, 'perShare', currency);
+          const percent = (value: number) => `${Math.abs(value).toFixed(1)}%`;
+          return [
+            `A close above ${price(above.price)}, ${percent(above.pctAway)} higher, would ${above.isYearExtreme ? 'be a new high of the year' : 'pass the nearest resistance'}.`,
+            `A close below ${price(below.price)}, ${percent(below.pctAway)} lower, would ${below.isYearExtreme ? 'be a new low of the year' : 'break the nearest support'}.`,
+          ].join(' ');
+        },
+      },
       chartLabel: (ticker: string) => `Candle chart of ${ticker}`,
       clickHint: 'Click a line, a level or the volume to hide it. Click a candle to start an Anchored VWAP there.',
       keyHint: 'The left and right arrow keys move from candle to candle. Enter opens what can be done with the candle.',
@@ -731,7 +759,29 @@ const he: Messages = {
         }
       },
       onlySetup: 'מה נמצא',
+      mainView: 'מבט מהיר',
       allLayers: 'כל השכבות',
+      fullScreen: 'מסך מלא',
+      leaveFullScreen: 'יציאה ממסך מלא',
+      outlook: {
+        title: 'התמונה עכשיו',
+        trend: 'מגמה', trends: { up: 'עולה', down: 'יורדת', sideways: 'מדשדשת' },
+        momentum: 'מומנטום', momentums: { strong: 'חזק', weakening: 'נחלש', recovering: 'מתאושש', weak: 'חלש' },
+        volume: 'נפח', volumes: { high: 'גבוה', normal: 'רגיל', low: 'נמוך' },
+        place: 'מחיר',
+        places: {
+          nearHigh: 'קרוב לשיא השנה', upper: 'בחלק העליון של השנה', middle: 'באמצע הטווח של השנה',
+          lower: 'בחלק התחתון של השנה', nearLow: 'קרוב לשפל השנה',
+        },
+        next: (above, below, currency) => {
+          const price = (value: number) => isolate(formatValue(value, 'perShare', currency));
+          const percent = (value: number) => isolate(`${Math.abs(value).toFixed(1)}%`);
+          return [
+            `סגירה מעל ${price(above.price)}, עוד ${percent(above.pctAway)} למעלה, ${above.isYearExtreme ? 'תהיה שיא שנתי חדש' : 'תעבור את ההתנגדות הקרובה'}.`,
+            `סגירה מתחת ל-${price(below.price)}, עוד ${percent(below.pctAway)} למטה, ${below.isYearExtreme ? 'תהיה שפל שנתי חדש' : 'תשבור את התמיכה הקרובה'}.`,
+          ].join(' ');
+        },
+      },
       chartLabel: (ticker) => `גרף נרות של ${ticker}`,
       clickHint: isolateLatin('לחיצה על קו, על רמה או על הנפח מסתירה אותם. לחיצה על נר מאפשרת להתחיל ממנו Anchored VWAP.'),
       keyHint: 'החיצים ימינה ושמאלה עוברים מנר לנר. מקש הכניסה פותח את מה שאפשר לעשות עם הנר.',

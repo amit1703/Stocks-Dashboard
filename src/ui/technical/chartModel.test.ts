@@ -1,7 +1,7 @@
 import { samplePage } from '@/fixtures/technical/samplePage';
 import type { KeyLine, SetupEvent } from '@/src/technical/setups';
 import type { Level } from '@/src/technical/types';
-import { buildChartModel, setupOverlays } from './chartModel';
+import { buildChartModel, mainOverlays } from './chartModel';
 import { DEFAULT_ON, OVERLAY_IDS, overlaysFor, type OverlaySwitch } from './overlays';
 
 const daily = samplePage('NVDA', '1d');
@@ -163,7 +163,25 @@ describe('the lines of the setup', () => {
   });
 
   test('alone, the chart has the long average only when the setup is about it', () => {
-    expect([...setupOverlays(withSetup([broke(line(100))]))]).toEqual(['volume']);
-    expect([...setupOverlays(withSetup([{ kind: 'momentum', risePct: 40, pctFromHigh: 1 }]))]).toEqual(['volume', 'sma200d']);
+    expect([...mainOverlays(withSetup([broke(line(100))]))]).toEqual(['volume']);
+    expect([...mainOverlays(withSetup([{ kind: 'momentum', risePct: 40, pctFromHigh: 1 }]))]).toEqual(['volume', 'sma200d']);
+  });
+});
+
+describe('the story of a stock without a setup', () => {
+  const page = { ...daily, setup: null };
+  const { nearestSupport, nearestResistance } = page.readout;
+
+  test('the nearest level on each side is drawn with its distance, whatever the layers are', () => {
+    const { levels } = buildChartModel(page, mainOverlays(page), [], true);
+    const expected = [[nearestSupport, 'support'], [nearestResistance, 'resistance']] as const;
+    expect(levels).toEqual(expected.flatMap(([next, kind]) => (next
+      ? [expect.objectContaining({ price: next.price, kind, note: `${Math.abs(next.pctAway).toFixed(1)}%` })] : [])));
+    expect(levels.length).toBeGreaterThan(0);
+  });
+
+  test('it has the averages and the volume, and the layers of the reader have the levels as before', () => {
+    expect([...mainOverlays(page)]).toEqual(['sma200d', 'sma200w', 'ema21', 'ema9', 'volume', 'volumeProfile']);
+    expect(buildChartModel(page, all).levels.every((level) => level.kind === undefined && level.note === undefined)).toBe(true);
   });
 });
