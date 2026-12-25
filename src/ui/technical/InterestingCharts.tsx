@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState, type JSX } from 'react';
 import { formatChange, formatValue } from '@/src/contract/format';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
@@ -8,6 +7,7 @@ import { Ltr } from '@/src/i18n/Ltr';
 import type { InterestingCharts as Found, InterestingStock } from '@/src/technical/interesting';
 import { SETUP_GROUPS } from '@/src/technical/setups';
 import { technicalPath } from '@/src/ui/shell/paths';
+import { StockTile } from '@/src/ui/shell/StockTile';
 import { changeColor } from './changeColor';
 import { MiniChart } from './MiniChart';
 import { fetchInterestingCharts } from './technicalApi';
@@ -19,23 +19,17 @@ function StockItem({ stock, complete }: { stock: InterestingStock; complete: boo
   const t = useMessages().technical.shell.interesting;
   const { ticker, name, close, changePct, closes, guide, events, oldPricesT } = stock;
   return (
-    <Link href={technicalPath(ticker)} className="-mx-4 block rounded-3xl p-4 hover:bg-panel">
-      <span className="flex items-start justify-between gap-4">
-        <span className="min-w-0">
-          <Ltr className="block text-2xl leading-tight font-medium rtl:text-right">{ticker}</Ltr>
-          {name !== ticker && <Ltr className="block truncate text-sm text-muted rtl:text-right">{name}</Ltr>}
-        </span>
-        <span className="shrink-0 text-end">
-          <Ltr className="block text-xl leading-tight font-medium">{formatValue(close, 'perShare', 'USD')}</Ltr>
-          <Ltr className={`block text-sm ${changeColor(changePct)}`}>{formatChange(changePct === null ? null : changePct / 100, 'pct')}</Ltr>
-        </span>
-      </span>
+    <StockTile
+      href={technicalPath(ticker)} ticker={ticker} name={name}
+      figure={<Ltr>{formatValue(close, 'perShare', 'USD')}</Ltr>}
+      note={<Ltr className={changeColor(changePct)}>{formatChange(changePct === null ? null : changePct / 100, 'pct')}</Ltr>}
+    >
       <span className="my-4 block"><MiniChart closes={closes} guide={guide} label={t.smallChart} /></span>
       {events.map((event, i) => (
         <span key={i} className={`block ${i === 0 ? '' : 'mt-1 text-sm text-muted'}`}>{t.event(event, complete)}</span>
       ))}
       {oldPricesT !== null && <span className="mt-1 block text-sm text-warn">{t.oldPrices(formatBarDate(oldPricesT, '1d', lang))}</span>}
-    </Link>
+    </StockTile>
   );
 }
 

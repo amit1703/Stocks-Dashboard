@@ -37,7 +37,13 @@ After a change to `.env.local`, stop it and start it again.
 
 ## Screens
 
-The menu has Watchlist, Fundamentals, Technical and Glossary. The watchlist is the home page, and each company in it has a button to its Fundamentals and one to its Technical screen. In the menu these two keep the stock that is open. From any other page, Fundamentals opens the stock you looked at last, or the first in the watchlist, and Technical opens the interesting charts. The last stock is remembered in the browser.
+The menu has Watchlist, Fundamentals, Technical and Glossary. The watchlist is the home page, and each company in it has a button to its Fundamentals and one to its Technical screen. In the menu, Fundamentals and Technical lead to the other screen of the stock that is open. From any other page, Fundamentals opens the strong companies and Technical opens the interesting charts.
+
+## Fundamentals
+
+`/stock` checks a fixed list of 30 large technology and AI companies and shows the ones with strong results: growing revenue, good or improving margins, positive free cash flow and reasonable debt. Under them are the companies that did not pass, with the reason. The list is in `src/strength/techCompanies.ts`, and the limits are constants at the top of `src/strength/strength.ts`. After changing a limit, update the sentence `strong.rules` in `src/i18n/messages.ts`.
+
+The figures come from the same company pages as `/stock/NVDA`, at most four companies at a time, and a company is loaded again only when its stored page is more than three days old. TSM reports to the SEC only once a year, so it is on the list only with an Alpha Vantage key, and takes 3 of its 25 daily requests once a week.
 
 ## News
 

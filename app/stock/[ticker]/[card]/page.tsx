@@ -6,10 +6,9 @@ import { getLang } from '@/src/i18n/server';
 import { CompanyNotFoundError, getCompanyPage } from '@/src/server/company';
 import { UpstreamUnavailableError } from '@/src/server/live';
 import { stockPath, viewFromQuery } from '@/src/ui/shell/paths';
-import { RememberStock } from '@/src/ui/shell/RememberStock';
 import { ChartPage } from '@/src/ui/stock/ChartPage';
 import { cardsInOrder } from '@/src/ui/stock/groups';
-import { SetupNeeded } from '../SetupNeeded';
+import { SetupNeeded } from '@/src/ui/shell/SetupNeeded';
 import { tickerFromParam } from '../tickerFromParam';
 
 export const dynamic = 'force-dynamic';
@@ -48,7 +47,6 @@ export default async function ChartRoute({ params, searchParams }: Props) {
   const { view, range } = viewFromQuery((await searchParams) ?? {});
   return (
     <main className="mx-auto max-w-[1760px] px-5 pt-6 pb-24 sm:px-8 xl:px-12 sm:pt-10">
-      <RememberStock ticker={page.company.ticker} />
       {/* The key resets the view and range when moving from one company to another. */}
       <ChartPage key={`${page.company.ticker}-${id}`} page={page} cardId={id} initialView={view} initialRange={range} />
     </main>

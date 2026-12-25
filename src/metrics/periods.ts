@@ -59,3 +59,10 @@ export function makePeriod(start: string, end: string, fyEndMonth: number, quart
     calendarLabel: formatCalendarLabel(start, end),
   };
 }
+
+// A report normally appears within 3 months of a quarter's end, and within 4 months of a year's end.
+const MAX_AGE_DAYS = { quarter: 200, year: 500 };
+
+/** Whether a newer report than the one for this period should have appeared by now. */
+export const isOutdated = (latest: Period, now: Date): boolean =>
+  (now.getTime() - Date.parse(latest.end)) / DAY_MS > MAX_AGE_DAYS[latest.fiscalQuarter === null ? 'year' : 'quarter'];

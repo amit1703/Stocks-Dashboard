@@ -14,8 +14,8 @@ function tickerOf(pathname: string): string | null {
 }
 
 /**
- * The screens of the site, in the top bar. They keep the stock that is open, except that on its chart page Technical
- * leads back to the interesting charts.
+ * The screens of the site, in the top bar. Fundamentals and Technical lead to the other screen of the stock that is
+ * open, and from its own screen each leads back to its opening view.
  */
 export function NavLinks({ className = '' }: { className?: string }): JSX.Element {
   const t = useMessages();
@@ -25,8 +25,7 @@ export function NavLinks({ className = '' }: { className?: string }): JSX.Elemen
   const screen = pathname.split('/')[1];
   const links = [
     { name: t.watchlist, href: '/', current: screen === '' },
-    // Without a stock in the address, /stock opens the last one looked at.
-    { name: nav.fundamentals, href: ticker ? stockPath(ticker) : '/stock', current: screen === 'stock' },
+    { name: nav.fundamentals, href: ticker && screen === 'technical' ? stockPath(ticker) : '/stock', current: screen === 'stock' },
     { name: nav.technical, href: ticker && screen === 'stock' ? technicalPath(ticker) : '/technical', current: screen === 'technical' },
     { name: nav.glossary, href: '/glossary', current: screen === 'glossary' },
   ];

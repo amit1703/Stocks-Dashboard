@@ -1,6 +1,6 @@
 import type { CompanyPageData, Notice, SourceId, ViewData } from '@/src/contract/types';
 import { buildTables } from '@/src/metrics/derive';
-import { detectFiscalYearEndMonth } from '@/src/metrics/periods';
+import { detectFiscalYearEndMonth, isOutdated } from '@/src/metrics/periods';
 import { adjustFactsForSplits, flagPossibleSplits } from '@/src/metrics/splits';
 import { buildView } from '@/src/metrics/view';
 import type { PriceQuote, RawFact } from '@/src/sources/types';
@@ -29,9 +29,6 @@ const NO_EPS = 'Quarterly EPS is empty because Alpha Vantage, the source of thes
   + 'The annual view has EPS from the SEC. Quarterly share counts are shares outstanding, not diluted shares.';
 const POSSIBLE_SPLIT = 'Some share figures may not be adjusted for a stock split.';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-// A report normally appears within 3 months of a quarter's end, and within 4 months of a year's end.
-const MAX_AGE_DAYS = { quarterly: 200, annual: 500 };
 const DATE = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
 
 /** Companies outside the US file 20-F or 40-F once a year instead of 10-K and 10-Q. */
@@ -81,9 +78,8 @@ export function assemblePage(input: AssembleInput): CompanyPageData {
   if (input.secFacts.length === 0) info(NO_FIGURES);
   if (isForeign && !hasForeignQuarters) info(input.foreignQuarterFacts.length > 0 ? OTHER_CURRENCY : [NO_QUARTERS, input.quarterlyHint].filter(Boolean).join(' '));
   if (isAlphaVantage) info(NO_EPS);
-  const shown = quarterly.periods.length > 0 ? 'quarterly' : 'annual';
-  const latest = { quarterly, annual }[shown].periods.at(-1);
-  if (latest && (input.now.getTime() - Date.parse(latest.end)) / DAY_MS > MAX_AGE_DAYS[shown]) {
+  const latest = quarterly.periods.at(-1) ?? annual.periods.at(-1);
+  if (latest && isOutdated(latest, input.now)) {
     notices.push({ level: 'warn', text: `The latest figures available for this company are for the period that ended on ${DATE.format(new Date(latest.end))}. It may have published newer reports.` });
   }
   if (hasPossibleSplit(quarterlyView) || hasPossibleSplit(annualView)) notices.push({ level: 'warn', text: POSSIBLE_SPLIT });

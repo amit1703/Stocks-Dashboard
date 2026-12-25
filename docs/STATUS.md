@@ -25,6 +25,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - `npm run technical-check` passed on the owner's Mac on December 25, 2026.
 - News on the home page: SEC filings, Yahoo Finance per company, the Federal Reserve, Nvidia's newsroom, MarketWatch and Trump's posts. All six answered on December 24, 2026, without a key.
 
+- The strong companies on Fundamentals: checked on December 25, 2026 on live SEC figures of all 30 companies, in both languages, at desktop and phone size. 19 passed.
 - The Technical screen: the chart page of a stock with its indicators, levels, trend lines, channel, marks and state in figures. Checked in a browser with real IBM prices from Alpha Vantage's public demo (10 years of daily candles, and 21 sessions of 5-minute bars), at desktop and phone size, in both languages.
 
 ## Not verified
@@ -33,6 +34,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - **The Hebrew of the AI reading.** The prompt now asks for no Latin letters, and asks again when some are left. Not tried with the real Gemini since that change.
 - **Gemini's answers.** Summaries and translations are tested only on hand-written answers. With a wrong key, Google's real answer was received and explained on the page. The quality of the Hebrew, the time an answer takes and the limits of the free tier are unknown until a key is added.
 - Live answers from Finnhub. Its code is tested only on a hand-written sample file.
+- **TSM among the strong companies.** It needs quarters from Alpha Vantage, which were not available where this was checked.
 - Alpha Vantage beyond TSM. There the page showed 20 quarters up to Q3 2026, with revenue, growth, margins and free cash flow. The figures were not compared with TSM's own reports.
 - Opening it from a real phone.
 - The figures of companies outside the samples were not compared with their reports one by one.
@@ -47,6 +49,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - **Quarters from Alpha Vantage have no EPS**, so P/E is empty for these companies. Its statements do not include EPS, and its separate earnings report gives adjusted EPS without a currency, which cannot stand next to the SEC's figures. Its share counts are shares outstanding, not diluted. The page says so.
 - **The watchlist** shows the price and growth from your last visit to each company, with the date of the price.
 - **The stock split warning** also appears where a company listed on the stock market and its share count jumped (SNOW, PLTR, CRWV). Nothing is wrong with the figures there.
+- **The strong companies** are found by fixed limits, so a company just under one is left out. Debt is taken as the reports name it: a company without a debt figure (PLTR, ANET) passes that check, and the page says that there is no figure. AppLovin is left out because it no longer reports capex, so it has no free cash flow figure.
 - **NVDA** did not report capex separately for the first three quarters of fiscal 2023, and **SNOW** its share count for Q1 of fiscal 2025. They show as missing.
 - **AMZN** has no R&D figure, because it reports "technology and infrastructure" instead.
 - **Banks and insurers** show only what fits: JPM has no revenue, margins or cash flow cards.

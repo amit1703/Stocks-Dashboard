@@ -34,8 +34,8 @@ test('the news is not a screen of the menu, so nothing is marked there', () => {
   expect(links('/news').current).toEqual([]);
 });
 
-test.each(['/stock/NVDA', '/stock/NVDA/revenue'])('from %s both screens of a stock open the same stock', (pathname) => {
-  expect(links(pathname).hrefs).toMatchObject({ Fundamentals: '/stock/NVDA', Technical: '/technical/NVDA' });
+test.each(['/stock/NVDA', '/stock/NVDA/revenue'])('from %s, Technical opens the same stock and Fundamentals leads back to the strong companies', (pathname) => {
+  expect(links(pathname).hrefs).toMatchObject({ Fundamentals: '/stock', Technical: '/technical/NVDA' });
 });
 
 test('from the chart of a stock, Technical leads back to the interesting charts', () => {
