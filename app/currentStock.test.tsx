@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react';
 import { listWatchlist } from '@/src/server/watchlist';
 import { RememberStock } from '@/src/ui/shell/RememberStock';
 import FundamentalsPage from './stock/page';
-import TechnicalPage from './technical/page';
 
 const cookie = vi.hoisted(() => ({ value: undefined as string | undefined }));
 vi.mock('next/headers', () => ({
@@ -18,23 +17,21 @@ const watch = (...tickers: string[]) => vi.mocked(listWatchlist).mockResolvedVal
   tickers.map((ticker) => ({ ticker, name: ticker, price: null, revenueGrowthYoY: null })));
 beforeEach(() => { cookie.value = undefined; });
 
-test('both screens open the stock that was open last', async () => {
+test('Fundamentals opens the stock that was open last', async () => {
   cookie.value = 'TSM';
   watch('NVDA');
   await expect(FundamentalsPage()).rejects.toThrow('redirect /stock/TSM');
-  await expect(TechnicalPage()).rejects.toThrow('redirect /technical/TSM');
 });
 
-test('before that, they open the first stock of the watchlist', async () => {
+test('before that, it opens the first stock of the watchlist', async () => {
   watch('NVDA', 'NBIS');
   await expect(FundamentalsPage()).rejects.toThrow('redirect /stock/NVDA');
-  await expect(TechnicalPage()).rejects.toThrow('redirect /technical/NVDA');
 });
 
-test('with an empty watchlist they offer a search', async () => {
+test('with an empty watchlist it offers a search', async () => {
   watch();
-  render(await TechnicalPage());
-  expect(screen.getByRole('heading', { level: 1, name: 'Technical' })).toBeInTheDocument();
+  render(await FundamentalsPage());
+  expect(screen.getByRole('heading', { level: 1, name: 'Fundamentals' })).toBeInTheDocument();
   expect(screen.getByRole('combobox')).toBeInTheDocument();
 });
 

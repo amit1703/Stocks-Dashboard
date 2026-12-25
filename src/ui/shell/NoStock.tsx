@@ -4,7 +4,7 @@ import type { JSX } from 'react';
 import { useMessages } from '@/src/i18n/LanguageProvider';
 import { SearchBox } from './SearchBox';
 
-/** Fundamentals or Technical before any stock was opened, and with an empty watchlist. */
+/** Fundamentals before any stock was opened, and with an empty watchlist. */
 export function NoStock({ title }: { title: string }): JSX.Element {
   const t = useMessages();
   return (

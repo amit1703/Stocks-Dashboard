@@ -34,8 +34,12 @@ test('the news is not a screen of the menu, so nothing is marked there', () => {
   expect(links('/news').current).toEqual([]);
 });
 
-test.each(['/stock/NVDA', '/stock/NVDA/revenue', '/technical/nvda'])('from %s both screens of a stock open the same stock', (pathname) => {
+test.each(['/stock/NVDA', '/stock/NVDA/revenue'])('from %s both screens of a stock open the same stock', (pathname) => {
   expect(links(pathname).hrefs).toMatchObject({ Fundamentals: '/stock/NVDA', Technical: '/technical/NVDA' });
+});
+
+test('from the chart of a stock, Technical leads back to the interesting charts', () => {
+  expect(links('/technical/nvda').hrefs).toMatchObject({ Fundamentals: '/stock/NVDA', Technical: '/technical' });
 });
 
 test('a ticker with a special character is encoded once', () => {

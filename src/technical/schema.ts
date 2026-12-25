@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { CHANNEL_BARS, LINE_IDS, PIVOT_STRENGTHS, type Mark, type Opinion, type TechnicalPageData, type TechnicalRow } from './types';
+import type { InterestingCharts } from './interesting';
+import { SETUP_GROUPS } from './setups';
+import { CHANNEL_BARS, LINE_IDS, PIVOT_STRENGTHS, type Mark, type Opinion, type TechnicalPageData } from './types';
 
 const nullableNumber = z.number().nullable();
 const time = z.number().int();   // unix seconds
@@ -82,7 +84,18 @@ export const markSchema = z.object({
   id: z.number().int(), ticker: z.string().min(1), kind: z.enum(['anchor', 'level', 'hiddenLevel']), value: z.number(),
 }) satisfies z.ZodType<Mark>;
 
-export const technicalRowSchema: z.ZodType<TechnicalRow> = z.object({
-  ticker: z.string().min(1), name: z.string(), close: nullableNumber, changePct: nullableNumber, pctFromSma200d: nullableNumber,
-  trendShort: trendState.nullable(), trendLong: trendState.nullable(), cci: nullableNumber,
+const setupEvent = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('break'), of: z.enum(['level', 'sma200d', 'sma200w']), direction: z.enum(['up', 'down']), price: z.number(), daysAgo: z.number().int() }),
+  z.object({ kind: z.literal('near'), of: z.enum(['level', 'sma200d']), side: z.enum(['below', 'above']), price: z.number(), pctAway: z.number(), inside: z.boolean() }),
+  z.object({ kind: z.literal('volume'), ratio: z.number() }),
+  z.object({ kind: z.literal('momentum'), cci: z.number() }),
+]);
+
+export const interestingChartsSchema: z.ZodType<InterestingCharts> = z.object({
+  stocks: z.array(z.object({
+    ticker: z.string().min(1), name: z.string().min(1), group: z.enum(SETUP_GROUPS), events: z.array(setupEvent).min(1),
+    close: z.number(), changePct: nullableNumber, closes: z.array(z.number()), guide: z.array(nullableNumber).nullable(), oldPricesT: time.nullable(),
+  })),
+  scanned: z.number().int(), failed: z.array(z.string()), sources: z.array(z.enum(['yahoo', 'twelvedata', 'sample'])),
+  asOf: z.object({ t: time, complete: z.boolean() }).nullable(),
 });

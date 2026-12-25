@@ -1,15 +1,16 @@
-import { markSchema, opinionSchema, technicalPageDataSchema, technicalRowSchema } from '@/src/technical/schema';
+import { interestingChartsSchema, markSchema, opinionSchema, technicalPageDataSchema } from '@/src/technical/schema';
 import { UpstreamUnavailableError } from '@/src/server/live';
 import { GeminiError } from '@/src/news/gemini';
-import { getOpinion, getTechnicalPage, NoGeminiKeyError } from '@/src/server/technical';
+import { getOpinion, getTechnicalPage, listInterestingCharts, NoGeminiKeyError } from '@/src/server/technical';
 import { GET as getPage } from './[ticker]/route';
 import { DELETE as removeMark, GET as getMarks, POST as addMark } from './[ticker]/marks/route';
 import { POST as postOpinion } from './[ticker]/opinion/route';
-import { GET as getRows } from './watchlist/route';
+import { GET as getInteresting } from './interesting/route';
 
 vi.mock('@/src/server/technical', async (original) => {
   const actual = await original<typeof import('@/src/server/technical')>();
-  return { ...actual, getTechnicalPage: vi.fn(actual.getTechnicalPage), getOpinion: vi.fn(actual.getOpinion) };
+  return { ...actual, getTechnicalPage: vi.fn(actual.getTechnicalPage), getOpinion: vi.fn(actual.getOpinion),
+    listInterestingCharts: vi.fn(actual.listInterestingCharts) };
 });
 
 const request = (path: string, method = 'GET', body?: string) =>
@@ -83,8 +84,8 @@ test('POST opinion says when the key is missing, and why Gemini failed', async (
   expect([failed.status, await failed.json()]).toEqual([502, { error: 'gemini_failed', message: 'Gemini could not be reached.' }]);
 });
 
-test('GET /api/technical/watchlist answers valid rows', async () => {
-  const rows = await (await getRows()).json();
-  expect(rows.length).toBeGreaterThan(0);
-  for (const row of rows) technicalRowSchema.parse(row);
+test('GET /api/technical/interesting answers valid stocks, found with the sensitivity of the chart page', async () => {
+  const { stocks } = interestingChartsSchema.parse(await (await getInteresting(request('interesting?strength=8'))).json());
+  expect(stocks.length).toBeGreaterThan(0);
+  expect(listInterestingCharts).toHaveBeenLastCalledWith({ pivotStrength: 8, channelBars: 120 });
 });

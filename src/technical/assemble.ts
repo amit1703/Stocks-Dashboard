@@ -22,7 +22,8 @@ const closesOf = (candles: Candle[]) => candles.map((bar) => bar.c);
 const volumesOf = (candles: Candle[]) => candles.map((bar) => bar.v);
 const onCandles = (candles: Candle[], line: Line): LinePoint[] => candles.map(({ t }, i) => ({ t, v: line[i] }));
 
-function levelsOf(daily: Candle[], pivots: Pivot[], range: number | null, marks: Mark[]): { levels: Level[]; hiddenLevels: Level[] } {
+/** The levels of a daily history that ends at its last candle. `range` is the average true range there. */
+export function levelsOf(daily: Candle[], pivots: Pivot[], range: number | null, marks: Mark[]): { levels: Level[]; hiddenLevels: Level[] } {
   const lastClose = daily[daily.length - 1].c;
   const values = (kind: Mark['kind']) => marks.filter((mark) => mark.kind === kind);
   const automatic = range === null ? [] : findLevels(pivots, { lastClose, atr: range, lastIndex: daily.length - 1 });

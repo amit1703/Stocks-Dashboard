@@ -1,4 +1,4 @@
-import { markSchema, opinionSchema, technicalPageDataSchema, technicalRowSchema } from './schema';
+import { markSchema, opinionSchema, technicalPageDataSchema } from './schema';
 import { DEFAULT_SETTINGS, type TechnicalPageData } from './types';
 
 const DAY = 24 * 60 * 60;
@@ -46,7 +46,7 @@ test.each(breakages)('rejects %s', (_name, breakIt) => {
   expect(accepts(page)).toBe(false);
 });
 
-test('the opinion, mark and row schemas take only the listed values', () => {
+test('the opinion and mark schemas take only the listed values', () => {
   const opinion = { stance: 'bullish', summary: 'a', trend: 'b', momentum: 'c', volume: 'd', levels: 'e', watchFor: 'f',
     lang: 'he', model: 'm', asOfT: T, createdAt: '2026-12-24T21:30:00.000Z' };
   expect(opinionSchema.parse(opinion)).toEqual(opinion);
@@ -54,8 +54,4 @@ test('the opinion, mark and row schemas take only the listed values', () => {
   const mark = { id: 1, ticker: 'NVDA', kind: 'level', value: 170.5 };
   expect(markSchema.parse(mark)).toEqual(mark);
   expect(markSchema.safeParse({ ...mark, kind: 'note' }).success).toBe(false);
-  const row = { ticker: 'NVDA', name: 'NVIDIA Corp', close: null, changePct: null, pctFromSma200d: null,
-    trendShort: null, trendLong: 'up', cci: null };
-  expect(technicalRowSchema.parse(row)).toEqual(row);
-  expect(technicalRowSchema.safeParse({ ...row, trendLong: 'flat' }).success).toBe(false);
 });

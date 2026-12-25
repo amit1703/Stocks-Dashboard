@@ -29,6 +29,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 
 ## Not verified
 
+- **The interesting charts on live prices.** The rules were run on two years of real IBM prices, and the screen was opened with sample prices only. How long 30 stocks take to load from Yahoo Finance is not known.
 - **The Hebrew of the AI reading.** The prompt now asks for no Latin letters, and asks again when some are left. Not tried with the real Gemini since that change.
 - **Gemini's answers.** Summaries and translations are tested only on hand-written answers. With a wrong key, Google's real answer was received and explained on the page. The quality of the Hebrew, the time an answer takes and the limits of the free tier are unknown until a key is added.
 - Live answers from Finnhub. Its code is tested only on a hand-written sample file.
