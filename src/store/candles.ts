@@ -1,6 +1,6 @@
 import { isRegularSession } from '@/src/technical/candles';
 import type { Candle, CandleSource, CandleSourceId, FetchInterval } from '@/src/technical/types';
-import { getCachedAnyAge, putCached } from './cache';
+import { fetchedAtOf, getCachedAnyAge, putCached } from './cache';
 import type { Database } from './db';
 
 const CACHE = 'candles';
@@ -20,11 +20,16 @@ export function maxAgeMs(now: Date): number {
  * Candles fetched in the session hold an unfinished bar, and just after it the closing auction may still be missing.
  * So stored candles are not reused across the close, nor across the moment half an hour later.
  */
-function isFresh(fetchedAt: string, now: Date): boolean {
+export function isFresh(fetchedAt: string, now: Date, maxAge = maxAgeMs(now)): boolean {
   const fetched = new Date(fetchedAt);
   const sameSide = (delay: number) => isRegularSession(new Date(fetched.getTime() - delay))
     === isRegularSession(new Date(now.getTime() - delay));
-  return now.getTime() - fetched.getTime() <= maxAgeMs(now) && sameSide(0) && sameSide(SETTLING);
+  return now.getTime() - fetched.getTime() <= maxAge && sameSide(0) && sameSide(SETTLING);
+}
+
+/** When the stored candles were fetched, without reading them. */
+export function candlesFetchedAt(db: Database, ticker: string, interval: FetchInterval): string | null {
+  return fetchedAtOf(db, CACHE, `${ticker.toUpperCase()}:${interval}`);
 }
 
 /** The stored candles whatever their age, without asking any source. */

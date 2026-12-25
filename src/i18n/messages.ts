@@ -334,10 +334,12 @@ const en = {
       interesting: {
         title: 'Interesting charts',
         intro: 'Large stocks whose daily chart shows something now. The dashed line is the price or the average that it is about, and the dots are where the price touched it. The same line is on the chart that opens. This describes what happened and is not advice.',
-        loading: 'Checking the charts of the large stocks. The first time in a day takes a little longer.',
+        loading: 'Checking the charts of the large stocks…',
+        progress: (done: number, all: number) => `Checked ${done} of ${all} large stocks. The list grows as the prices arrive.`,
         none: 'No chart stands out right now.',
         checked: (count: number) => (count === 1 ? '1 stock was checked.' : `${count} stocks were checked.`),
         missing: (tickers: string) => `No prices for: ${tickers}.`,
+        missingMany: (count: number) => `No prices for ${count} stocks.`,
         oldPrices: (date: string) => `Prices from ${date}`,
         smallChart: 'Closing prices of the last six months',
         groups: {
@@ -726,10 +728,12 @@ const he: Messages = {
       interesting: {
         title: 'גרפים מעניינים',
         intro: 'מניות גדולות שקורה עכשיו משהו בגרף היומי שלהן. הקו המקווקו הוא המחיר או הממוצע שמדובר בו, והנקודות הן המקומות שבהם המחיר נגע בו. אותו קו מופיע גם בגרף שנפתח. זה תיאור של מה שקרה, ולא המלצה.',
-        loading: 'בודק את הגרפים של המניות הגדולות. הבדיקה הראשונה ביום לוקחת קצת יותר זמן.',
+        loading: 'בודק את הגרפים של המניות הגדולות…',
+        progress: (done, all) => `נבדקו ${done} מתוך ${all} מניות גדולות. הרשימה מתארכת ככל שהמחירים מגיעים.`,
         none: 'אין כרגע גרף שבולט במיוחד.',
         checked: (count) => (count === 1 ? 'נבדקה מניה אחת.' : `נבדקו ${count} מניות.`),
         missing: (tickers) => isolateLatin(`אין מחירים עבור: ${tickers}.`),
+        missingMany: (count) => `אין מחירים ל-${count} מניות.`,
         oldPrices: (date) => `מחירים מ-${date}`,
         smallChart: 'מחירי הסגירה בחצי השנה האחרונה',
         groups: {

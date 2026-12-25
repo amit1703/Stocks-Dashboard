@@ -1,5 +1,4 @@
 import { SAMPLE_TICKERS } from '@/fixtures';
-import { sampleInteresting } from '@/fixtures/technical/sampleInteresting';
 import { sampleEarnings, sampleOpinion, samplePage } from '@/fixtures/technical/samplePage';
 import { companyName } from '@/src/companies/names';
 import type { Notice } from '@/src/contract/types';
@@ -9,23 +8,20 @@ import { CandlesUnavailableError, type StoredCandles } from '@/src/store/candles
 import * as store from '@/src/store/marks';
 import { findTicker, type TickerRow } from '@/src/store/tickers';
 import { analyzeDaily, intradayChart } from '@/src/technical/assemble';
-import { BIG_STOCKS } from '@/src/technical/bigStocks';
 import { aggregateWeekly, isBarComplete, newYorkTime } from '@/src/technical/candles';
-import type { InterestingCharts, InterestingStock } from '@/src/technical/interesting';
 import { OPINION_VERSION, opinionInput, writeOpinion } from '@/src/technical/opinion';
 import { findSetup } from '@/src/technical/setups';
 import {
   DEFAULT_SETTINGS, type Candle, type Mark, type MarkKind, type Opinion, type TechnicalPageData,
   type TechSettings, type Timeframe,
 } from '@/src/technical/types';
-import { forEachLimited, once, withPatience } from './cached';
+import { once, withPatience } from './cached';
 import { NoGeminiKeyError, readingDeps, type ReadingDeps } from './gemini';
 import { ensureTickers, formatDay, isFixtureMode, liveDeps, UpstreamUnavailableError, type LiveDeps } from './live';
 import { candlesOf } from './prices';
 import { loadResultsTimes } from './reports';
 
 const LONG_AVERAGE = 200;   // days, and weeks
-const SCANNED_AT_ONCE = 4;  // requests to a price source at the same time
 const SEC_PATIENCE = 4000;  // milliseconds
 
 export class TechnicalNotFoundError extends Error {
@@ -54,7 +50,7 @@ function identify(ticker: string, { db }: LiveDeps): { symbol: string; row: Tick
   return { symbol: row?.ticker ?? asked, row };
 }
 
-const isDone = ({ candles, fetchedAt }: { candles: Candle[]; fetchedAt: string }, timeframe: Timeframe) =>
+export const isDone = ({ candles, fetchedAt }: { candles: Candle[]; fetchedAt: string }, timeframe: Timeframe) =>
   isBarComplete(candles[candles.length - 1].t, timeframe, new Date(fetchedAt));
 
 function noticesFor(timeframe: Timeframe, daily: StoredCandles, shown: StoredCandles): Notice[] {
@@ -118,42 +114,6 @@ export async function getTechnicalPage(
     if (error instanceof CandlesUnavailableError) throw new UpstreamUnavailableError('upstream_unavailable', error);
     throw error;
   }
-}
-
-// ---- interesting charts --------------------------------------------------------------------------
-
-/** The big stocks whose daily chart shows something now, by the levels that their own chart page draws. */
-export async function listInterestingCharts(settings: TechSettings, given?: LiveDeps): Promise<InterestingCharts> {
-  if (!given && isFixtureMode()) return sampleInteresting();
-  const deps = given ?? liveDeps();
-  const loaded = new Map<string, StoredCandles>();
-  const found = new Map<string, InterestingStock>();
-  const failed = new Set<string>();
-
-  async function scan({ ticker, name }: typeof BIG_STOCKS[number]) {
-    try {
-      const daily = await candlesOf(deps, ticker, '1d');
-      if (!daily) throw new TechnicalNotFoundError(ticker);
-      const setup = findSetup(daily.candles, { settings, marks: store.listMarks(deps.db, ticker), complete: isDone(daily, '1d') });
-      loaded.set(ticker, daily);
-      if (setup) found.set(ticker, { ticker, name, ...setup, oldPricesT: daily.stale ? daily.candles[daily.candles.length - 1].t : null });
-    } catch (error) {
-      console.warn(`${ticker} was left out of the interesting charts:`, error);
-      failed.add(ticker);
-    }
-  }
-  await forEachLimited(BIG_STOCKS, SCANNED_AT_ONCE, scan);
-
-  const all = [...loaded.values()];
-  const newest = all.reduce<StoredCandles | null>((best, one) => (best && best.candles.at(-1)!.t >= one.candles.at(-1)!.t ? best : one), null);
-  return {
-    // In the order of the list, and not in the order in which the prices came.
-    stocks: BIG_STOCKS.flatMap(({ ticker }) => found.get(ticker) ?? []),
-    failed: BIG_STOCKS.map(({ ticker }) => ticker).filter((ticker) => failed.has(ticker)),
-    scanned: all.length,
-    sources: [...new Set(all.map(({ source }) => source))],
-    asOf: newest && { t: newest.candles.at(-1)!.t, complete: isDone(newest, '1d') },
-  };
 }
 
 // ---- earnings ------------------------------------------------------------------------------------
