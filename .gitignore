@@ -43,4 +43,8 @@ next-env.d.ts
 
 # local data
 /data/app.db*
+
+# what start.command remembers, and its log
+/.start/
+
 .superpowers/
