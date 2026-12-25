@@ -20,8 +20,9 @@ const en = {
   searchFailed: 'Search is not available right now',
 
   watchlist: 'Watchlist',
-  watchlistIntro: 'The companies you follow, with the growth of their latest reported results. Open one to see its numbers quarter by quarter.',
+  watchlistIntro: 'The companies you follow, with the growth of their latest reported results. Each one opens to its quarterly numbers or to its price chart.',
   watchlistEmpty: 'Your watchlist is empty. Search for a company to add it.',
+  noStock: 'No stock to open yet. Search for a company.',
   watchlistFailed: 'Could not load your watchlist. Reload the page to try again.',
   watchlistRemove: (ticker: string) => `Remove ${ticker} from watchlist`,
   watchlistRemoveFailed: (ticker: string) => `Could not remove ${ticker}. Try again.`,
@@ -78,6 +79,7 @@ const en = {
 
   goToNews: 'Go to news',
   news: 'News',
+  newsAll: 'All news',
   newsIntro: 'Your companies, the economy, politics and AI. Every line links to its source.',
   newsUpdated: (time: string) => `Updated ${time}`,
   updating: 'Updating…',
@@ -194,16 +196,7 @@ const en = {
     },
     // Workstream E: the menu, the list and the explanations.
     shell: {
-      nav: { label: 'Screens', news: 'News', fundamentals: 'Fundamentals', technical: 'Technical', glossary: 'Glossary' },
-      list: {
-        intro: 'The stocks you follow, by what their price chart shows. Open one to see its chart.',
-        sampleNotice: 'For now this list shows sample companies and prices, not real ones, and not your own watchlist.',
-        dayChange: 'Day change',
-        fromSma200d: 'From the 200-day average',
-        trendShort: 'Short trend',
-        trendLong: 'Long trend',
-      },
-      trends: { up: 'Up', down: 'Down', sideways: 'Sideways' },
+      nav: { label: 'Screens', fundamentals: 'Fundamentals', technical: 'Technical', glossary: 'Glossary' },
       whatIs: (title: string) => `What is this: ${title}`,
       backToList: 'Back to Technical',
       parts: {
@@ -243,8 +236,9 @@ const he: Messages = {
   searchFailed: 'החיפוש לא זמין כרגע',
 
   watchlist: 'רשימת מעקב',
-  watchlistIntro: 'החברות שבמעקב, עם קצב הצמיחה בתוצאות האחרונות שלהן. לחיצה על חברה פותחת את המספרים שלה, רבעון אחרי רבעון.',
+  watchlistIntro: 'החברות שבמעקב, עם קצב הצמיחה בתוצאות האחרונות שלהן. ליד כל חברה יש כפתור למספרים שלה לפי רבעונים וכפתור לגרף המחיר.',
   watchlistEmpty: 'רשימת המעקב ריקה. אפשר לחפש חברה ולהוסיף אותה.',
+  noStock: 'עוד אין מניה לפתוח. אפשר לחפש חברה.',
   watchlistFailed: 'לא ניתן היה לטעון את רשימת המעקב. אפשר לרענן את העמוד ולנסות שוב.',
   watchlistRemove: (ticker) => `הסרת ${ticker} מרשימת המעקב`,
   watchlistRemoveFailed: (ticker) => `לא ניתן היה להסיר את ${ticker}. אפשר לנסות שוב.`,
@@ -301,6 +295,7 @@ const he: Messages = {
 
   goToNews: 'מעבר לחדשות',
   news: 'חדשות',
+  newsAll: 'לכל החדשות',
   newsIntro: 'החברות שבמעקב, הכלכלה, הפוליטיקה ובינה מלאכותית. כל שורה מקשרת למקור שלה.',
   newsUpdated: (time) => `עודכן: ${time}`,
   updating: 'מעדכן…',
@@ -417,16 +412,7 @@ const he: Messages = {
     },
     // Workstream E: the menu, the list and the explanations.
     shell: {
-      nav: { label: 'מסכים', news: 'חדשות', fundamentals: 'פונדמנטלי', technical: 'טכני', glossary: 'מילון' },
-      list: {
-        intro: 'המניות שבמעקב, לפי מה שרואים בגרף המחיר שלהן. לחיצה על מניה פותחת את הגרף שלה.',
-        sampleNotice: 'בינתיים מוצגות כאן חברות ומחירים לדוגמה בלבד. אלה לא מחירים אמיתיים, וזו לא רשימת המעקב שלך.',
-        dayChange: 'שינוי יומי',
-        fromSma200d: 'מרחק מממוצע 200 יום',
-        trendShort: 'מגמה קצרה',
-        trendLong: 'מגמה ארוכה',
-      },
-      trends: { up: 'עולה', down: 'יורדת', sideways: 'דשדוש' },
+      nav: { label: 'מסכים', fundamentals: 'פונדמנטלי', technical: 'טכני', glossary: 'מילון' },
       whatIs: (title) => `מה זה: ${title}`,
       backToList: 'חזרה למסך הטכני',
       parts: {

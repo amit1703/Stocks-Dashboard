@@ -35,9 +35,13 @@ After a change to `.env.local`, stop it and start it again.
 | `GEMINI_MODEL` | Another Gemini model than the default, `gemini-3.5-flash-lite` |
 | `TWELVEDATA_API_KEY` | Price history for the Technical screen, asked for only when Yahoo Finance does not answer |
 
+## Screens
+
+The menu has Watchlist, Fundamentals, Technical and Glossary. The watchlist is the home page, and each company in it has a button to its Fundamentals and one to its Technical screen. In the menu these two keep the stock that is open; from any other page they open the stock you looked at last, or the first in the watchlist. The last stock is remembered in the browser.
+
 ## News
 
-The home page shows news beside the watchlist: filings and articles about the companies in it, and news about the economy, politics and AI. It updates when you open the page, at most once every 30 minutes, and when you press Refresh. It needs no key.
+The home page shows the first news beside the watchlist, and `/news` shows all of it: filings and articles about the companies in it, and news about the economy, politics and AI. It updates when you open the page, at most once every 30 minutes, and when you press Refresh. It needs no key.
 
 The sources are in `src/news/sources.ts`, the words that decide what counts as macro, policy or AI are in `src/news/topics.ts`, and the order of the stories is decided in `src/news/rank.ts`.
 
@@ -57,7 +61,7 @@ The prompts are in `src/news/summarize.ts` and `src/news/translate.ts`.
 
 ## Technical
 
-`/technical` lists the watchlist by its chart, and `/technical/NVDA` is the chart page of a stock: daily, 4-hour and 1-hour candles with averages, support and resistance, volume, volume by price, CCI, trend lines and a channel. The buttons above the chart show and hide each one; trend lines, the channel and pivots start hidden. Click a candle to start an Anchored VWAP there. Levels can be hidden or added. These choices are stored in `data/app.db`.
+`/technical/NVDA` is the chart page of a stock: daily, 4-hour and 1-hour candles with averages, support and resistance, volume, volume by price, CCI, trend lines and a channel. The buttons above the chart show and hide each one; trend lines, the channel and pivots start hidden. Click a candle to start an Anchored VWAP there. Levels can be hidden or added. These choices are stored in `data/app.db`.
 
 - Prices come from Yahoo Finance, without a key. Yahoo documents no such service, so it can stop answering. The page then shows the stored prices with their date, or uses Twelve Data when `TWELVEDATA_API_KEY` is set.
 - Prices are fetched when a page is opened: at most every 15 minutes while the US market is open, and every 12 hours otherwise.

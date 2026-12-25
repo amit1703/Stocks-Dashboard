@@ -5,6 +5,7 @@ import { UpstreamUnavailableError } from '@/src/server/live';
 import { CompanyHeader } from '@/src/ui/shell/CompanyHeader';
 import { Notices } from '@/src/ui/shell/Notices';
 import { viewFromQuery } from '@/src/ui/shell/paths';
+import { RememberStock } from '@/src/ui/shell/RememberStock';
 import { SetupNeeded } from './SetupNeeded';
 import { StockView } from './StockView';
 import { tickerFromParam } from './tickerFromParam';
@@ -34,6 +35,7 @@ export default async function StockPage({ params, searchParams }: Props) {
   const { view, range } = viewFromQuery((await searchParams) ?? {});
   return (
     <main className="mx-auto max-w-[1760px] space-y-10 px-5 pb-24 sm:px-8 xl:px-12">
+      <RememberStock ticker={page.company.ticker} />
       <CompanyHeader page={page} />
       <Notices notices={page.notices} />
       {/* The key resets the view and range when moving from one company to another. */}

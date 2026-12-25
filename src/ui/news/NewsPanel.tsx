@@ -10,12 +10,13 @@ import { Ltr } from '@/src/i18n/Ltr';
 import { translateNote } from '@/src/i18n/notes';
 import { CATEGORIES } from '@/src/news/categories';
 import type { NewsAi, NewsCategory, NewsFeed, NewsLink, NewsStory } from '@/src/news/types';
-import { stockPath } from '@/src/ui/shell/paths';
+import { newsPath, stockPath } from '@/src/ui/shell/paths';
 import { fetchStoredNews, updateNews } from './newsApi';
 import { NewsSummary } from './NewsSummary';
 import { useNewsAi } from './useNewsAi';
 
 const SHORT = 10;
+const BESIDE_WATCHLIST = 5;
 const TIME = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const DAY: Record<Lang, Intl.DateTimeFormat> = {
   en: new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }),
@@ -70,30 +71,39 @@ function Story({ story, translation }: { story: NewsStory; translation?: Transla
   );
 }
 
-function Section({ title, stories, translations }: { title: string; stories: NewsStory[]; translations: Translations }): JSX.Element | null {
+/** moreHref: the page with the rest of the stories. Without it they open in place. */
+function Section({ title, stories, translations, moreHref }: {
+  title: string; stories: NewsStory[]; translations: Translations; moreHref?: string;
+}): JSX.Element | null {
   const t = useMessages();
   const [open, setOpen] = useState(false);
   if (stories.length === 0) return null;
+  const limit = moreHref ? BESIDE_WATCHLIST : SHORT;
+  const more = 'cursor-pointer py-2 text-sm text-muted underline hover:text-text';
   return (
     <section aria-label={title} className="mt-8">
       <h3 className="pb-1 text-sm font-medium tracking-wide text-muted uppercase">{title} ({stories.length})</h3>
       <ul>
-        {(open ? stories : stories.slice(0, SHORT)).map((story) => <Story key={story.id} story={story} translation={translations[story.id]} />)}
+        {(open ? stories : stories.slice(0, limit)).map((story) => <Story key={story.id} story={story} translation={translations[story.id]} />)}
       </ul>
-      {stories.length > SHORT && (
-        <button type="button" onClick={() => setOpen(!open)} className="cursor-pointer py-2 text-sm text-muted underline hover:text-text">
-          {open ? t.showFewer : t.showMore(stories.length - SHORT)}
-        </button>
-      )}
+      {stories.length > limit && (moreHref
+        ? <Link href={moreHref} className={`inline-block ${more}`}>{t.showMore(stories.length - limit)}</Link>
+        : (
+          <button type="button" onClick={() => setOpen(!open)} className={more}>
+            {open ? t.showFewer : t.showMore(stories.length - limit)}
+          </button>
+        ))}
     </section>
   );
 }
 
-export function NewsPanel({ heading: Heading = 'h2' }: { heading?: 'h1' | 'h2' }): JSX.Element {
+/** The news on its own page, or, with `beside`, a shorter list beside the watchlist that leads to that page. */
+export function NewsPanel({ beside = false, initialFilter = 'all' }: { beside?: boolean; initialFilter?: NewsCategory }): JSX.Element {
+  const Heading = beside ? 'h2' : 'h1';
   const lang = useLang();
   const t = useMessages();
   const [feed, setFeed] = useState<NewsFeed | null>(null);
-  const [filter, setFilter] = useState<NewsCategory>('all');
+  const [filter, setFilter] = useState<NewsCategory>(initialFilter);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [original, setOriginal] = useState(false);
@@ -120,6 +130,7 @@ export function NewsPanel({ heading: Heading = 'h2' }: { heading?: 'h1' | 'h2' }
   const problems = feed?.sources.filter((source) => !source.ok) ?? [];
   const hasTranslations = feed?.stories.some((story) => ai?.translations[story.id]) ?? false;
   const translations = original ? {} : ai?.translations ?? {};
+  const moreHref = beside ? newsPath(filter) : undefined;
   const empty = feed && !loading && stories.length === 0 && filings.length === 0;
 
   return (
@@ -137,6 +148,7 @@ export function NewsPanel({ heading: Heading = 'h2' }: { heading?: 'h1' | 'h2' }
         </p>
       </div>
       <p className="mt-2 max-w-[60ch] text-muted">{t.newsIntro}</p>
+      {moreHref && <p className="mt-2"><Link href={moreHref} className="inline-block py-1 underline">{t.newsAll}</Link></p>}
 
       <div className="mt-8">
         <div role="group" aria-label={t.newsAbout} className="flex flex-wrap gap-x-6">
@@ -169,9 +181,9 @@ export function NewsPanel({ heading: Heading = 'h2' }: { heading?: 'h1' | 'h2' }
         )}
         {/* A new filter starts with short lists again. */}
         <div key={filter}>
-          <Section translations={translations} title={t.newsNew} stories={stories.filter((story) => story.isNew)} />
-          <Section translations={translations} title={feed?.newSince ? t.newsEarlier : t.newsLatest} stories={stories.filter((story) => !story.isNew)} />
-          <Section translations={translations} title={t.newsFilings} stories={filings} />
+          <Section translations={translations} moreHref={moreHref} title={t.newsNew} stories={stories.filter((story) => story.isNew)} />
+          <Section translations={translations} moreHref={moreHref} title={feed?.newSince ? t.newsEarlier : t.newsLatest} stories={stories.filter((story) => !story.isNew)} />
+          <Section translations={translations} moreHref={moreHref} title={t.newsFilings} stories={filings} />
         </div>
         {(problems.length > 0 || ai?.note) && (
           <ul className="mt-6 text-sm text-muted">
