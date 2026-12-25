@@ -10,6 +10,7 @@ import { findTicker, type TickerRow } from '@/src/store/tickers';
 import { analyzeDaily, intradayChart } from '@/src/technical/assemble';
 import { aggregateWeekly, isBarComplete, newYorkTime } from '@/src/technical/candles';
 import { OPINION_VERSION, opinionInput, writeOpinion } from '@/src/technical/opinion';
+import { withSetup } from '@/src/technical/readout';
 import { findSetup } from '@/src/technical/setups';
 import {
   DEFAULT_SETTINGS, type Candle, type Mark, type MarkKind, type Opinion, type TechnicalPageData,
@@ -93,7 +94,7 @@ async function buildTechnicalPage(ticker: string, timeframe: Timeframe, settings
   return {
     ticker: symbol, name: companyName(symbol, row?.name ?? symbol),
     currency: 'USD',   // the sources are asked for US listings
-    timeframe, ...chart, levels: analysis.levels, hiddenLevels: analysis.hiddenLevels, readout: analysis.readout, settings,
+    timeframe, ...chart, levels: analysis.levels, hiddenLevels: analysis.hiddenLevels, readout: withSetup(analysis.readout, setup), settings,
     setup: setup && { group: setup.group, events: setup.events },
     asOf: { t: chart.candles[chart.candles.length - 1].t, complete: isDone({ ...chart, fetchedAt: shown.fetchedAt }, timeframe) },
     source: shown.source, fetchedAt: shown.fetchedAt, notices: noticesFor(timeframe, daily, shown),

@@ -21,6 +21,7 @@ const level = z.object({
   id: z.string(), kind: z.enum(['support', 'resistance', 'atPrice']),
   price: z.number(), low: z.number(), high: z.number(),
   touches: z.array(pivot), score: z.number(), origin: z.enum(['auto', 'manual']), markId: z.number().int().optional(),
+  weak: z.literal(true).optional(),
 });
 
 const trendLine = z.object({

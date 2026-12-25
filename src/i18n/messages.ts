@@ -384,7 +384,7 @@ const en = {
       noLevel: 'none near the price',
 
       levelsTitle: 'Support and resistance',
-      levelsNote: 'The chart shows the two nearest on each side, those you added, and the line that the sentence above the chart is about. A thicker line has more touches, or more recent ones.',
+      levelsNote: 'The chart shows the two nearest on each side, those you added, and the line that the sentence above the chart is about. A thicker line has more touches, or more recent ones. A weak level is old, or the price did not clearly turn there twice in the last year, so it is listed and not drawn.',
       level: 'Level',
       fromPrice: 'From the price',
       touches: 'Touches',
@@ -392,8 +392,13 @@ const en = {
       actions: 'Actions',
       levelDetails: (dates: string, score: string) => `Touched on ${dates}. Score ${score}.`,
       yours: 'yours',
+      weak: 'weak',
       priceNow: 'Price now',
-      noLevels: 'No level was found near the price.',
+      noLevelOn: (side: 'support' | 'resistance', atExtreme: boolean): string => {
+        const isUp = side === 'resistance';
+        const none = isUp ? 'There is no resistance above the price' : 'There is no support below the price';
+        return atExtreme ? `${none}, because the stock is at its ${isUp ? 'high' : 'low'} of the year or close to it.` : `${none}.`;
+      },
       hide: 'Hide',
       hideLevel: (price: string) => `Hide the level at ${price}`,
       remove: 'Remove',
@@ -859,7 +864,7 @@ const he: Messages = {
       noLevel: 'אין קרוב למחיר',
 
       levelsTitle: 'תמיכה והתנגדות',
-      levelsNote: 'בגרף מופיעות שתי הרמות הקרובות בכל צד, הרמות שהוספת, והקו שעליו מדבר המשפט שמעל הגרף. קו עבה יותר מסמן יותר נגיעות, או נגיעות חדשות יותר.',
+      levelsNote: 'בגרף מופיעות שתי הרמות הקרובות בכל צד, הרמות שהוספת, והקו שעליו מדבר המשפט שמעל הגרף. קו עבה יותר מסמן יותר נגיעות, או נגיעות חדשות יותר. רמה חלשה היא רמה ישנה, או מחיר שהמניה לא הסתובבה בו בבירור פעמיים בשנה האחרונה. היא מופיעה ברשימה ולא בגרף.',
       level: 'רמה',
       fromPrice: 'מרחק מהמחיר',
       touches: 'נגיעות',
@@ -867,8 +872,13 @@ const he: Messages = {
       actions: 'פעולות',
       levelDetails: (dates, score) => isolateLatin(`נגיעות: ${dates}. ציון ${score}.`),
       yours: 'שלך',
+      weak: 'חלשה',
       priceNow: 'המחיר עכשיו',
-      noLevels: 'לא נמצאו רמות קרובות למחיר.',
+      noLevelOn: (side, atExtreme) => {
+        const isUp = side === 'resistance';
+        const none = isUp ? 'אין התנגדות מעל המחיר' : 'אין תמיכה מתחת למחיר';
+        return atExtreme ? `${none}, כי המניה ${isUp ? 'נמצאת בשיא של השנה' : 'נמצאת בשפל של השנה'} או קרוב אליו.` : `${none}.`;
+      },
       hide: 'הסתרה',
       hideLevel: (price) => isolateLatin(`הסתרת הרמה ב-${price}`),
       remove: 'הסרה',

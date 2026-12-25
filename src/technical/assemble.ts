@@ -9,6 +9,7 @@ import { findTrendLines } from './trendlines';
 import type { AnchoredVwap, Candle, Level, LinePoint, Mark, Pivot, Readout, TechnicalPageData, TechSettings } from './types';
 
 const SHOWN_DAILY = 1260;      // five years
+const YEAR = 252;
 const PIVOT_LOOKBACK = 500;
 const FOUR_HOURS = 4 * 3600;   // in seconds
 
@@ -26,7 +27,9 @@ const onCandles = (candles: Candle[], line: Line): LinePoint[] => candles.map(({
 export function levelsOf(daily: Candle[], pivots: Pivot[], range: number | null, marks: Mark[]): { levels: Level[]; hiddenLevels: Level[] } {
   const lastClose = daily[daily.length - 1].c;
   const values = (kind: Mark['kind']) => marks.filter((mark) => mark.kind === kind);
-  const automatic = range === null ? [] : findLevels(pivots, { lastClose, atr: range, lastIndex: daily.length - 1 });
+  const lastYear = daily.slice(-YEAR);
+  const year = { high: Math.max(...lastYear.map((bar) => bar.h)), low: Math.min(...lastYear.map((bar) => bar.l)) };
+  const automatic = range === null ? [] : findLevels(pivots, { lastClose, atr: range, lastIndex: daily.length - 1, year });
   const { shown, hidden } = hideLevels(automatic, values('hiddenLevel').map((mark) => mark.value));
   const levels = [
     ...shown,
