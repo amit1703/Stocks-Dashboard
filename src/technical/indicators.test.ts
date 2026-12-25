@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fromCloses, syntheticDaily } from '@/fixtures/technical/synthetic';
 import type { Candle } from './types';
-import { anchoredVwap, atr, cci, ema, sampleAtBarEnds, sessionVwap, slopePctPerMonth, sma, weeklyOnDaily } from './indicators';
+import { anchoredVwap, atr, cci, ema, sampleAtBarEnds, slopePctPerMonth, sma, weeklyOnDaily } from './indicators';
 
 const DAY = 24 * 60 * 60;
 const utc = (month: number, day: number, hour = 0, minute = 0) => Date.UTC(2026, month - 1, day, hour, minute) / 1000;
@@ -75,23 +75,6 @@ describe('anchoredVwap', () => {
   });
   it('is all null when the anchor is not one of the candles', () => {
     expect(anchoredVwap(candles, -1)).toEqual(nulls(12));
-  });
-});
-
-describe('sessionVwap', () => {
-  it('restarts in each session', () => {
-    const bars = [bar(utc(12, 23, 14, 30), 10, 100), bar(utc(12, 23, 15, 30), 20, 300),
-      bar(utc(12, 24, 14, 30), 30, 100), bar(utc(12, 24, 15, 30), 40, 100)];
-    expectLine(sessionVwap(bars), [10, 17.5, 30, 35]);
-  });
-  it('uses the New York date, not the UTC one', () => {
-    // 19:30 and 20:30 New York on December 23.
-    expectLine(sessionVwap([bar(utc(12, 24, 0, 30), 10), bar(utc(12, 24, 1, 30), 20)]), [10, 15]);
-    expectLine(sessionVwap([bar(utc(12, 24, 4, 30), 10), bar(utc(12, 24, 5, 30), 20)]), [10, 20]);
-  });
-  it('is null while no volume has traded in the session', () => {
-    expectLine(sessionVwap([bar(utc(12, 23, 14, 30), 10), bar(utc(12, 24, 14, 30), 20, 0), bar(utc(12, 24, 15, 30), 30)]),
-      [10, null, 30]);
   });
 });
 

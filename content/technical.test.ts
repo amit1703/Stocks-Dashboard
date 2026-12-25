@@ -13,9 +13,9 @@ const overlaySchema = z.strictObject({
 });
 
 const FOLDERS = ['technical', 'he/technical'];
-const ALL: OverlayId[] = ['sma200d', 'sma200w', 'ema21', 'ema9', 'volumeAvg50', 'cci20', 'vwapSession',
+const ALL: OverlayId[] = ['sma200d', 'sma200w', 'ema21', 'ema9', 'volumeAvg50', 'cci20', 'volumeProfile',
   'anchoredVwap', 'levels', 'trendLines', 'channel', 'volume'];
-const NEW_TERMS = ['sma', 'ema', 'vwap', 'anchored-vwap', 'cci', 'atr', 'support', 'resistance', 'trend-line', 'channel',
+const NEW_TERMS = ['sma', 'ema', 'vwap', 'anchored-vwap', 'volume-profile', 'cci', 'atr', 'support', 'resistance', 'trend-line', 'channel',
   'pivot', 'candle', 'volume'];
 
 describe.each(FOLDERS)('content/%s', (folder) => {
@@ -32,7 +32,7 @@ describe.each(FOLDERS)('content/%s', (folder) => {
   test.each<[OverlayId, string[]]>([
     ['levels', ['500', '0.5%', '25%']], ['trendLines', ['250', '10', '15%']], ['channel', ['120', '0.5']],
     ['sma200d', ['200']], ['sma200w', ['200']], ['ema21', ['21']], ['ema9', ['9']], ['cci20', ['20', '100']], ['volumeAvg50', ['50']],
-    ['vwapSession', ['60']],
+    ['volumeProfile', ['160']],
   ])('%s states its default numbers', (id, numbers) => {
     const { ourRule } = JSON.parse(raw(`${folder}/${id}.json`)).learnMore;
     for (const number of numbers) expect(ourRule).toContain(number);

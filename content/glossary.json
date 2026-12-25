@@ -246,6 +246,12 @@
     "long": "An anchored VWAP is the average price paid since one day that matters, such as the day after quarterly results or the high of the year. It does not start again each morning. Another starting day gives another line."
   },
   {
+    "id": "volume-profile",
+    "term": "Volume by price",
+    "short": "How many shares were traded at each price, instead of on each day.",
+    "long": "Volume by price, also called a volume profile, adds up the shares that changed hands at each price over a period. It is drawn as bars lying on the side of the chart. Long bars mark prices where much was traded, and the stock often slows down there."
+  },
+  {
     "id": "cci",
     "term": "CCI",
     "short": "Commodity Channel Index: how far the price is from its recent average.",

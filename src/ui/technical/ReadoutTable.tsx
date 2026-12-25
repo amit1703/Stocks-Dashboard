@@ -49,8 +49,8 @@ export function ReadoutTable({ readout, currency }: { readout: Readout; currency
     { title: t.groups.levels, rows: [
       [t.nearestResistance, place(readout.nearestResistance)],
       [t.nearestSupport, place(readout.nearestSupport)],
-      ...readout.avwaps.map(({ kind, anchorT, pctAway }): [string, ReactNode] => [
-        kind === 'custom' ? t.customAnchor(formatAnchor(anchorT, lang)) : t.anchors[kind], distance(pctAway),
+      ...readout.avwaps.map(({ anchorT, pctAway }): [string, ReactNode] => [
+        t.customAnchor(formatAnchor(anchorT, lang)), distance(pctAway),
       ]),
     ] },
   ];

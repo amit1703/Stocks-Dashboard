@@ -61,7 +61,7 @@ The prompts are in `src/news/summarize.ts` and `src/news/translate.ts`.
 
 ## Technical
 
-`/technical/NVDA` is the chart page of a stock: daily, 4-hour and 1-hour candles with averages, VWAP, Anchored VWAP, support and resistance, trend lines, a channel, volume and CCI. Click a candle to start an Anchored VWAP there. Levels can be hidden or added. These choices are stored in `data/app.db`.
+`/technical/NVDA` is the chart page of a stock: daily, 4-hour and 1-hour candles with averages, support and resistance, volume, volume by price, CCI, trend lines and a channel. The buttons above the chart show and hide each one; trend lines, the channel and pivots start hidden. Click a candle to start an Anchored VWAP there. Levels can be hidden or added. These choices are stored in `data/app.db`.
 
 - Prices come from Yahoo Finance, without a key. Yahoo documents no such service, so it can stop answering. The page then shows the stored prices with their date, or uses Twelve Data when `TWELVEDATA_API_KEY` is set.
 - Prices are fetched when a page is opened: at most every 15 minutes while the US market is open, and every 12 hours otherwise.
@@ -73,7 +73,8 @@ Every drawing follows a fixed rule. The rules are in `src/technical/`, and the d
 | --- | --- |
 | How levels are grouped, and how old touches count | `levels.ts` |
 | When a trend line counts as broken or touched | `trendlines.ts` |
-| Where the automatic Anchored VWAPs start | `anchors.ts` |
+| Colours, line widths, and what is shown at first | `src/ui/technical/overlays.ts` |
+| Rows of volume by price | `src/ui/technical/volumeProfile.ts` |
 | Lengths of the averages and of CCI | `assemble.ts` |
 | The prompt of the AI reading | `opinion.ts`; raise `OPINION_VERSION` with it |
 

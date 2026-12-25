@@ -3,8 +3,7 @@ import { syntheticDaily } from '@/fixtures/technical/synthetic';
 import type { Generate } from '@/src/news/gemini';
 import { openDb } from '@/src/store/db';
 import { addTicker } from '@/src/store/watchlist';
-import { aggregateFourHour, sessionsOf } from '@/src/technical/candles';
-import { sessionVwap } from '@/src/technical/indicators';
+import { aggregateFourHour } from '@/src/technical/candles';
 import { technicalPageDataSchema, technicalRowSchema } from '@/src/technical/schema';
 import { DEFAULT_SETTINGS, type Candle, type FetchInterval, type TechnicalPageData, type Timeframe } from '@/src/technical/types';
 import { UpstreamUnavailableError, type LiveDeps } from './live';
@@ -26,11 +25,10 @@ function intraday(sessions: number, minutes: number): Candle[] {
   }));
 }
 const HOURLY = intraday(50, 60);
-const FINE = intraday(10, 5);
 
-function setup(answers: Partial<Record<FetchInterval, Answer>> = {}) {
+function setup(answers: Partial<Record<'1d' | '1h', Answer>> = {}) {
   let time = Date.parse('2026-12-24T22:00:00Z');   // after the close
-  const all: Record<FetchInterval, Answer> = { '1d': DAILY, '1h': HOURLY, '5m': FINE, ...answers };
+  const all: Record<string, Answer> = { '1d': DAILY, '1h': HOURLY, ...answers };
   const fetchCandles = vi.fn(async (_ticker: string, interval: FetchInterval) => {
     const answer = all[interval];
     if (answer instanceof Error) throw answer;
@@ -40,10 +38,7 @@ function setup(answers: Partial<Record<FetchInterval, Answer>> = {}) {
     db: openDb(':memory:'), hasSecContact: true, manual: { id: 'manual', fetchFacts: async () => [] }, alphaVantage: null, price: null,
     fetchSecJson: async (url) => {
       if (url.endsWith('company_tickers.json')) return TICKERS;
-      return { filings: { recent: {
-        accessionNumber: ['a', 'b'], acceptanceDateTime: ['2026-12-01T12:00:00.000Z', '2026-11-18T21:20:00.000Z'],
-        form: ['8-K', '8-K'], items: ['5.02', '2.02,9.01'], primaryDocument: ['a', 'b'],
-      } } };
+      throw new Error(`Not expected: ${url}`);
     },
     candleSources: [{ id: 'yahoo', fetchCandles }], now: () => new Date(time),
   };
@@ -64,12 +59,11 @@ test('the daily page', async () => {
   for (const line of Object.values(page.lines)) expect(line.at(-1)!.v).not.toBeNull();
   expect(page.levels.length).toBeGreaterThan(0);
   expect(page.levels.length).toBeLessThanOrEqual(9);
-  expect(page.anchoredVwaps.map((a) => a.kind)).toEqual(['ytd', 'high52w', 'low52w', 'earnings']);
-  expect(page.anchoredVwaps[3].anchorT).toBe(Date.UTC(2026, 10, 19) / 1000);
+  expect(page.anchoredVwaps).toEqual([]);   // only the owner starts one
   // Everything that is drawn stands on a candle of the page.
   const times = new Set(page.candles.map((c) => c.t));
   const ends = [...page.trendLines, ...(page.channel ? [page.channel] : [])].flatMap(({ from, to }) => [from.t, to.t]);
-  for (const t of [...ends, ...page.pivots.map((p) => p.t), ...page.anchoredVwaps.map((a) => a.anchorT)]) expect(times).toContain(t);
+  for (const t of [...ends, ...page.pivots.map((p) => p.t)]) expect(times).toContain(t);
 });
 
 test('a stock with 547 days has no 200-week average, and the page says how many weeks there are', async () => {
@@ -93,29 +87,15 @@ test('the 4-hour page joins the hourly candles', async () => {
   expect(page.candles).toEqual(aggregateFourHour(HOURLY));
   expect(page).toMatchObject({ trendLines: [], channel: null, pivots: [] });
   expect(page.levels.length).toBeGreaterThan(0);
-  expect(page.lines.vwapSession!.every((point) => point.v !== null)).toBe(true);
-  const morning = page.candles.length - 2;
-  expect(page.lines.vwapSession![morning].v).toBe(sessionVwap(FINE)[FINE.findIndex((bar) => bar.t === page.candles[morning + 1].t) - 1]);
 });
 
-test('the hourly page reads its VWAP from the 5-minute bars, and from the hourly ones where there are none', async () => {
+test('the hourly page has its own averages, and none of the daily ones', async () => {
   const page = await setup().page('1h');
   expect(page.candles).toEqual(HOURLY);
-  expect(page.lines).not.toHaveProperty('sma200d');
-  const at = HOURLY.length - 3;
-  expect(page.lines.vwapSession![at].v).toBe(sessionVwap(FINE)[FINE.findIndex((bar) => bar.t === HOURLY[at + 1].t) - 1]);
-  expect(page.lines.vwapSession![9].v).toBe(sessionVwap(HOURLY)[9]);
+  expect(Object.keys(page.lines).sort()).toEqual(['cci20', 'ema21', 'ema9', 'volumeAvg50']);
 });
 
-test('a session whose 5-minute bars start late is read from the hourly bars', async () => {
-  const page = await setup({ '5m': FINE.slice(20) }).page('1h');
-  const first = HOURLY.length - sessionsOf(FINE).length * 7;
-  expect(page.lines.vwapSession![first + 3].v).toBe(sessionVwap(HOURLY)[first + 3]);
-});
-
-test('without 5-minute bars the VWAP still has a value, and without hourly ones only the intraday pages fail', async () => {
-  const page = await setup({ '5m': down }).page('1h');
-  expect(page.lines.vwapSession!.map((p) => p.v)).toEqual(sessionVwap(HOURLY));
+test('without hourly candles only the intraday pages fail', async () => {
   for (const answer of [down, null]) {
     const { page: open } = setup({ '1h': answer });
     await expect(open('1h')).rejects.toBeInstanceOf(UpstreamUnavailableError);
@@ -124,14 +104,15 @@ test('without 5-minute bars the VWAP still has a value, and without hourly ones 
   }
 });
 
-test('anchors older than the hourly candles are left out there', async () => {
-  const page = await setup().page('1h');
-  const kinds = page.anchoredVwaps.map((a) => a.kind);
-  expect(kinds).toContain('earnings');
-  expect(kinds).not.toContain('ytd');
-  const earnings = page.anchoredVwaps.find((a) => a.kind === 'earnings')!;
-  expect(earnings.anchorT).toBe(Date.parse('2026-11-19T14:30:00Z') / 1000);
-  expect(earnings.points.findIndex((p) => p.v !== null)).toBe(HOURLY.findIndex((c) => c.t === earnings.anchorT));
+test('an anchor older than the hourly candles is left out there', async () => {
+  const { deps, page } = setup();
+  await addMark('NVDA', 'anchor', DAILY.at(-100)!.t, deps);
+  await addMark('NVDA', 'anchor', DAILY.at(-20)!.t, deps);
+  expect((await page()).anchoredVwaps).toHaveLength(2);
+  const { anchoredVwaps } = await page('1h');
+  expect(anchoredVwaps).toHaveLength(1);
+  expect(anchoredVwaps[0].anchorT).toBe(DAILY.at(-20)!.t + 14.5 * 3600);
+  expect(anchoredVwaps[0].points.findIndex((p) => p.v !== null)).toBe(HOURLY.findIndex((c) => c.t === anchoredVwaps[0].anchorT));
 });
 
 test('marks: an anchor, a level, and a hidden level', async () => {
@@ -147,7 +128,7 @@ test('marks: an anchor, a level, and a hidden level', async () => {
   const daily = await page();
   expect(daily.levels.map((l) => l.id)).not.toContain(hidden.id);
   expect(daily.levels.at(-1)).toMatchObject({ price: 1.5, origin: 'manual', kind: 'support', markId: level.id });
-  const custom = (p: TechnicalPageData) => p.anchoredVwaps.find((a) => a.kind === 'custom')!;
+  const custom = (p: TechnicalPageData) => p.anchoredVwaps[0];
   expect(custom(daily)).toMatchObject({ anchorT: DAILY.at(-1)!.t, markId: anchor.id, last: expect.any(Number) });
   expect(custom(await page('1h')).anchorT).toBe(hour);
   expect(custom(await page('4h')).points.filter((p) => p.v !== null).length).toBeGreaterThan(0);
@@ -226,6 +207,7 @@ test('an opinion is written once for a day and a language', async () => {
   expect(again).toEqual(first);
   expect(await getOpinion('NVDA', 'en', deps)).toEqual(first);
   expect(generate).toHaveBeenCalledTimes(1);
+  generate.mockResolvedValue({ stance: 'neutral', summary: 'א.', trend: 'א.', momentum: 'א.', volume: 'א.', levels: 'א.', watchFor: 'א.' });
   await getOpinion('NVDA', 'he', deps);
   expect(generate).toHaveBeenCalledTimes(2);
   await expect(getOpinion('NVDA', 'en', { ...deps, generate: null })).rejects.toBeInstanceOf(NoGeminiKeyError);

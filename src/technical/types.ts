@@ -11,10 +11,10 @@ export type CandleSourceId = 'yahoo' | 'twelvedata' | 'sample';
 export interface CandleSource { id: CandleSourceId; fetchCandles(ticker: string, interval: FetchInterval): Promise<Candle[] | null>; }
 
 export interface LinePoint { t: number; v: number | null; }
-export const LINE_IDS = ['sma200d', 'sma200w', 'ema21', 'ema9', 'volumeAvg50', 'cci20', 'vwapSession'] as const;
+export const LINE_IDS = ['sma200d', 'sma200w', 'ema21', 'ema9', 'volumeAvg50', 'cci20'] as const;
 export type LineId = typeof LINE_IDS[number];
-export type AnchorKind = 'ytd' | 'high52w' | 'low52w' | 'earnings' | 'custom';
-export interface AnchoredVwap { id: string; kind: AnchorKind; anchorT: number; points: LinePoint[]; last: number | null; markId?: number; }
+/** A VWAP that the owner started at a candle. */
+export interface AnchoredVwap { id: string; anchorT: number; points: LinePoint[]; last: number | null; markId: number; }
 
 /** i counts from the start of the whole daily history, which is longer than the candles of a page. To find the bar on a page, use t. */
 export interface Pivot { i: number; t: number; side: 'high' | 'low'; price: number; }
@@ -38,7 +38,7 @@ export interface Readout {
   nearestSupport: { price: number; pctAway: number; touches: number } | null;
   nearestResistance: { price: number; pctAway: number; touches: number } | null;
   channelPosition: number | null;
-  avwaps: { kind: AnchorKind; anchorT: number; pctAway: number }[];
+  avwaps: { anchorT: number; pctAway: number }[];
 }
 
 export const PIVOT_STRENGTHS = [3, 5, 8] as const;

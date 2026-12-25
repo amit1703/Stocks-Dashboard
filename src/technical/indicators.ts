@@ -74,20 +74,6 @@ export function anchoredVwap(candles: Candle[], anchorIndex: number): Line {
   return candles.map((candle, i) => (anchorIndex < 0 || i < anchorIndex ? null : next(candle)));
 }
 
-/** VWAP that restarts at each New York date. */
-export function sessionVwap(intraday: Candle[]): Line {
-  let session = '';
-  let next = runningVwap();
-  return intraday.map((candle) => {
-    const date = sessionOf(candle.t);
-    if (date !== session) {
-      session = date;
-      next = runningVwap();
-    }
-    return next(candle);
-  });
-}
-
 /** For each coarse candle, the value at the last fine candle that starts before the coarse one ends
  *  (the next coarse candle's t, or t + lastBarSeconds for the last). null when there is none in its session. */
 export function sampleAtBarEnds(coarse: Candle[], fine: Candle[], fineValues: Line, lastBarSeconds: number): Line {

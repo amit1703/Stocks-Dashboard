@@ -3,7 +3,7 @@ import type { Lang } from '@/src/i18n/lang';
 import { GeminiError, type Generate, type Prompt } from '@/src/news/gemini';
 import type { Level, Opinion, Readout, TechnicalPageData, TrendLine } from './types';
 
-export const OPINION_VERSION = 1; // raise it when the prompt changes, to write the opinions again
+export const OPINION_VERSION = 2; // raise it when the prompt changes, to write the opinions again
 
 const BARS_IN_MONTH = 21;
 
@@ -48,7 +48,11 @@ const SYSTEM = 'You read the technical state of one US stock for its owner, who 
   + 'Each field is one or two plain sentences. If sessionComplete is false, say the day is not finished. ';
 const WRITE_IN: Record<Lang, string> = {
   en: 'Write in English.',
-  he: 'Write in Hebrew, keeping tickers, numbers and indicator names in Latin letters.',
+  // Hebrew runs right to left, and Latin words inside it make a sentence hard to follow.
+  he: 'Write in natural Hebrew, without a single Latin letter. Call the stock המניה, never by its ticker or name. '
+    + 'Use these names: ema9 is ממוצע 9 ימים, ema21 is ממוצע 21 ימים, sma200d is ממוצע 200 יום, sma200w is ממוצע 200 שבועות, '
+    + 'cci is מדד המומנטום, relVolume is נפח המסחר ביחס לממוצע, a VWAP is המחיר הממוצע ששולם מאז with the date in Hebrew, channel is תעלה. '
+    + 'Translate every other word of the input too, such as sideways, overbought and neutral.',
 };
 
 const text = z.string().trim().min(1);
@@ -77,16 +81,29 @@ export function opinionPrompt(input: OpinionInput, lang: Lang): Prompt {
       readout: {
         ...readout,
         // pctAway of a level is the level against the close, but here it is the close against the VWAP, so the model gets a clearer name.
-        avwaps: avwaps.map(({ kind, anchorT, pctAway }) => ({ kind, anchorDate: dayOf(anchorT), closePctFromVwap: pctAway })),
+        avwaps: avwaps.map(({ anchorT, pctAway }) => ({ anchorDate: dayOf(anchorT), closePctFromVwap: pctAway })),
       },
     },
     schema: { type: 'object', required: Object.keys(properties), properties },
   };
 }
 
-/** Asks the model once. Throws GeminiError, whose message can be shown to the reader. */
+const hasLatin = (texts: object) => /[A-Za-z]/.test(Object.entries(texts).filter(([key]) => key !== 'stance').map(([, value]) => value).join(' '));
+
+/**
+ * Asks the model once, and once more when a Hebrew answer has Latin letters in it. Throws GeminiError, whose message can
+ * be shown to the reader.
+ */
 export async function writeOpinion(generate: Generate, input: OpinionInput, lang: Lang, model: string, now: Date): Promise<Opinion> {
-  const answer = answerSchema.safeParse(await generate(opinionPrompt(input, lang)));
+  const prompt = opinionPrompt(input, lang);
+  const answer = answerSchema.safeParse(await generate(prompt));
   if (!answer.success) throw new GeminiError('Gemini gave no usable answer.', { cause: answer.error });
-  return { ...answer.data, lang, model, asOfT: Date.parse(input.asOf) / 1000, createdAt: now.toISOString() };
+  let texts = answer.data;
+  if (lang === 'he' && hasLatin(texts)) {
+    const system = `${prompt.system} An earlier answer had Latin letters in it. Write every word in Hebrew letters.`;
+    // The first answer is still a good one, so a second that fails does not take it away.
+    const second = answerSchema.safeParse(await generate({ ...prompt, system }).catch(() => null));
+    if (second.success) texts = second.data;
+  }
+  return { ...texts, lang, model, asOfT: Date.parse(input.asOf) / 1000, createdAt: now.toISOString() };
 }
