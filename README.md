@@ -93,12 +93,15 @@ Up to five headlines about the company are at the bottom of this page. They come
 
 The sources are in `src/news/sources.ts`, the words that decide what counts as macro, policy or AI are in `src/news/topics.ts`, and the order of the stories is decided in `src/news/rank.ts`. Stock-picking columns, articles made by a program and crypto sites come after all other stories; the words and sites are at the top of that file. A filing stands beside the news of its day and not above it. Of Trump's posts, those about the economy, trade, technology or a company in your watchlist are shown; the words are in `src/news/posts.ts`.
 
+Under the summary of "All" is one row about the whole market: the last daily move of the S&P 500 and the Nasdaq, and the VIX, compared with its own last year. The prices come from Yahoo Finance by the same rule as all prices, and each figure has its day. The code is in `src/server/market.ts`. CNN's Fear & Greed and AAII's investor survey are only links, because CNN does not allow programs to collect its index and AAII's site refuses them.
+
 ### Summaries and translation
 
 With `GEMINI_API_KEY`, each filter of the news gets a short summary, and on Hebrew pages the headlines and descriptions are translated. Without it the news works as before.
 
 - Every point of a summary links to the stories it is based on. A point without a story, or with a figure that its stories do not contain, is dropped. That catches invented figures, not every mistake, so check the source.
 - The model sees headlines and short descriptions, not whole articles.
+- The summary of "All" is the wide picture of the market. It gets the stories about the market first (`isAboutMarket` in `src/news/topics.ts`), and a point about one followed company never opens it and appears at most once.
 - Results are stored in `data/app.db`. A summary is written again only when its stories change, and a headline is translated once.
 - The titles, descriptions, publishers and dates of public news are sent to Google, with the tickers of your watchlist that each story mentions. On the free tier Google uses what it receives to improve its products; on the paid tier it does not. Articles from Finnhub are not sent, because its terms do not allow it, so they are not in the summary and stay in English.
 - The headlines at the top of the screen are translated first, 10 of them, and the rest follow in batches of 30. Once Hebrew has been used, new headlines are translated when they arrive, also while the page is in English.

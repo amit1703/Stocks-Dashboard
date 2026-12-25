@@ -4,7 +4,8 @@ import { tidyPosts } from './posts';
 import { rankStories } from './rank';
 import { parseRss } from './rss';
 import { idOf } from './sources';
-import { namesCompany, topicsOf } from './topics';
+import { planSummary, writeSummary } from './summarize';
+import { isAboutMarket, namesCompany, topicsOf } from './topics';
 import type { StoredNewsItem } from './types';
 
 const rss = (items: string) => `\uFEFF<?xml version="1.0"?><rss version="2.0"><channel><title>t</title>${items}</channel></rss>`;
@@ -135,4 +136,37 @@ test('advice, crypto sites and automatic articles come after all real news, howe
 test.each(['S&P Cuts Nvidia’s Credit Rating Over Its Leadership', 'Regulator approves a stock split', 'Cathie Wood’s ARK Buys Archer Aviation Again', 'Bitcoin tops a record as the Fed holds rates'])('%s is news', (title) => {
   const [first] = rankStories([item({ title: 'Better AI stock: Nvidia vs. AMD' }), item({ title, publishedAt: '2026-12-20T12:00:00.000Z' })], ['NVDA'], null, now);
   expect(first.title).toBe(title);
+});
+
+test.each([
+  ['U.S. Stocks Climb as Santa Rally Window Opens', true], ['Update: US Equity Indexes Jump as Big-Tech Software Helps', true],
+  ['Treasury, European Bond Yields Climb After U.S. PCE Data', true], ["VIX Today: What Wall Street's Fear Gauge Is Telling Investors", true],
+  ['Nvidia (NASDAQ: NVDA) Signs a Supply Deal', false], ['Nvidia opens a chip plant in Texas', false], ['5 Dividend Stocks for 2027', false],
+])('%s: about the whole market is %s', (title, expected) => {
+  expect(isAboutMarket(title)).toBe(expected);
+});
+
+test("the summary of 'all' gets the market first, however many company stories rank above it", () => {
+  const companies = Array.from({ length: 20 }, (_, i) => item({ title: `Nvidia thing${i} word${i} topic${i}` }));
+  const market = item({ title: 'Stocks Rise After Trade Truce', general: true, tickers: [], publishedAt: '2026-12-23T20:00:00.000Z' });
+  const old = item({ title: 'Stocks Fall on Tariff Fears', general: true, tickers: [], publishedAt: '2026-12-18T20:00:00.000Z' });
+  const rates = item({ title: 'Senate debates export bill', general: true, tickers: [], topics: ['policy'], publishedAt: '2026-12-21T20:00:00.000Z' });
+  const { stories, categories } = planSummary(rankStories([...companies, market, old, rates], ['NVDA'], null, now), now);
+  const titles = categories.all!.map((number) => stories[number - 1].title);
+  expect(titles.slice(0, 3)).toEqual([market.title, rates.title, old.title]);
+  expect(titles).toHaveLength(15);
+  expect(categories.stocks).toHaveLength(15);
+});
+
+test("in 'all' a point about one company never opens the summary, and at most one is kept", async () => {
+  const ranked = rankStories([
+    item({ title: 'Nvidia signs a supply deal', url: 'https://a.com/1' }), item({ title: 'Nvidia opens a chip plant', url: 'https://a.com/2' }),
+    item({ title: 'Stocks Rise After Trade Truce', url: 'https://a.com/3', general: true, tickers: [] }),
+  ], ['NVDA'], null, now);
+  const plan = planSummary(ranked, now);
+  const numberOf = (title: string) => plan.stories.findIndex((story) => story.title === title) + 1;
+  const points = ['Nvidia signs a supply deal', 'Nvidia opens a chip plant', 'Stocks Rise After Trade Truce'].map((text) => ({ text, stories: [numberOf(text)] }));
+  const summary = await writeSummary(plan, 'en', async () => ({ all: points, stocks: points.slice(0, 2) }));
+  expect(summary.all!.map(({ text }) => text)).toEqual(['Stocks Rise After Trade Truce', 'Nvidia signs a supply deal']);
+  expect(summary.stocks).toHaveLength(2);
 });

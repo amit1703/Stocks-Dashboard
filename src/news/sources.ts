@@ -3,7 +3,7 @@ import type { TickerRow } from '@/src/store/tickers';
 import { parseFilings } from './filings';
 import { isMarketPost } from './posts';
 import { parseRss, plainText, type RssEntry } from './rss';
-import { namesCompany, topicsOf } from './topics';
+import { isAboutMarket, namesCompany, topicsOf } from './topics';
 import type { NewsItem, NewsKind, NewsSourceId } from './types';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -17,6 +17,7 @@ export interface NewsRequest { source: NewsSourceId; load(): Promise<NewsItem[]>
 export const SOURCE_NAMES: Record<NewsSourceId, string> = {
   sec: 'SEC filings', finnhub: 'Finnhub', yahoo: 'Yahoo Finance', fed: 'Federal Reserve',
   nvidia: 'Nvidia newsroom', trump: "Trump's posts", marketwatch: 'MarketWatch',
+  wsj: 'The Wall Street Journal',
 };
 
 async function defaultText(url: string): Promise<string> {
@@ -92,6 +93,11 @@ export function newsRequests(
       .map((entry) => toItem(entry, 'yahoo', 'article', hostOf(entry.link), companies)).filter((item) => item.topics.length > 0) },
     { source: 'marketwatch', load: async () => (await rss('https://feeds.content.dowjones.io/public/rss/mw_topstories'))
       .map((entry) => toItem(entry, 'marketwatch', 'article', 'MarketWatch', companies)).filter((item) => item.topics.length > 0) },
+    // The feeds above are mostly about single companies and personal finance. These two say how the market itself moved.
+    { source: 'yahoo', load: async () => (await rss(yahooUrl('^VIX')))
+      .map((entry) => toItem(entry, 'yahoo', 'article', hostOf(entry.link), companies)).filter((item) => isAboutMarket(item.title)) },
+    { source: 'wsj', load: async () => (await rss('https://feeds.content.dowjones.io/public/rss/RSSMarketsMain'))
+      .map((entry) => toItem(entry, 'wsj', 'article', 'The Wall Street Journal', companies)).filter((item) => item.topics.length > 0 || isAboutMarket(item.title)) },
     ...['press_monetary', 'speeches'].map((feed): NewsRequest => ({ source: 'fed', load: async () =>
       (await rss(`https://www.federalreserve.gov/feeds/${feed}.xml`)).map((entry): NewsItem => {
         const item = toItem(entry, 'fed', 'official', 'Federal Reserve', companies);
