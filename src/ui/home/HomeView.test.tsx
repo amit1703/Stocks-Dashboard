@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import news from '@/fixtures/news.json';
 import newsAi from '@/fixtures/news-ai.json';
 import { sampleInteresting } from '@/fixtures/technical/sampleInteresting';
@@ -63,11 +63,12 @@ test('shows a few lines of every screen, and each part leads to its own', async 
   expect(part('Latest headlines').getByRole('link', { name: 'All news' })).toHaveAttribute('href', '/news');
 });
 
-test('without a report in the coming two weeks there is no part for reports, and the greeting names the next one', async () => {
+test('without a report in the coming two weeks there is no part for reports, and no sentence names a far one', async () => {
   serve({ 'GET /api/watchlist': [item('AAA', 0.01, '2099-02-20')] });
   const { container } = render(<HomeView />);
-  await waitFor(() => expect(container).toHaveTextContent(/Next report: AAA Corp, in \d+ days\./));
+  await within(await screen.findByRole('region', { name: 'Your watchlist' })).findByText('AAA Corp');
   expect(screen.queryByRole('region', { name: 'Next reports' })).toBeNull();
+  expect(container).not.toHaveTextContent(/Next report/);
 });
 
 test('asks the AI model for nothing', async () => {

@@ -30,7 +30,8 @@
   --candle-up: #0fd67c;
   --candle-down: #ff4259;
   --warn: #d9c074;
-  --setup: #e9a352; /* what stands out in a chart: its line, its marks and its sentence */
+  --setup: #e9a352; /* what stands out in a chart: its name, and on the large chart its line and its marks */
+  --guide: #338ced; /* the dashed line of a small chart and the marks on it: the blue of the bars of the fundamentals charts */
   --bar: 57px; /* the height of the top bar with its line, for what sticks under it */
   color-scheme: dark;
 }

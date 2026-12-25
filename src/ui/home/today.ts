@@ -1,11 +1,6 @@
 import type { WatchlistItem } from '@/src/contract/types';
-import { formatDay } from '@/src/i18n/labels';
-import type { Lang } from '@/src/i18n/lang';
-import type { Messages } from '@/src/i18n/messages';
 import { newYorkTime } from '@/src/technical/candles';
 import { newestPriceDay } from '@/src/ui/shell/useWatchlistItems';
-
-export interface Piece { text: string; tone?: 'up' | 'down' | 'mixed' | 'name' | 'setup'; }
 
 export const SOON = 7;             // days before a report in which it is marked
 const REPORTS_AHEAD = 14;          // days in which reports have a part of their own
@@ -35,21 +30,3 @@ const byReport = (items: WatchlistItem[]): WatchlistItem[] =>
 /** The reports of the coming two weeks, the nearest first. */
 export const nearReports = (items: WatchlistItem[], now = Date.now()): WatchlistItem[] =>
   byReport(items).filter(({ nextReport }) => daysUntil(nextReport!.date, now) <= REPORTS_AHEAD);
-
-/**
- * What there is to say about the day, one short sentence each, from the figures alone. What is not known is left out, and
- * so is what the page shows anyway: the market, and the next report when it is near.
- */
-export function aboutToday(items: WatchlistItem[], t: Messages['home'], lang: Lang, now = Date.now()): Piece[][] {
-  const sentences: Piece[][] = [];
-  const moves = movesOf(items);
-  const up = moves.filter(({ price }) => price!.change! > 0).length;
-  if (moves.length > 0) sentences.push(t.listMoved(up, moves.length - up, isOfToday(items, now)));
-
-  const [next] = byReport(items);
-  if (next && nearReports(items, now).length === 0) {
-    const { date, estimated } = next.nextReport!;
-    sentences.push(t.nextReport(next.name, estimated ? t.around(formatDay(date, lang)) : t.inDays(daysUntil(date, now))));
-  }
-  return sentences;
-}

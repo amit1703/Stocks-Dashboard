@@ -10,7 +10,7 @@ import type { CardData, Period } from '@/src/contract/types';
 import { metricLabel, periodLabel } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
-import { axisTicks, formatTick, stackScales, toChartRows } from './chartData';
+import { axisTicks, formatTick, sharedTicks, toChartRows } from './chartData';
 import { ChartTooltip } from './ChartTooltip';
 import { seriesColor } from './seriesStyle';
 
@@ -48,7 +48,10 @@ function dotted(values: (number | null)[]): Set<number> {
   return new Set(values.flatMap((_, i) => (known(i) && (i === last || (!known(i - 1) && !known(i + 1))) ? [i] : [])));
 }
 
-/** Series on the right axis in CARD_DEFS measure something else, so they get their own strip under the main plot. */
+/**
+ * Series on the right axis in CARD_DEFS measure something else. They are lines over the bars, with a scale of their own
+ * on the right. Both scales have zero and every tick on the same grid lines, so only the heights are free to differ.
+ */
 export function MetricChart({ card, periods, count, currency, size = 'small', legendValue = () => false }: {
   card: CardData; periods: Period[]; count: number; currency: string; size?: ChartSize;
   /** Which measures show their latest figure in the legend: those that stand nowhere else on the page. */
@@ -57,16 +60,16 @@ export function MetricChart({ card, periods, count, currency, size = 'small', le
   const lang = useLang();
   const t = useMessages();
   const gradient = useId();
-  const values = toChartRows(card, periods, count);
+  const rows = toChartRows(card, periods, count);
   const shown = CARD_DEFS[card.id].series
     .map((s, i) => ({ ...s, color: seriesColor(i) }))
     .filter((s) => card.series.some((c) => c.metric === s.metric));
-  // A series of the lower strip that is shown alone takes the whole plot.
+  // A series of the right scale that is shown alone takes the left one.
   const alone = shown.every((s) => s.axis === 'right');
   const series = alone ? shown.map((s) => ({ ...s, axis: 'left' as const })) : shown;
   const valuesOn = (axis: 'left' | 'right') => series
     .filter((s) => s.axis === axis)
-    .flatMap((s) => values.map((row) => row[s.metric] as number | null));
+    .flatMap((s) => rows.map((row) => row[s.metric] as number | null));
 
   if ([...valuesOn('left'), ...valuesOn('right')].every((v) => v === null)) {
     return <div className={`flex items-center justify-center text-sm text-muted ${HEIGHTS[size]}`}>{t.noDataInRange}</div>;
@@ -75,26 +78,20 @@ export function MetricChart({ card, periods, count, currency, size = 'small', le
   const hasBars = series.some((s) => s.kind === 'bar');
   // One line alone gets a soft fill under it. More lines would cover each other.
   const filled = !hasBars && series.length === 1;
-  const lowerSeries = series.filter((s) => s.axis === 'right');
-  const upperTicks = axisTicks(valuesOn('left'));
-  const lowerTicks = lowerSeries.length > 0 ? axisTicks(valuesOn('right'), 2, 3) : [];
-  const scales = lowerSeries.length > 0 ? stackScales(upperTicks, lowerTicks) : null;
-  const plotted = (axis: 'left' | 'right', value: number) => (axis === 'right' && scales ? scales.toPlot(value) : value);
-  const rows = scales === null ? values : values.map((row) => ({
-    ...row,
-    ...Object.fromEntries(lowerSeries.map(({ metric }) => {
-      const value = row[metric] as number | null;
-      return [metric, value === null ? null : scales.toPlot(value)];
-    })),
-  }));
-  // A plain space would let Recharts break 'TWD 500B' into two lines.
-  const tickLabel = (value: number, axis: 'left' | 'right') =>
-    formatTick(value, METRIC_UNITS[series.find((s) => s.axis === axis)!.metric], currency).replace(' ', '\u00a0');
-  const tickText = new Map([
-    ...upperTicks.map((v) => [v, 'left', v] as const),
-    ...lowerTicks.map((v) => [plotted('right', v), 'right', v] as const),
-  ].map(([position, axis, v]) => [position, tickLabel(v, axis)]));
-  const axisWidth = Math.ceil(Math.max(...[...tickText.values()].map((t) => t.length)) * DIGIT_WIDTH) + 16;
+  const hasRight = series.some((s) => s.axis === 'right');
+  const ticks = hasRight ? sharedTicks(valuesOn('left'), valuesOn('right')) : { left: axisTicks(valuesOn('left')), right: [] };
+  const axisOf = (side: 'left' | 'right') => {
+    const unit = METRIC_UNITS[series.find((s) => s.axis === side)!.metric];
+    // A tick under zero that is there only for the other scale has no label: nothing of this scale can stand there.
+    const isNegative = valuesOn(side).some((value) => value !== null && value < 0);
+    // A plain space would let Recharts break 'TWD 500B' into two lines.
+    const text = new Map(ticks[side].map((value) => [value, value < 0 && !isNegative ? '' : formatTick(value, unit, currency).replace(' ', '\u00a0')]));
+    return {
+      width: Math.ceil(Math.max(...[...text.values()].map((label) => label.length)) * DIGIT_WIDTH) + 16,
+      domain: [ticks[side][0], ticks[side].at(-1)!], ticks: ticks[side], interval: 0, tick: TICK,
+      tickFormatter: (value: number) => text.get(value) ?? '', axisLine: false, tickLine: false,
+    } as const;
+  };
   const labels = new Map(rows.map((row) => [row.period, periodLabel(row.label, lang)]));
   const tickOf = (key: string) => labels.get(key) ?? key;
   // Every second label on a long range, counted from the end so the latest period keeps its label.
@@ -104,7 +101,7 @@ export function MetricChart({ card, periods, count, currency, size = 'small', le
     const def = series.find((d) => d.metric === s.metric)!;
     return s.points
       .filter((p) => labels.has(p.period) && p.value !== null && p.flags?.includes('possibleSplit'))
-      .map((p) => ({ key: `${s.metric}-${p.period}`, period: p.period, value: plotted(def.axis, p.value!) }));
+      .map((p) => ({ key: `${s.metric}-${p.period}`, period: p.period, value: p.value!, axis: def.axis }));
   });
 
   return (
@@ -112,7 +109,7 @@ export function MetricChart({ card, periods, count, currency, size = 'small', le
       {/* Time runs from left to right in every language. */}
       <div dir="ltr" className={HEIGHTS[size]}>
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={3} barCategoryGap="26%">
+          <ComposedChart data={rows} margin={{ top: 8, right: hasRight ? 0 : 8, bottom: 0, left: 0 }} barGap={3} barCategoryGap="26%">
             <defs>
               <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0" stopColor={series[0].color} stopOpacity={0.28} />
@@ -132,16 +129,8 @@ export function MetricChart({ card, periods, count, currency, size = 'small', le
               minTickGap={6}
               padding={hasBars ? undefined : { left: 12, right: 12 }}
             />
-            <YAxis
-              width={axisWidth}
-              domain={scales?.domain ?? [upperTicks[0], upperTicks.at(-1)!]}
-              ticks={[...tickText.keys()]}
-              interval={0}
-              tick={TICK}
-              tickFormatter={(v: number) => tickText.get(v) ?? ''}
-              axisLine={false}
-              tickLine={false}
-            />
+            <YAxis {...axisOf('left')} />
+            {hasRight && <YAxis yAxisId="right" orientation="right" {...axisOf('right')} />}
             <Tooltip
               content={<ChartTooltip card={card} periods={periods} currency={currency} />}
               cursor={{ fill: 'var(--muted)', fillOpacity: 0.08, stroke: 'var(--muted)', strokeOpacity: 0.3 }}
@@ -159,7 +148,7 @@ export function MetricChart({ card, periods, count, currency, size = 'small', le
                 return (
                   <Bar
                     key={s.metric} dataKey={s.metric} fill={s.color}
-                    maxBarSize={30} radius={[8, 8, 0, 0]} isAnimationActive={false}
+                    maxBarSize={30} radius={[3, 3, 0, 0]} isAnimationActive={false}
                   >
                     {/* The latest period stands out from its history. */}
                     {rows.map((row, i) => <Cell key={row.period} fillOpacity={i === rows.length - 1 ? 1 : 0.5} />)}
@@ -169,7 +158,8 @@ export function MetricChart({ card, periods, count, currency, size = 'small', le
               const dots = dotted(rows.map((row) => row[s.metric] as number | null));
               return (
                 <Line
-                  key={s.metric} dataKey={s.metric} type="monotone" stroke={s.color} strokeWidth={2.5} strokeLinecap="round"
+                  key={s.metric} yAxisId={s.axis === 'right' ? 'right' : 0}
+                  dataKey={s.metric} type="monotone" stroke={s.color} strokeWidth={2.5} strokeLinecap="round"
                   dot={({ cx, cy, index }: { cx?: number; cy?: number; index?: number }) => (dots.has(index!)
                     ? <circle key={index} cx={cx} cy={cy} r={index === Math.max(...dots) ? 4.5 : 3.5} fill={s.color} stroke="var(--bg)" strokeWidth={2} />
                     : <g key={index} />)}
@@ -179,10 +169,9 @@ export function MetricChart({ card, periods, count, currency, size = 'small', le
               );
             })}
             <ReferenceLine y={0} stroke="var(--panel-border)" />
-            {scales && <ReferenceLine y={scales.toPlot(0)} stroke="var(--panel-border)" />}
             {possibleSplits.map((p) => (
               <ReferenceDot
-                key={p.key} x={p.period} y={p.value}
+                key={p.key} yAxisId={p.axis === 'right' ? 'right' : 0} x={p.period} y={p.value}
                 r={5} fill="var(--warn)" stroke="var(--bg)" strokeWidth={2}
               />
             ))}

@@ -47,39 +47,33 @@ function stepFor({ min, max }: Extent, below: number, above: number): number | n
 }
 
 /**
- * Round tick values that include zero and cover every value, using between `min` and `max` steps.
- * The split above and below zero is the one that wastes the least height.
+ * Round ticks for scales that share one plot: each includes zero and covers its values, and all have the same number
+ * of steps above and below zero, between `min` and `max` in all. The split is the one that wastes the least height.
  */
-export function axisTicks(values: (number | null)[], min = 3, max = 6): number[] {
-  const range = extent(values);
-  let best = { score: -1, step: 1, below: 0, total: min };
+function ticksFor(ranges: Extent[], min: number, max: number): number[][] {
+  let best = { score: -1, steps: ranges.map(() => 1), below: 0, total: min };
   for (let total = min; total <= max; total++) {
     for (let below = 0; below <= total; below++) {
-      const step = stepFor(range, below, total - below);
-      if (step === null) continue;
-      const score = (range.max - range.min) / (step * total);
-      if (score > best.score + 1e-9) best = { score, step, below, total };
+      const steps = ranges.map((range) => stepFor(range, below, total - below));
+      if (!steps.every((step) => step !== null)) continue;
+      // A scale without figures has nothing to waste, so it leaves the choice to the others.
+      const score = ranges.reduce((all, { min: low, max: high }, i) => all * (high === low && ranges.length > 1 ? 1 : (high - low) / (steps[i] * total)), 1);
+      if (score > best.score + 1e-9) best = { score, steps, below, total };
     }
   }
-  return Array.from({ length: best.total + 1 }, (_, i) => Number(((i - best.below) * best.step).toPrecision(12)));
+  return best.steps.map((step) => Array.from({ length: best.total + 1 }, (_, i) => Number(((i - best.below) * step).toPrecision(12))));
 }
 
-const LOWER_SHARE = 0.27;
-const GAP_SHARE = 0.09;
+/** Round tick values that include zero and cover every value, using between `min` and `max` steps. */
+export const axisTicks = (values: (number | null)[], min = 3, max = 6): number[] => ticksFor([extent(values)], min, max)[0];
 
 /**
- * Puts a second scale in its own strip under the first one, in one plot and with one tooltip.
- * The plot keeps the scale of the upper ticks; `toPlot` moves a value of the lower scale into the strip.
+ * Ticks for two scales in one plot, such as bars with a line of another measure over them. Zero is on the same grid
+ * line of both, and so is every other tick, so that one set of grid lines serves both and neither starts above zero.
  */
-export function stackScales(upper: number[], lower: number[]): { domain: [number, number]; toPlot: (value: number) => number } {
-  const [top, bottom] = [upper.at(-1)!, upper[0]];
-  const height = (top - bottom) / (1 - LOWER_SHARE - GAP_SHARE);
-  const floor = top - height;
-  const [low, high] = [lower[0], lower.at(-1)!];
-  return {
-    domain: [floor, top],
-    toPlot: (value) => floor + ((value - low) / (high - low)) * height * LOWER_SHARE,
-  };
+export function sharedTicks(left: (number | null)[], right: (number | null)[], min = 3, max = 6): { left: number[]; right: number[] } {
+  const [leftTicks, rightTicks] = ticksFor([extent(left), extent(right)], min, max);
+  return { left: leftTicks, right: rightTicks };
 }
 
 /** formatValue without an empty decimal part: '$50B' instead of '$50.0B'. */
