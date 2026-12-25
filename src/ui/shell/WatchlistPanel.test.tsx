@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { sampleInteresting } from '@/fixtures/technical/sampleInteresting';
 import type { StockPrice, WatchlistItem } from '@/src/contract/types';
+import { MESSAGES } from '@/src/i18n/messages';
 import { addTicker } from './watchlistApi';
 import { WatchlistPanel } from './WatchlistPanel';
 
@@ -26,6 +27,35 @@ test('an empty list shows the empty state', async () => {
   serve([]);
   render(<WatchlistPanel />);
   expect(await screen.findByText(EMPTY)).toBeInTheDocument();
+});
+
+test('the largest words say how many are followed and how they moved on the newest day, and the name of the screen is small above them', async () => {
+  serve(ITEMS);
+  render(<WatchlistPanel />);
+  // AMD's price is of an older day, so it is not counted among those that moved.
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('3 stocks in your watchlist. 1 fell on the last trading day.');
+  expect(screen.getByText('1 fell')).toHaveClass('text-neg');
+  expect(screen.getByRole('status')).toHaveTextContent('Prices from Dec 24.');
+});
+
+test('an empty list and a list that did not load keep the name of the screen as the title', async () => {
+  serve([]);
+  const { unmount } = render(<WatchlistPanel />);
+  await screen.findByText(EMPTY);
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Watchlist');
+  unmount();
+  localStorage.clear();
+  fetchMock.mockReset().mockImplementation(async () => new Response(null, { status: 500 }));
+  render(<WatchlistPanel />);
+  expect(await screen.findByRole('alert')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Watchlist');
+});
+
+test.each([
+  [1, 1, 0, 'מניה אחת במעקב. אחת עלתה ביום המסחר האחרון.'], [9, 6, 3, '9 מניות במעקב. 6 עלו ו-3 ירדו ביום המסחר האחרון.'],
+  [4, 2, 1, '4 מניות במעקב. 2 עלו ואחת ירדה ביום המסחר האחרון.'], [2, 0, 0, '2 מניות במעקב.'],
+])('the title in Hebrew: %i followed, %i up, %i down', (count, up, down, sentence) => {
+  expect(MESSAGES.he.watchlistTitle(count, up, down, false).map(({ text }) => text).join('')).toBe(sentence);
 });
 
 const row = (name: string) => screen.getByText(name).closest('li')!;

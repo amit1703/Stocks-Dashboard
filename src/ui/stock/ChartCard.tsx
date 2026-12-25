@@ -36,7 +36,7 @@ export function ChartCard({ card, page, view, range, className = '' }: {
         <Link
           href={chartPath(page.company.ticker, card.id, view, range)}
           aria-label={t.learnMoreAbout(title)}
-          className="rounded-full bg-panel px-4 py-1.5 text-sm font-medium whitespace-nowrap hover:bg-panel-border"
+          className="py-1.5 text-sm whitespace-nowrap text-muted hover:text-text"
         >
           {t.learnMore}
         </Link>

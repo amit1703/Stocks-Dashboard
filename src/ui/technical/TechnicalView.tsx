@@ -10,6 +10,7 @@ import { earningsCandles } from '@/src/technical/earnings';
 import type { Candle, Level, Mark, TechnicalPageData, Timeframe } from '@/src/technical/types';
 import { Notices } from '@/src/ui/shell/Notices';
 import { StockScreens } from '@/src/ui/shell/StockScreens';
+import { LABEL } from '@/src/ui/shell/type';
 import { WatchlistButton } from '@/src/ui/shell/WatchlistButton';
 import { CandleMenu, type ClickedCandle } from './CandleMenu';
 import { CandleFigures, LineFigures } from './CandleFigures';
@@ -43,7 +44,7 @@ function parseLevelChoices(stored: unknown): Record<string, LevelChoice[]> {
   return Object.fromEntries(Object.entries(stored).map(([ticker, list]) => [ticker, Array.isArray(list) ? list.filter(isChoice) : []]));
 }
 
-const SECTION = 'text-sm font-medium tracking-wide text-muted uppercase';
+const SECTION = LABEL;
 
 /** The technical page of one stock. children: what stands under the figures, such as what the AI adds. */
 export function TechnicalView({ ticker, timeframe, focusOnSetup = false, children }: {
@@ -157,7 +158,7 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
       {/* All that stands over the chart is kept low, so that the candles start near the top of the screen. */}
       <div className="space-y-3">
         <header className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 sm:gap-x-5 sm:pt-3">
-          <h1 className="flex min-w-0 flex-wrap items-baseline gap-x-3 text-3xl font-semibold tracking-tight">
+          <h1 className="flex min-w-0 flex-wrap items-baseline gap-x-3 text-[30px] leading-tight font-light tracking-[-0.01em]">
             {ticker}{' '}
             {page && <span className="text-base font-normal tracking-normal text-muted max-sm:hidden"><Ltr>{page.name}</Ltr></span>}
           </h1>
@@ -178,7 +179,7 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
 
         <section
           ref={section} aria-label={t.chartLabel(ticker)}
-          className={isFull ? 'fixed inset-0 z-50 flex flex-col gap-3 bg-bg p-3 sm:p-5' : 'space-y-3'}
+          className={isFull ? 'fixed inset-0 z-50 flex flex-col gap-3 bg-bg p-3 sm:p-5' : 'wide-part space-y-3'}
         >
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
             <div className="flex items-center justify-between gap-2.5 max-sm:w-full">
@@ -209,7 +210,7 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
           {state === 'failed' && (
             <div role="alert" className={`flex flex-wrap items-center gap-4 ${shown ? '' : `content-center justify-center ${CHART_HEIGHT}`}`}>
               <p className="text-warn">{shown ? t.updateFailed : t.failed}</p>
-              <button type="button" onClick={refetch} className="cursor-pointer rounded-full bg-panel px-5 py-2 text-sm font-medium hover:bg-panel-border">
+              <button type="button" onClick={refetch} className="cursor-pointer rounded-[10px] border border-line px-4 py-2 text-sm font-medium hover:border-faint">
                 {messages.tryAgain}
               </button>
             </div>

@@ -7,6 +7,7 @@ import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { translateNote } from '@/src/i18n/notes';
 import { REVIEW_SECTIONS, type Review } from '@/src/review/types';
 import { ASK_BUTTON, askForReading, LEAD_TEXT, Prose, writtenAt } from '@/src/ui/ai/reading';
+import { LABEL } from '@/src/ui/shell/type';
 
 const urlOf = (ticker: string) => `/api/company/${encodeURIComponent(ticker)}/review`;
 
@@ -44,7 +45,7 @@ function Reading({ ticker, lang }: { ticker: string; lang: Lang }): JSX.Element 
 
   return (
     <section aria-labelledby="ai-review-title" aria-busy={asking}>
-      <h2 id="ai-review-title" className="text-sm font-medium tracking-wide text-muted uppercase">{t.review.title}</h2>
+      <h2 id="ai-review-title" className={LABEL}>{t.review.title}</h2>
       {review ? (
         <>
           <Prose className={`mt-4 ${LEAD_TEXT}`}>{review.summary}</Prose>

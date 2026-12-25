@@ -6,36 +6,33 @@ import type { MarketIndex, WatchlistItem } from '@/src/contract/types';
 import { formatDay, formatToday } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
-import { Sparkline } from '@/src/ui/shell/Sparkline';
-import { Icon } from './icons';
+import { LoadingTitle } from '@/src/ui/shell/LoadingRows';
+import { Sparkline, toneOf } from '@/src/ui/shell/Sparkline';
+import { Sentence, TITLE } from '@/src/ui/shell/type';
 import { aboutToday, timeOfDay } from './today';
 
 const VALUE = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const TONES = { up: 'font-medium text-pos', down: 'font-medium text-neg', name: 'font-medium' };
-const LOOKS = {
-  morning: { colour: 'text-amber', glow: 'var(--amber)' },
-  afternoon: { colour: 'text-blue', glow: 'var(--blue)' },
-  evening: { colour: 'text-violet', glow: 'var(--violet)' },
-};
 
-/** How a large index moved on the last trading day. */
+/** How a large index moved on the last trading day, on one line. */
 function Index({ index: { id, value, change, trend } }: { index: MarketIndex }): JSX.Element {
   const t = useMessages();
   const tone = !change ? 'text-muted' : change > 0 ? 'text-pos' : 'text-neg';
   return (
-    <div className="min-w-0">
-      <p className="text-sm text-muted"><bdi>{t.marketIndexes[id]}</bdi></p>
-      <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
-        <Ltr className={`text-3xl font-semibold tracking-tight ${tone}`}>{formatChange(change, 'pct')}</Ltr>
-        <Ltr className="text-muted">{VALUE.format(value)}</Ltr>
-      </p>
-      <div className="mt-2"><Sparkline values={trend} label={t.priceTrend} /></div>
+    <div className="flex items-center gap-x-2 md:gap-x-3.5">
+      <span className="text-sm text-muted"><bdi>{t.marketIndexes[id]}</bdi></span>
+      <Ltr className={`text-[17px] font-semibold md:text-xl ${tone}`}>{formatChange(change, 'pct')}</Ltr>
+      <Ltr className="text-[15px] text-muted max-md:hidden">{VALUE.format(value)}</Ltr>
+      <Sparkline values={trend} label={t.priceTrend} tone={toneOf(change)} className="h-7 w-11 md:w-22" />
     </div>
   );
 }
 
-/** The top of the home page: a greeting, the day, what there is to say about it, and the market. */
-export function Welcome({ items }: { items: WatchlistItem[] }): JSX.Element {
+/**
+ * The top of the home page. The largest words are what happened in the watchlist, and the greeting stands above them
+ * with the day. Without anything to say about the watchlist, the greeting is the title. Under them: the next report, and
+ * the market on one line. ready: false while the watchlist is on its way, so that one title does not replace another.
+ */
+export function Welcome({ items, ready = true }: { items: WatchlistItem[]; ready?: boolean }): JSX.Element {
   const lang = useLang();
   const t = useMessages();
   const [now, setNow] = useState<Date | null>(null);   // the server does not know the reader's clock
@@ -50,35 +47,32 @@ export function Welcome({ items }: { items: WatchlistItem[] }): JSX.Element {
     return () => { active = false; };
   }, []);
 
-  const part = timeOfDay(now?.getHours() ?? 12);
-  const { colour, glow } = LOOKS[part];
-  const sentences = now ? aboutToday(items, t.home, lang, now.getTime()) : [];
+  const greeting = t.home.greetings[timeOfDay(now?.getHours() ?? 12)];
+  const [main, ...rest] = now ? aboutToday(items, t.home, lang, now.getTime()) : [];
   return (
-    <div className="relative grid grid-cols-1 items-center gap-x-20 gap-y-8 lg:grid-cols-2">
-      {/* A soft light behind the greeting, in the colour of the time of day. */}
-      {now && (
-        <div
-          aria-hidden="true" className="pointer-events-none absolute start-0 -top-10 -z-10 h-96 w-full max-w-4xl opacity-20"
-          style={{ background: `radial-gradient(closest-side, ${glow}, transparent)` }}
-        />
-      )}
-      <div className={now ? '' : 'invisible'}>
-        <p className="text-muted">{formatToday(now ?? new Date(0), lang)}</p>
-        <h1 className={`mt-2 flex items-center gap-x-4 text-4xl font-semibold tracking-tight sm:text-5xl ${colour}`}>
-          <Icon name={part} className="size-9 shrink-0 sm:size-11" />{t.home.greetings[part]}
-        </h1>
-        <p className="mt-4 min-h-14 max-w-[46ch] text-lg leading-relaxed sm:text-xl sm:leading-relaxed">
-          {sentences.map((pieces, i) => (
-            <span key={i}>{i > 0 && ' '}{pieces.map(({ text, tone }, j) => (tone ? <bdi key={j} className={TONES[tone]}>{text}</bdi> : text))}</span>
-          ))}
-        </p>
+    <div>
+      <div className="relative">
+        {!(now && ready) && <LoadingTitle label />}
+        <div className={now && ready ? '' : 'invisible'}>
+          <p className="text-sm text-muted md:text-[15px]">
+            {formatToday(now ?? new Date(0), lang)}{main && <><span aria-hidden="true"> · </span>{greeting}</>}
+          </p>
+          <h1 className={`mt-2.5 max-w-[20em] ${TITLE} md:mt-3.5 lg:text-[56px]`}>
+            {main ? <Sentence pieces={main} /> : greeting}
+          </h1>
+          {rest.length > 0 && (
+            <p className="mt-3 text-[17px] text-muted md:mt-4 md:text-[21px]">
+              {rest.map((pieces, i) => <span key={i}>{i > 0 && ' '}<Sentence pieces={pieces} /></span>)}
+            </p>
+          )}
+        </div>
       </div>
-      <section aria-label={t.marketTitle} className="min-h-32">
+      <section aria-label={t.marketTitle} className="mt-6 flex min-h-7 flex-wrap items-center gap-x-6 gap-y-3.5 md:mt-10 md:gap-x-12">
         {indexes?.length === 0 && <p className="text-muted">{t.marketFailed}</p>}
         {indexes && indexes.length > 0 && (
           <>
-            <div className="flex flex-wrap gap-x-14 gap-y-6">{indexes.map((index) => <Index key={index.id} index={index} />)}</div>
-            <p className="mt-2 text-sm text-muted">{formatDay(indexes[0].asOf, lang)}</p>
+            {indexes.map((index) => <Index key={index.id} index={index} />)}
+            <span className="text-[13px] text-faint">{t.watchlistPrices(formatDay(indexes[0].asOf, lang))}</span>
           </>
         )}
       </section>

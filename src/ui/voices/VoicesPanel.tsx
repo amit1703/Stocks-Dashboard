@@ -7,8 +7,10 @@ import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import { translateNote } from '@/src/i18n/notes';
 import { when } from '@/src/ui/news/Story';
+import { LoadingRows, LoadingTitle } from '@/src/ui/shell/LoadingRows';
 import { stockPath } from '@/src/ui/shell/paths';
-import type { Point, StockTalk, VoicePerson, VoicesPage } from '@/src/voices/types';
+import { LABEL, Sentence, TITLE } from '@/src/ui/shell/type';
+import type { Mood, Point, StockTalk, VoicePerson, VoicesPage } from '@/src/voices/types';
 import { Credit, MOOD_COLOR, Said, type Names } from './parts';
 import { useVoices } from './useVoices';
 
@@ -20,7 +22,7 @@ function Points({ points, names, empty }: { points: Point[]; names: Names; empty
     <ul className="mt-3 space-y-5">
       {points.map(({ text, links }) => (
         <li key={text.en} className="max-w-[62ch]">
-          <p className="text-lg leading-relaxed"><Said text={text} /></p>
+          <p className="text-[19px] leading-relaxed"><Said text={text} /></p>
           <p className="mt-1 flex flex-wrap gap-x-4">{links.map((link) => <Credit key={link.url} link={link} names={names} />)}</p>
         </li>
       ))}
@@ -30,8 +32,8 @@ function Points({ points, names, empty }: { points: Point[]; names: Names; empty
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }): JSX.Element {
   return (
-    <section aria-labelledby={id} className="mt-16">
-      <h2 id={id} className="text-3xl font-semibold tracking-tight">{title}</h2>
+    <section aria-labelledby={id} className="mt-12 border-t border-line pt-6 md:mt-16">
+      <h2 id={id} className={LABEL}>{title}</h2>
       {children}
     </section>
   );
@@ -41,15 +43,15 @@ function Section({ id, title, children }: { id: string; title: string; children:
 function StockTalkRow({ talk: { ticker, name, opinions }, names }: { talk: StockTalk; names: Names }): JSX.Element {
   const t = useMessages().voices;
   return (
-    <li className="grid gap-x-10 gap-y-3 py-6 md:grid-cols-[11rem_minmax(0,1fr)]">
+    <li className="grid gap-x-10 gap-y-3 border-t border-line py-6 md:grid-cols-[11rem_minmax(0,1fr)]">
       <Link href={stockPath(ticker)} className="group min-w-0 self-start">
-        <Ltr className="block text-2xl leading-tight font-medium group-hover:underline rtl:text-right">{ticker}</Ltr>
-        {name !== ticker && <Ltr className="block truncate text-sm text-muted rtl:text-right">{name}</Ltr>}
+        <Ltr className="block text-[21px] leading-tight font-medium group-hover:underline rtl:text-right">{ticker}</Ltr>
+        {name !== ticker && <Ltr className="mt-0.5 block truncate text-[13px] text-muted rtl:text-right">{name}</Ltr>}
       </Link>
       <ul className="grid gap-x-10 gap-y-5 xl:grid-cols-2">
         {opinions.map(({ personId, mood, text, link }) => (
           <li key={personId} className="max-w-[62ch]">
-            <p className="leading-relaxed"><span className={`font-medium ${MOOD_COLOR[mood]}`}>{t.moods[mood]}.</span> <Said text={text} /></p>
+            <p className="leading-relaxed"><span className={`font-semibold ${MOOD_COLOR[mood]}`}>{t.moods[mood]}.</span> <Said text={text} /></p>
             <p className="mt-1"><Credit link={link} names={names} /></p>
           </li>
         ))}
@@ -70,18 +72,18 @@ function PersonPart({ person, page, names }: { person: VoicePerson; page: Voices
   return (
     <li>
       <details className="open:pb-8">
-        <summary className="cursor-pointer py-2 text-xl hover:underline"><h3 className="inline font-medium tracking-tight">{person.name[lang]}</h3></summary>
+        <summary className="cursor-pointer py-2 text-[19px] hover:text-soft"><h3 className="inline font-medium">{person.name[lang]}</h3></summary>
         <a href={person.url} target="_blank" rel="noopener noreferrer" className="text-sm text-muted underline underline-offset-4 hover:text-text">{t.onYouTube(person.channel)}</a>
         {parts.map(({ title, points }) => (
           <div key={title} className="mt-6">
-            <h4 className="text-sm font-medium text-muted">{title}</h4>
+            <h4 className={LABEL}>{title}</h4>
             <Points points={points} names={names} />
           </div>
         ))}
         {view && parts.length === 0 && <p className="mt-4 text-muted">{t.noOutlook}</p>}
         {stocks.length > 0 && (
           <div className="mt-6">
-            <h4 className="text-sm font-medium text-muted">{t.stocksOf}</h4>
+            <h4 className={LABEL}>{t.stocksOf}</h4>
             <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
               {stocks.map(({ ticker, mood }) => (
                 <li key={ticker}>
@@ -124,27 +126,38 @@ export function VoicesPanel(): JSX.Element {
   const picture = page?.picture;
   const stocks = page?.stocks ?? [];
   const nothing = page && !picture && stocks.length === 0;
+  const moodCount = (mood: Mood) => Object.values(picture?.people ?? {}).filter((person) => person.mood === mood).length;
+  const leaning = page ? t.moodsTitle(moodCount('bullish'), moodCount('mixed'), moodCount('bearish'), page.days) : [];
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">{t.title}</h1>
+      {/* With something to say, the name of the screen is small and the largest words are how the investors lean. */}
+      <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-6">
+        <p className={`flex flex-wrap gap-x-1.5 ${LABEL}`}>
+          {leaning.length > 0 && <span role="heading" aria-level={1}>{t.title}</span>}
+          {page?.enabled && page.checkedAt && (
+            <span className="font-normal tracking-normal">{leaning.length > 0 && <span aria-hidden="true">· </span>}{t.checked(when(page.checkedAt, lang))}</span>
+          )}
+        </p>
         {page?.enabled && (
-          <p className="flex items-center gap-4 text-sm text-muted">
-            {page.checkedAt && <span>{t.checked(when(page.checkedAt, lang))}</span>}
-            <button
-              type="button" disabled={page.working} onClick={checkNow}
-              className="min-h-10 cursor-pointer rounded-full bg-panel px-5 text-text hover:bg-panel-border disabled:cursor-default disabled:text-muted"
-            >
-              {page.working ? t.checking : t.checkNow}
-            </button>
-          </p>
+          <button type="button" disabled={page.working} onClick={checkNow} className="min-h-10 cursor-pointer text-sm text-muted hover:text-text disabled:cursor-default disabled:text-faint">
+            {page.working ? t.checking : t.checkNow}
+          </button>
         )}
       </div>
-      {page && <p className="mt-2 max-w-[60ch] text-muted">{t.intro(page.days)}</p>}
+      {leaning.length > 0
+        ? <p className={`mt-1.5 max-w-[20em] ${TITLE} lg:text-[48px]`}><Sentence pieces={leaning} /></p>
+        : (
+          // Hidden while the first answer is on its way, so that one title does not replace another before the eyes.
+          <div className="relative mt-1.5">
+            {!page && !failed && <LoadingTitle />}
+            <h1 className={`${TITLE} lg:text-[48px] ${page || failed ? '' : 'invisible'}`}>{t.title}</h1>
+          </div>
+        )}
+      {page && <p className="mt-4 max-w-[60ch] text-[17px] text-muted">{t.intro(page.days)}</p>}
 
       {failed && <p role="alert" className="mt-8 text-warn">{t.failed}</p>}
-      {!page && !failed && <p className="mt-8 text-muted">{messages.loading}</p>}
+      {!page && !failed && <><p className="sr-only">{messages.loading}</p><LoadingRows className="mt-10" /></>}
       {page?.note && <p role="status" className="mt-8 whitespace-pre-line text-warn">{translateNote(page.note, lang)}</p>}
       {page?.working && (
         <div role="status" className="mt-8">
@@ -161,17 +174,17 @@ export function VoicesPanel(): JSX.Element {
             {page.people.filter(({ id }) => picture.people[id]).map(({ id, name }) => (
               <div key={id}>
                 <dt className="text-sm text-muted">{name[lang]}</dt>
-                <dd className={`text-xl font-medium ${MOOD_COLOR[picture.people[id].mood]}`}>{t.moods[picture.people[id].mood]}</dd>
+                <dd className={`text-[17px] font-semibold ${MOOD_COLOR[picture.people[id].mood]}`}>{t.moods[picture.people[id].mood]}</dd>
               </div>
             ))}
           </dl>
           <div className="mt-10 grid gap-x-16 gap-y-10 lg:grid-cols-2">
             <div>
-              <h3 className="text-xl font-medium">{t.agree}</h3>
+              <h3 className={LABEL}>{t.agree}</h3>
               <Points points={picture.agree} names={names} empty={t.noAgree} />
             </div>
             <div>
-              <h3 className="text-xl font-medium">{t.disagree}</h3>
+              <h3 className={LABEL}>{t.disagree}</h3>
               <Points points={picture.disagree} names={names} empty={t.noDisagree} />
             </div>
           </div>
@@ -180,11 +193,11 @@ export function VoicesPanel(): JSX.Element {
 
       {stocks.length > 0 && (
         <Section id="voices-stocks" title={t.stocks}>
-          <ul className="mt-2">
+          <ul className="mt-4">
             {(allStocks ? stocks : stocks.slice(0, STOCKS_SHOWN)).map((talk) => <StockTalkRow key={talk.ticker} talk={talk} names={names} />)}
           </ul>
           {stocks.length > STOCKS_SHOWN && (
-            <button type="button" onClick={() => setAllStocks(!allStocks)} className="cursor-pointer py-2 text-sm text-muted underline hover:text-text">
+            <button type="button" onClick={() => setAllStocks(!allStocks)} className="mt-1 cursor-pointer py-2 text-sm text-muted hover:text-text">
               {allStocks ? messages.showFewer : messages.showMore(stocks.length - STOCKS_SHOWN)}
             </button>
           )}
@@ -198,7 +211,7 @@ export function VoicesPanel(): JSX.Element {
           </ul>
         </Section>
       )}
-      {!nothing && page && <p className="mt-16 max-w-[70ch] text-sm text-muted">{t.madeBy}</p>}
+      {!nothing && page && <p className="mt-16 max-w-[70ch] text-[13px] text-faint">{t.madeBy}</p>}
     </>
   );
 }

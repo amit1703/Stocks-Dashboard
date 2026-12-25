@@ -46,6 +46,7 @@ const en = {
   inEnglish: 'In English:',
 
   search: 'Search ticker or company',
+  searchOpen: 'Search',
   companies: 'Companies',
   searching: 'Searching…',
   noCompanyFound: 'No company found',
@@ -84,7 +85,15 @@ const en = {
   },
 
   watchlist: 'Watchlist',
-  watchlistIntro: 'The companies you follow. Each one opens to its quarterly numbers or to its price chart.',
+  watchlistShort: 'Watchlist',   // under an icon, in the bar of a phone
+  /** The title of the watchlist screen, in pieces, because the words for up and down are coloured. today: false when the last trading day is over. */
+  watchlistTitle: (count: number, up: number, down: number, today: boolean): Piece[] => [
+    { text: count === 1 ? '1 stock in your watchlist.' : `${count} stocks in your watchlist.` },
+    ...(up + down > 0 ? [{ text: ' ' }] : []),
+    ...(up > 0 ? [{ text: `${up} rose`, tone: 'up' as const }] : []), ...(up > 0 && down > 0 ? [{ text: ' and ' }] : []),
+    ...(down > 0 ? [{ text: `${down} fell`, tone: 'down' as const }] : []),
+    ...(up + down > 0 ? [{ text: today ? ' today.' : ' on the last trading day.' }] : []),
+  ],
   watchlistEmpty: 'Your watchlist is empty. Search for a company to add it.',
   watchlistFailed: 'Could not load your watchlist. Reload the page to try again.',
   watchlistAdd: (ticker: string) => `Add ${ticker} to watchlist`,
@@ -204,7 +213,10 @@ const en = {
   marketTitle: 'The US market',
   marketIndexes: { sp500: 'S&P 500', nasdaq: 'Nasdaq' },
   marketFailed: 'The state of the market is not available right now.',
-  newsIntro: 'Your companies, the economy, politics and AI. Every line links to its source.',
+  /** The largest words of the news screen when there is no summary. isNew: counted since the last visit, and otherwise all that is shown. */
+  newsCount: (count: number, isNew: boolean): string => (isNew
+    ? count === 0 ? 'Nothing new since your last visit.' : count === 1 ? '1 new headline since your last visit.' : `${count} new headlines since your last visit.`
+    : count === 1 ? '1 headline from the last 7 days.' : `${count} headlines from the last 7 days.`),
   newsUpdated: (time: string) => `Updated ${time}`,
   updating: 'Updating…',
   refresh: 'Refresh',
@@ -244,6 +256,15 @@ const en = {
     waiting: (count: number) => (count === 1 ? '1 video is waiting for its summary.' : `${count} videos are waiting for their summary.`),
     empty: 'Nothing was summarized yet.',
     moods: { bullish: 'Bullish', bearish: 'Bearish', mixed: 'Mixed', none: 'Did not say' } satisfies Record<Mood, string>,
+    /** The largest words of the screen: how many of the investors are of each mood, in pieces, because the moods are coloured. Nothing when no one has a mood. */
+    moodsTitle: (bullish: number, mixed: number, bearish: number, days: number): Piece[] => {
+      const parts: Piece[] = [
+        ...(bullish > 0 ? [{ text: `${bullish} bullish`, tone: 'up' as const }] : []), ...(mixed > 0 ? [{ text: `${mixed} mixed`, tone: 'mixed' as const }] : []),
+        ...(bearish > 0 ? [{ text: `${bearish} bearish`, tone: 'down' as const }] : []),
+      ];
+      if (parts.length === 0) return [];
+      return [...parts.flatMap((part, i) => (i === 0 ? [part] : [{ text: i === parts.length - 1 ? ' and ' : ', ' }, part])), { text: ` in the videos of the last ${days} days.` }];
+    },
     onMarket: 'On the market',
     together: 'The general picture',
     agree: 'Where they agree',
@@ -463,7 +484,12 @@ const en = {
       backToList: 'Back to Technical',
       interesting: {
         title: 'Interesting charts',
-        intro: 'Stocks whose daily chart shows something now: first your watchlist, then the companies with strong reports, and then other large stocks. The dashed line is the price or the average that it is about, and the dots are where the price touched it. The same line is on the chart that opens. This describes what happened and is not advice.',
+        /** The title of the screen once charts were found, in pieces, because their number is coloured. own: how many are of the watchlist. */
+        found: (count: number, own: number): Piece[] => [
+          { text: count === 1 ? '1 chart' : `${count} charts`, tone: 'setup' }, { text: count === 1 ? ' stands out now' : ' stand out now' },
+          { text: own === 0 ? '.' : own < count ? `, ${own} of them in your watchlist.` : count === 1 ? ', in your watchlist.' : ', all in your watchlist.' },
+        ],
+        intro: 'The dashed line is the price or the average that it is about, and the dots are where the price touched it. The same line is on the chart that opens. This describes what happened and is not advice.',
         loading: 'Checking the charts of your watchlist and of the large stocks…',
         progress: (done: number, all: number) => `Checked ${done} of ${all} stocks. The list grows as the prices arrive.`,
         none: 'No chart stands out right now.',
@@ -570,6 +596,7 @@ const he: Messages = {
   inEnglish: 'באנגלית:',
 
   search: 'חיפוש לפי סימול או שם חברה',
+  searchOpen: 'חיפוש',
   companies: 'חברות',
   searching: 'מחפש…',
   noCompanyFound: 'לא נמצאה חברה',
@@ -606,7 +633,14 @@ const he: Messages = {
   },
 
   watchlist: 'רשימת מעקב',
-  watchlistIntro: 'החברות שבמעקב. ליד כל חברה יש כפתור למספרים שלה לפי רבעונים וכפתור לגרף המחיר.',
+  watchlistShort: 'מעקב',
+  watchlistTitle: (count, up, down, today) => [
+    { text: count === 1 ? 'מניה אחת במעקב.' : `${count} מניות במעקב.` },
+    ...(up + down > 0 ? [{ text: ' ' }] : []),
+    ...(up > 0 ? [{ text: up === 1 ? 'אחת עלתה' : `${up} עלו`, tone: 'up' as const }] : []), ...(up > 0 && down > 0 ? [{ text: down === 1 ? ' ו' : ' ו-' }] : []),
+    ...(down > 0 ? [{ text: down === 1 ? 'אחת ירדה' : `${down} ירדו`, tone: 'down' as const }] : []),
+    ...(up + down > 0 ? [{ text: today ? ' היום.' : ' ביום המסחר האחרון.' }] : []),
+  ],
   watchlistEmpty: 'רשימת המעקב ריקה. אפשר לחפש חברה ולהוסיף אותה.',
   watchlistFailed: 'לא ניתן היה לטעון את רשימת המעקב. אפשר לרענן את העמוד ולנסות שוב.',
   watchlistAdd: (ticker) => `הוספת ${ticker} לרשימת המעקב`,
@@ -724,7 +758,9 @@ const he: Messages = {
   marketTitle: 'השוק בארה״ב',
   marketIndexes: { sp500: 'S&P 500', nasdaq: 'נאסד״ק' },
   marketFailed: 'מצב השוק לא זמין כרגע.',
-  newsIntro: isolateLatin('החברות שבמעקב, הכלכלה, הפוליטיקה ו-AI. כל שורה מקשרת למקור שלה.'),
+  newsCount: (count, isNew) => (isNew
+    ? count === 0 ? 'אין כותרות חדשות מאז הביקור האחרון.' : count === 1 ? 'כותרת חדשה אחת מאז הביקור האחרון.' : `${count} כותרות חדשות מאז הביקור האחרון.`
+    : count === 1 ? 'כותרת אחת מ-7 הימים האחרונים.' : `${count} כותרות מ-7 הימים האחרונים.`),
   newsUpdated: (time) => `עודכן: ${time}`,
   updating: 'מעדכן…',
   refresh: 'רענון',
@@ -764,6 +800,17 @@ const he: Messages = {
     waiting: (count) => (count === 1 ? 'סרטון אחד מחכה לסיכום.' : `${count} סרטונים מחכים לסיכום.`),
     empty: 'עדיין אין סיכומים.',
     moods: { bullish: 'שורי', bearish: 'דובי', mixed: 'מעורב', none: 'אין אמירה ברורה' },
+    moodsTitle: (bullish, mixed, bearish, days) => {
+      const parts: Piece[] = [
+        ...(bullish > 0 ? [{ text: bullish === 1 ? 'אחד שורי' : `${bullish} שוריים`, tone: 'up' as const }] : []),
+        ...(mixed > 0 ? [{ text: mixed === 1 ? 'אחד מעורב' : `${mixed} מעורבים`, tone: 'mixed' as const }] : []),
+        ...(bearish > 0 ? [{ text: bearish === 1 ? 'אחד דובי' : `${bearish} דוביים`, tone: 'down' as const }] : []),
+      ];
+      if (parts.length === 0) return [];
+      // "ו" joins the word after it, and takes a hyphen before a number.
+      const and = (next: Piece) => (/^\d/.test(next.text) ? ' ו-' : ' ו');
+      return [...parts.flatMap((part, i) => (i === 0 ? [part] : [{ text: i === parts.length - 1 ? and(part) : ', ' }, part])), { text: ` בסרטונים של ${days} הימים האחרונים.` }];
+    },
     onMarket: 'על השוק',
     together: 'התמונה הכללית',
     agree: 'על מה מסכימים',
@@ -978,7 +1025,11 @@ const he: Messages = {
       backToList: 'חזרה למסך הטכני',
       interesting: {
         title: 'גרפים מעניינים',
-        intro: 'מניות שקורה עכשיו משהו בגרף היומי שלהן: קודם רשימת המעקב שלך, אחריה חברות עם דוחות חזקים, ובסוף שאר המניות הגדולות. הקו המקווקו הוא המחיר או הממוצע שמדובר בו, והנקודות הן המקומות שבהם המחיר נגע בו. אותו קו מופיע גם בגרף שנפתח. זה תיאור של מה שקרה, ולא המלצה.',
+        found: (count, own) => [
+          { text: count === 1 ? 'גרף אחד' : `${count} גרפים`, tone: 'setup' }, { text: count === 1 ? ' בולט עכשיו' : ' בולטים עכשיו' },
+          { text: own === 0 ? '.' : own < count ? `, ${own === 1 ? 'אחד' : own} מהם ברשימה שלך.` : count === 1 ? ', והוא ברשימה שלך.' : ', כולם ברשימה שלך.' },
+        ],
+        intro: 'הקו המקווקו הוא המחיר או הממוצע שמדובר בו, והנקודות הן המקומות שבהם המחיר נגע בו. אותו קו מופיע גם בגרף שנפתח. זה תיאור של מה שקרה, ולא המלצה.',
         loading: 'בודק את הגרפים של רשימת המעקב ושל המניות הגדולות…',
         progress: (done, all) => `נבדקו ${done} מתוך ${all} מניות. הרשימה מתארכת ככל שהמחירים מגיעים.`,
         none: 'אין כרגע גרף שבולט במיוחד.',

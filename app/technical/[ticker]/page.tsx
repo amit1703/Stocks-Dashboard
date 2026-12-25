@@ -14,7 +14,7 @@ export default async function TechnicalPage({ params, searchParams }: Props) {
   const ticker = tickerFromParam((await params).ticker);
   const query = (await searchParams) ?? {};
   return (
-    <main className="mx-auto max-w-[1760px] px-5 pb-24 sm:px-8 xl:px-12">
+    <main className="mx-auto max-w-[1296px] px-5 pb-24 sm:px-8 xl:px-12">
       {/* The key starts anew when moving from one company to another. */}
       <TechnicalView key={ticker} ticker={ticker} timeframe={timeframeFromQuery(query)} focusOnSetup={query.view === 'setup'}>
         <OpinionCard ticker={ticker} />

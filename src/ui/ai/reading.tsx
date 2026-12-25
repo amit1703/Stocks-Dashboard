@@ -33,4 +33,4 @@ export function Prose({ children, className }: { children: string; className?: s
 }
 
 export const LEAD_TEXT = 'max-w-[52rem] text-2xl leading-snug font-medium tracking-tight sm:text-[2rem] sm:leading-[1.3]';
-export const ASK_BUTTON = 'mt-5 cursor-pointer rounded-full bg-panel px-5 py-2 text-sm font-medium hover:bg-panel-border disabled:cursor-default disabled:opacity-50';
+export const ASK_BUTTON = 'mt-5 cursor-pointer rounded-[10px] border border-line px-4 py-2 text-sm font-medium hover:border-faint disabled:cursor-default disabled:opacity-50';

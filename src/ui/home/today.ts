@@ -5,7 +5,7 @@ import type { Messages } from '@/src/i18n/messages';
 import { newYorkTime } from '@/src/technical/candles';
 import { newestPriceDay } from '@/src/ui/shell/useWatchlistItems';
 
-export interface Piece { text: string; tone?: 'up' | 'down' | 'name'; }
+export interface Piece { text: string; tone?: 'up' | 'down' | 'mixed' | 'name' | 'setup'; }
 
 export const SOON = 7;             // days before a report in which it is marked
 const REPORTS_AHEAD = 14;          // days in which reports have a part of their own

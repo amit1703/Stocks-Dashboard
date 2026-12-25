@@ -8,55 +8,55 @@
 @import "./fonts.css";
 
 /*
- * Design tokens. Use them as var(--name) or as Tailwind colours: bg-panel, text-muted, border-panel-border, text-pos…
- * The page is open: parts are set apart by space and type size, not by boxes or rules.
- * The surfaces are neutral, so that colour appears only where it says something: which series a mark
- * belongs to (seriesStyle.ts), whether a number went up or down, or which part of the home page this is.
+ * Design tokens. Use them as var(--name) or as Tailwind colours: bg-panel, text-muted, border-line, text-pos…
+ * The page is open: parts are set apart by space, type size and a thin line, not by boxes.
+ * The surfaces are warm greys, so that colour appears only where it says something: which series a mark
+ * belongs to (seriesStyle.ts), whether a number went up or down, or what stands out in a chart.
  */
 :root {
-  --bg: #0b0c0e;
-  --panel: #15171a;
-  --panel-border: #26292e;
-  --rule: #5c616b;
-  --grid: #16181c;
-  --text: #eceef1;
-  --muted: #969ba6;
-  --accent: #eceef1;
-  --pos: #57b87b;
-  --neg: #ec6a5e;
+  --bg: #0f0f0e;
+  --panel: #191917;
+  --panel-border: #2a2926;
+  --line: #242321; /* a thin line between rows and under the top bar */
+  --rule: #62605a;
+  --grid: #181816;
+  --text: #edece8;
+  --soft: #c9c6be; /* second to the text: the line of a small chart, a name beside a figure */
+  --muted: #9a978f;
+  --faint: #827f78; /* the least important words that are still read: a note under a part */
+  --pos: #6bb886;
+  --neg: #e58578;
   /* The candles, volume and levels of the technical chart are brighter than figures in the text. */
   --candle-up: #0fd67c;
   --candle-down: #ff4259;
-  --warn: #ecd06f;
-  --setup: #ffa63d; /* what stands out in a chart: its line, its marks and its sentence */
-  /* The parts of the home page, and its greeting by the time of day. Far from the green and red of figures. */
-  --blue: #6cabf5;
-  --amber: #f0b465;
-  --violet: #b3a0f7;
-  --teal: #58c7cf;
-  --rose: #ee92b8;
+  --warn: #d9c074;
+  --setup: #e9a352; /* what stands out in a chart: its line, its marks and its sentence */
+  --bar: 57px; /* the height of the top bar with its line, for what sticks under it */
   color-scheme: dark;
+}
+
+@media (width >= 48rem) {
+  :root {
+    --bar: 69px;
+  }
 }
 
 @theme inline {
   --color-bg: var(--bg);
   --color-panel: var(--panel);
   --color-panel-border: var(--panel-border);
+  --color-line: var(--line);
   --color-rule: var(--rule);
   --color-grid: var(--grid);
   --color-text: var(--text);
+  --color-soft: var(--soft);
   --color-muted: var(--muted);
-  --color-accent: var(--accent);
+  --color-faint: var(--faint);
   --color-pos: var(--pos);
   --color-neg: var(--neg);
   --color-warn: var(--warn);
-  --color-blue: var(--blue);
-  --color-amber: var(--amber);
-  --color-violet: var(--violet);
-  --color-teal: var(--teal);
-  --color-rose: var(--rose);
   --color-setup: var(--setup);
-  --font-sans: 'Heebo', system-ui, sans-serif;
+  --font-sans: 'Assistant', system-ui, sans-serif;
   /* Headings share the text font. The name is kept so that the heading classes need no change. */
   --font-serif: var(--font-sans);
 }
@@ -65,18 +65,115 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;
   /* On a Hebrew page some fonts switch to small old-style digits. Keep the digits of the charts. */
   font-feature-settings: 'locl' 0;
 }
 
 /*
- * On a touch screen a button or a menu link takes a finger over at least 44 by 44 pixels, however small it is drawn.
+ * A part that needs the width, such as the technical chart, is wider than the column of the page on a wide screen:
+ * as wide as the pages were before the column was narrowed (up to 1664 px), and centred on the column.
+ */
+@utility wide-part {
+  @media (width >= 81rem) {
+    margin-inline: min(0px, calc((1200px - min(100vw - 6rem, 1664px)) / 2));
+  }
+}
+
+/*
+ * A list whose soft surface under the pointer travels between its rows. TrailList says where the surface is, in the
+ * four variables, and whether it is on. It is drawn behind the rows, so that their lines and words stay above it.
+ */
+@utility trail {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 0;
+    width: var(--trail-w, 0);
+    height: var(--trail-h, 0);
+    transform: translate(var(--trail-x, 0), var(--trail-y, 0));
+    border-radius: 12px;
+    background: var(--panel);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms;
+  }
+
+  &[data-trail]::before {
+    opacity: 1;
+  }
+
+  &[data-trail='moving']::before {
+    transition:
+      opacity 150ms,
+      transform 200ms cubic-bezier(0.3, 0, 0.2, 1),
+      width 200ms cubic-bezier(0.3, 0, 0.2, 1),
+      height 200ms cubic-bezier(0.3, 0, 0.2, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::before,
+    &[data-trail='moving']::before {
+      transition: none;
+    }
+  }
+}
+
+/*
+ * A grey bar that stands where words or a figure will be, in LoadingRows. It breathes softly, unless the reader asked
+ * for less motion.
+ */
+@utility skeleton {
+  border-radius: 6px;
+  background: var(--panel-border);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: skeleton 1.2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes skeleton {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/*
+ * A small chart draws itself once, from left to right, when it first appears, and then it is still.
+ * Only for a reader who did not ask for less motion.
+ */
+@utility draw-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: draw-in 700ms cubic-bezier(0.3, 0, 0.2, 1) both;
+  }
+}
+
+@keyframes draw-in {
+  from {
+    clip-path: inset(-20% 100% -20% -20%);
+  }
+  to {
+    clip-path: inset(-20%);
+  }
+}
+
+/*
+ * On a touch screen a button, a menu link or a link that is drawn as a button takes a finger over at least 44 by 44
+ * pixels, however small it is drawn.
  * It is in the base layer, so that an utility such as `absolute` or `sticky` still decides where the button stands.
  */
 @layer base {
   @media (pointer: coarse) {
-    :is(button:not(.cursor-help), nav a, a.rounded-full) {
+    :is(button:not(.cursor-help), nav a, a.rounded-full, a.rounded-\[10px\]) {
       position: relative;
 
       &::after {

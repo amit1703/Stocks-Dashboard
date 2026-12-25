@@ -4,6 +4,7 @@ import sample from '@/fixtures/news.json';
 import ai from '@/fixtures/news-ai.json';
 import { LanguageProvider } from '@/src/i18n/LanguageProvider';
 import { stripIsolates } from '@/src/i18n/bidi';
+import { MESSAGES } from '@/src/i18n/messages';
 import { NewsPanel } from './NewsPanel';
 
 const respond = (body: unknown, ok = true) => ({ ok, status: ok ? 200 : 500, json: async () => body }) as Response;
@@ -45,6 +46,30 @@ test('without a key the news shows as before, with one line on how to add summar
   render(<NewsPanel />);
   expect(await screen.findByText(/Add GEMINI_API_KEY/)).toBeInTheDocument();
   expect(screen.queryByRole('region', { name: 'Summary' })).toBeNull();
+});
+
+test('without a summary the largest words say how much is new, and the name of the screen is the small title above them', async () => {
+  render(<NewsPanel />);
+  expect(await screen.findByText('2 new headlines since your last visit.')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('News');
+  await userEvent.click(screen.getByRole('button', { name: 'Macro' }));
+  expect(screen.getByText('Nothing new since your last visit.')).toBeInTheDocument();
+});
+
+test('with a summary its first point is the largest words, and the count is not shown', async () => {
+  fetchMock.mockImplementation(answer(ai.en));
+  render(<NewsPanel />);
+  const [first, ...others] = within(await screen.findByRole('region', { name: 'Summary' })).getAllByRole('listitem');
+  expect(first).toHaveClass('font-light');
+  others.forEach((point) => expect(point).not.toHaveClass('font-light'));
+  expect(screen.queryByText(/since your last visit\./)).toBeNull();
+});
+
+test.each([
+  [0, true, 'אין כותרות חדשות מאז הביקור האחרון.'], [1, true, 'כותרת חדשה אחת מאז הביקור האחרון.'], [5, true, '5 כותרות חדשות מאז הביקור האחרון.'],
+  [1, false, 'כותרת אחת מ-7 הימים האחרונים.'], [12, false, '12 כותרות מ-7 הימים האחרונים.'],
+])('the count in Hebrew: %i, new %s', (count, isNew, sentence) => {
+  expect(MESSAGES.he.newsCount(count, isNew)).toBe(sentence);
 });
 
 test('each filter shows its own summary, with links to the sources', async () => {

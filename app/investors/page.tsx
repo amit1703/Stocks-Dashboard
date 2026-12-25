@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** What the investors in src/voices/people.ts say in their videos. */
 export default function InvestorsPage() {
   return (
-    <main className="mx-auto max-w-[1760px] px-5 py-8 pb-24 sm:px-8 sm:py-12 xl:px-12">
+    <main className="mx-auto max-w-[1296px] px-5 py-8 pb-24 sm:px-8 sm:py-12 xl:px-12">
       <VoicesPanel />
     </main>
   );

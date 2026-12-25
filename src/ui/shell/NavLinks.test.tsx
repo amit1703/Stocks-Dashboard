@@ -38,6 +38,18 @@ test.each(['/stock/NVDA', '/stock/NVDA/revenue', '/technical/NVDA', '/technical/
   expect(links(pathname).hrefs).toMatchObject({ Fundamentals: '/stock', Technical: '/technical' });
 });
 
+test('the line under the open screen is one mark, which can travel to another screen, and without an open screen there is none', () => {
+  path.current = '/news';
+  const { rerender, container } = render(<NavLinks />);
+  const mark = () => container.querySelector('nav > span[aria-hidden="true"]');
+  expect(mark()).toBeInTheDocument();
+  // Once the mark is placed, the link no longer draws a line of its own.
+  expect(screen.getByRole('link', { name: 'News' })).not.toHaveClass('before:bg-text');
+  path.current = '/glossary';
+  rerender(<NavLinks />);
+  expect(mark()).toBeNull();
+});
+
 test('the bar is in Hebrew', () => {
   path.current = '/technical';
   render(<LanguageProvider lang="he"><NavLinks /></LanguageProvider>);

@@ -86,7 +86,7 @@ export function LayersMenu({ timeframe, on, onChange, anchors, onRemoveAnchor, b
     <div ref={wrapper} className="relative">
       <button
         ref={button} type="button" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => setOpen(!open)}
-        className="flex cursor-pointer items-center gap-2 rounded-full bg-panel px-4 py-2 text-sm whitespace-nowrap hover:bg-panel-border"
+        className="flex cursor-pointer items-center gap-2 rounded-[10px] border border-line px-3.5 py-2 text-sm whitespace-nowrap hover:border-faint"
       >
         {t.layers}
         <span className="text-muted"><Ltr>{`${offered.filter((id) => on.includes(id)).length}/${offered.length}`}</Ltr></span>

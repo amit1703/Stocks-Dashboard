@@ -3,7 +3,7 @@ import { HomeView } from '@/src/ui/home/HomeView';
 /** A short picture of everything. Each part leads to its own screen. */
 export default function Home() {
   return (
-    <main className="mx-auto max-w-[1760px] px-5 py-8 pb-24 sm:px-8 sm:py-12 xl:px-12">
+    <main className="mx-auto max-w-[1296px] px-5 pt-7 pb-16 sm:px-8 md:pt-22 md:pb-18 xl:px-12">
       <HomeView />
     </main>
   );

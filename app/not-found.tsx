@@ -7,10 +7,10 @@ import { useMessages } from '@/src/i18n/LanguageProvider';
 export default function NotFound() {
   const t = useMessages();
   return (
-    <main className="mx-auto max-w-[1760px] space-y-4 px-5 pt-8 pb-24 sm:px-8 sm:pt-12 xl:px-12">
+    <main className="mx-auto max-w-[1296px] space-y-4 px-5 pt-8 pb-24 sm:px-8 sm:pt-12 xl:px-12">
       <h1 className="text-4xl font-semibold tracking-tight">{t.pageNotFound}</h1>
       <p className="text-muted">{t.pageNotFoundBody}</p>
-      <Link href="/" className="inline-block rounded-full bg-panel px-5 py-2.5 font-medium hover:bg-panel-border">{t.toHome}</Link>
+      <Link href="/" className="inline-block rounded-[10px] border border-line px-4 py-2.5 font-medium hover:border-faint">{t.toHome}</Link>
     </main>
   );
 }

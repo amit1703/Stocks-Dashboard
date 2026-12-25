@@ -41,16 +41,16 @@ export function StockView({ page, strength, review, voices, news }: {
       </div>
       <GroupNav
         label={t.chartGroups} sections={sections}
-        className={`sticky top-[116px] z-30 -mx-5 mt-8 px-5 sm:mx-0 sm:px-0 lg:top-[72px] lg:col-start-1 lg:row-start-2 lg:py-1.5 ${bar}`}
+        className={`sticky top-(--bar) z-30 -mx-5 mt-8 px-5 sm:mx-0 sm:px-0 lg:col-start-1 lg:row-start-2 lg:py-1.5 ${bar}`}
       />
       {(review || voices) && (
         <div className="mt-8 space-y-16 lg:col-span-2 lg:row-start-3">
-          {review && <div id={REVIEW} className="scroll-mt-44 lg:scroll-mt-40">{review}</div>}
-          {voices && <div id={VOICES} className="scroll-mt-44 lg:scroll-mt-40">{voices}</div>}
+          {review && <div id={REVIEW} className="scroll-mt-28 lg:scroll-mt-36">{review}</div>}
+          {voices && <div id={VOICES} className="scroll-mt-28 lg:scroll-mt-36">{voices}</div>}
         </div>
       )}
       {/* On a phone the controls stand above the charts. On a desktop they stay under the search bar, beside the links to the parts of the page. */}
-      <div className={`mt-12 flex items-center py-1.5 lg:sticky lg:top-[72px] lg:z-30 lg:col-start-2 lg:row-start-2 lg:mt-8 ${bar}`}>
+      <div className={`mt-12 flex items-center py-1.5 lg:sticky lg:top-(--bar) lg:z-30 lg:col-start-2 lg:row-start-2 lg:mt-8 ${bar}`}>
         <ViewControls
           view={view}
           range={range}
@@ -61,7 +61,7 @@ export function StockView({ page, strength, review, voices, news }: {
       </div>
       <div className="mt-8 space-y-16 lg:col-span-2 lg:row-start-4 lg:mt-16">
         <CardGrid page={page} view={view} range={range} />
-        {news && <div id={NEWS} className="scroll-mt-44 lg:scroll-mt-40">{news}</div>}
+        {news && <div id={NEWS} className="scroll-mt-28 lg:scroll-mt-36">{news}</div>}
       </div>
     </div>
   );

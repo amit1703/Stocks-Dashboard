@@ -20,9 +20,10 @@ export function MiniChart({ closes, guide, touches = [], label }: {
   const points = (line: (number | null)[]) => line.flatMap((value, i) => (value === null ? [] : `${x(i).toFixed(1)},${y(value).toFixed(1)}`)).join(' ');
   const shared = { fill: 'none', vectorEffect: 'non-scaling-stroke', strokeLinejoin: 'round' } as const;
   return (
-    <svg role="img" aria-label={label} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className="block size-full">
+    <svg role="img" aria-label={label} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className="draw-in block size-full">
       {guide && <polyline points={points(guide)} {...shared} stroke="var(--setup)" strokeWidth={1.5} strokeDasharray="5 4" />}
-      <polyline points={points(closes)} {...shared} stroke="#338ced" strokeWidth={2} />
+      {/* The price is grey, so that the line it is compared with is the only colour. */}
+      <polyline points={points(closes)} {...shared} stroke="var(--soft)" strokeWidth={1.5} />
       {/* Lines without length and with round ends: circles would be stretched with the picture. */}
       {touches.map(({ i, price }) => (
         <path key={i} d={`M${x(i).toFixed(1)} ${y(price).toFixed(1)}h0`} {...shared} stroke="var(--setup)" strokeWidth={6} strokeLinecap="round" />

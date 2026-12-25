@@ -5,7 +5,8 @@ import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Credit, MOOD_COLOR, Said, type Names } from '@/src/ui/voices/parts';
 import { fetchStoredVoices } from '@/src/ui/voices/useVoices';
 import type { Picture, Point, VoicesPage } from '@/src/voices/types';
-import { HomePart } from './HomePart';
+import { LABEL } from '@/src/ui/shell/type';
+import { HomePart, PartLoading, PartNote } from './HomePart';
 
 interface Line extends Point { kind: 'agree' | 'disagree' | null }
 
@@ -17,7 +18,7 @@ export function mainPoints({ agree, disagree, people }: Picture): Line[] {
 }
 
 /** What is stored about the videos. New ones are found by the timer of the server and by the Investors screen. */
-export function HomeInvestors(): JSX.Element {
+export function HomeInvestors({ className }: { className?: string }): JSX.Element {
   const lang = useLang();
   const { loading, voices: t, home } = useMessages();
   const [page, setPage] = useState<VoicesPage | null>(null);
@@ -32,26 +33,31 @@ export function HomeInvestors(): JSX.Element {
   const picture = page?.picture;
   const names: Names = Object.fromEntries(page?.people.map(({ id, name }) => [id, name]) ?? []);
   return (
-    <HomePart id="investors" tint="violet" title={home.investors} more={{ name: home.investorsMore, href: '/investors' }}>
-      {failed && <p role="alert" className="py-4 text-warn">{t.failed}</p>}
-      {!failed && !picture && <p className="py-4 text-muted">{page ? t.empty : loading}</p>}
+    <HomePart id="investors" title={home.investors} more={{ name: home.investorsMore, href: '/investors' }} className={className}>
+      {failed && <PartNote alert>{t.failed}</PartNote>}
+      {!failed && !page && <PartLoading rows={2}>{loading}</PartLoading>}
+      {!failed && page && !picture && <PartNote>{t.empty}</PartNote>}
       {page && picture && (
         <>
-          <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2" aria-label={t.onMarket}>
-            {page.people.filter(({ id }) => picture.people[id]).map(({ id, name }) => (
-              <li key={id}>{name[lang]} <span className={`ms-1 inline-block rounded-full bg-panel px-3 py-0.5 text-sm font-medium ${MOOD_COLOR[picture.people[id].mood]}`}>{t.moods[picture.people[id].mood]}</span></li>
-            ))}
-          </ul>
-          <ul className="mt-5 space-y-5">
+          <div className="flex flex-wrap gap-x-16 gap-y-8 border-t border-line pt-5">
+            {/* Who expects what, then where they agree and where they differ, side by side on a wide screen. */}
+            <ul aria-label={t.onMarket} className="flex min-w-0 flex-[1_1_13.75rem] flex-col gap-y-2.5">
+              {page.people.filter(({ id }) => picture.people[id]).map(({ id, name }) => (
+                <li key={id} className="flex justify-between gap-x-4">
+                  <span>{name[lang]}</span>
+                  <span className={`font-semibold ${MOOD_COLOR[picture.people[id].mood]}`}>{t.moods[picture.people[id].mood]}</span>
+                </li>
+              ))}
+            </ul>
             {mainPoints(picture).map(({ kind, text, links }) => (
-              <li key={text.en} className="max-w-[62ch]">
-                {kind && <p className="text-sm font-medium text-violet">{home[kind]}</p>}
-                <p className="text-lg leading-relaxed"><Said text={text} /></p>
-                <p className="mt-1 flex flex-wrap gap-x-4">{links.map((link) => <Credit key={link.url} link={link} names={names} />)}</p>
-              </li>
+              <div key={text.en} className="min-w-0 flex-[1.6_1_20rem]">
+                {kind && <h3 className={`${LABEL} mb-2`}>{home[kind]}</h3>}
+                <p className="text-lg leading-[1.55]"><Said text={text} /></p>
+                <p className="mt-2.5 flex flex-wrap gap-x-4">{links.map((link) => <Credit key={link.url} link={link} names={names} />)}</p>
+              </div>
             ))}
-          </ul>
-          <p className="mt-4 text-sm text-muted">{home.byAi}</p>
+          </div>
+          <p className="mt-6 text-[13px] text-faint">{home.byAi}</p>
         </>
       )}
     </HomePart>

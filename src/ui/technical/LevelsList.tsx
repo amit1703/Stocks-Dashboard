@@ -10,7 +10,7 @@ import { addMark, removeMark } from './technicalApi';
 import { formatBarDate } from './time';
 import { useMarkChange } from './useMarkChange';
 
-const PILL = 'cursor-pointer rounded-full bg-panel px-3 py-1 text-sm hover:bg-panel-border disabled:cursor-default disabled:opacity-60';
+const PILL = 'cursor-pointer rounded-[10px] border border-line px-3 py-1 text-sm hover:border-faint disabled:cursor-default disabled:opacity-60';
 
 /** Every level, highest first, with the price among them, and what the owner can do about each. */
 export function LevelsList({ page, marks, onChanged }: {
@@ -92,7 +92,7 @@ export function LevelsList({ page, marks, onChanged }: {
         <input
           type="number" min="0.01" step="any" required dir="ltr" inputMode="decimal"
           aria-label={t.levelPrice} placeholder={t.levelPrice} value={price} onChange={(event) => setPrice(event.target.value)}
-          className="w-52 rounded-full bg-panel px-4 py-1.5 text-sm placeholder:text-muted rtl:placeholder:text-right"
+          className="w-52 rounded-[10px] border border-line bg-transparent px-3.5 py-1.5 text-sm placeholder:text-muted hover:border-faint focus:border-faint focus:outline-none rtl:placeholder:text-right"
         />
         <button type="submit" disabled={busy} className={`${PILL} px-4 py-1.5`}>{t.addLevel}</button>
       </form>
