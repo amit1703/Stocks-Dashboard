@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { parseFilings, parseResultsTimes } from './filings';
+import { tidyPosts } from './posts';
 import { rankStories } from './rank';
 import { parseRss } from './rss';
 import { idOf } from './sources';
@@ -78,14 +79,31 @@ test('joins articles about one story and keeps different stories apart', () => {
   expect(stories.map((s) => s.others.length)).toEqual([1, 0]);
 });
 
-test('filings come before articles, and stock-picking columns come last', () => {
+test('a filing has no advantage over the news of its day, and stock-picking columns come last', () => {
   const stories = rankStories([
     item({ title: 'Better AI stock: Nvidia vs. AMD' }), item({ title: 'Nvidia signs a supply deal' }),
-    item({ title: 'NVIDIA CORP: Quarterly results (8-K)', kind: 'filing' }),
-    item({ title: 'Apple changes how to pay for a phone', tickers: [{ ticker: 'NVDA', named: false }] }),
+    item({ title: 'NVIDIA CORP: Company report (8-K)', kind: 'filing' }),
+    item({ title: 'NVIDIA CORP: Quarterly results (8-K)', kind: 'filing', publishedAt: '2026-12-22T12:00:00.000Z' }),
+    item({ title: 'Senate debates export bill', general: true, tickers: [] }),
   ], ['NVDA'], null, now);
-  expect(stories[0].kind).toBe('filing');
-  expect(stories[1].title).toBe('Nvidia signs a supply deal');
+  expect(stories.map(({ title }) => title)).toEqual([
+    'Nvidia signs a supply deal', 'Senate debates export bill', 'NVIDIA CORP: Company report (8-K)', 'NVIDIA CORP: Quarterly results (8-K)', 'Better AI stock: Nvidia vs. AMD']);
+  expect(stories.map(({ weak }) => weak ?? false)).toEqual([false, false, false, false, true]);
+});
+
+test('of Trump\'s posts, those about the economy or a company are kept, without the addresses in them', () => {
+  const post = (title: string, over: Partial<StoredNewsItem> = {}) => item({ title, source: 'trump', kind: 'official', general: true, tickers: [], ...over });
+  const kept = tidyPosts([
+    post('Witkoff, Kushner oversee Russia-Ukraine prisoner exchange:', { summary: 'Witkoff, Kushner oversee Russia-Ukraine prisoner exchange: https://abcnews.com/trade-deal/oil' }),
+    post('We are about to win the war with Iran'), post('RT @someone Tariffs are great'),
+    post('I have just signed a 100% Tariff on Coal Imports'),
+    post('Gulf oil exports hit pre-war levels: https://news.com/oil', { summary: 'Gulf oil exports hit pre-war levels: https://news.com/oil' }),
+    post('Tariffs work! PRESIDENT DJT This company pays', { summary: 'Tariffs work! PRESIDENT DJTThis company pays: https://news.com' }),
+    post('Thank you Nebius!', { tickers: [{ ticker: 'NBIS', named: true }] }),
+    item({ title: 'Read https://a.com/x' }),
+  ]);
+  expect(kept.map(({ title, summary }) => [title, summary])).toEqual([
+    ['I have just signed a 100% Tariff on Coal Imports', ''], ['Gulf oil exports hit pre-war levels', ''], ['Tariffs work! PRESIDENT DJT This company pays', ''], ['Thank you Nebius!', ''], ['Read https://a.com/x', '']]);
 });
 
 test('new means seen since the previous visit, except older news of a company starred since', () => {
@@ -104,7 +122,8 @@ test('advice, crypto sites and automatic articles come after all real news, howe
     { title: '4 Stocks With Over 50% Upside to Buy Before 2027' }, { title: '5 Stocks Jim Cramer Has Warned Are Too Expensive' },
     { title: 'Nvidia (NVDA) Outperforms Broader Market: What You Need to Know' }, { title: "Nvidia Laps the Stock Market: Here's Why" },
     { title: 'Nvidia (NVDA) Stock May Trade Below Fair Value' }, { title: '1 "Magnificent Seven" Stock to Buy Ahead of 2027, and 1 to Sell' },
-    { title: 'Nvidia Stock And 2 Picks For Growth' }, { title: 'Nvidia Stock Is a Buy for the Billions It Makes' }, { title: 'How Tariffs Will Impact Nvidia (NVDA) Investors' },
+    { title: 'Nvidia Stock And 2 Picks For Growth' }, { title: '8 Best Long-Term Stocks Billionaires Hold' }, { title: 'Top AI Stocks for 2027' }, { title: 'Why Microsoft (MSFT) Outpaced the Stock Market Today' }, { title: 'Bull of the Day: Marvell Technology (MRVL)' },
+    { title: 'Why Alphabet Ranked Seventh', summary: 'Our ranking of the 8 Best Long-Term Stocks To Buy According to a fund put Alphabet in seventh place.' }, { title: 'Nvidia Stock Is a Buy for the Billions It Makes' }, { title: 'How Tariffs Will Impact Nvidia (NVDA) Investors' },
     { title: 'Bitcoin rally lifts Nvidia', publisher: 'cryptoprowl.com' }, { title: 'Nvidia miners gain', publisher: 'beincrypto.com' },
     { title: 'Nvidia a year on', publisher: 'SeekingAlpha' }, { title: 'Nvidia at a glance', publisher: 'The Motley Fool' },
   ];

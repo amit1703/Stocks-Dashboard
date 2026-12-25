@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { TickerRow } from '@/src/store/tickers';
 import { parseFilings } from './filings';
+import { isMarketPost } from './posts';
 import { parseRss, plainText, type RssEntry } from './rss';
 import { namesCompany, topicsOf } from './topics';
 import type { NewsItem, NewsKind, NewsSourceId } from './types';
@@ -47,9 +48,6 @@ function toItem(entry: RssEntry, source: NewsSourceId, kind: NewsKind, publisher
     tickers: about.map(({ ticker, name }) => ({ ticker, named: namesCompany(entry.title, ticker, name) })),
   };
 }
-
-// Of Trump's posts, only those about the economy, trade, wars, technology or a company in the watchlist are kept.
-const MARKET_POST = /\b(tariffs?|trade (deal|war|talks|agreement)|interest rates?|inflation|the fed|federal reserve|stock market|s&p 500|nasdaq|china|taiwan|iran|russia|ukraine|ceasefire|sanctions?|oil|gas prices|chips?|semiconductors?|artificial intelligence|data centers?|nvidia|ai)\b/i;
 
 const yahooUrl = (symbol: string) =>
   `https://feeds.finance.yahoo.com/rss/2.0/headline?s=${encodeURIComponent(symbol)}&region=US&lang=en-US`;
@@ -105,6 +103,6 @@ export function newsRequests(
     }) },
     { source: 'trump', load: async () => (await rss('https://www.trumpstruth.org/feed'))
       .map((entry) => toItem(entry, 'trump', 'official', 'Donald Trump, Truth Social', companies))
-      .filter((item) => !item.title.startsWith('RT @') && (MARKET_POST.test(`${item.title} ${item.summary}`) || item.tickers.length > 0)) },
+      .filter(isMarketPost) },
   ];
 }

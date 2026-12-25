@@ -11,21 +11,23 @@ import { useNews } from './useNews';
 import { useNewsAi } from './useNewsAi';
 
 const SHORT = 10;
+const MORE = 20;
 
 function Section({ title, stories, translations }: { title: string; stories: NewsStory[]; translations: Translations }): JSX.Element | null {
   const t = useMessages();
-  const [open, setOpen] = useState(false);
+  const [shown, setShown] = useState(SHORT);
+  const left = stories.length - shown;
   if (stories.length === 0) return null;
   return (
     <section aria-label={title} className="mt-8">
       <h2 className="pb-1 text-sm font-medium tracking-wide text-muted uppercase">{title} ({stories.length})</h2>
       {/* Not wider than a line is read, which also keeps Hebrew and English stories near each other. */}
       <ul className="max-w-[52rem]">
-        {(open ? stories : stories.slice(0, SHORT)).map((story) => <Story key={story.id} story={story} translation={translations[story.id]} />)}
+        {stories.slice(0, shown).map((story) => <Story key={story.id} story={story} translation={translations[story.id]} />)}
       </ul>
       {stories.length > SHORT && (
-        <button type="button" onClick={() => setOpen(!open)} className="cursor-pointer py-2 text-sm text-muted underline hover:text-text">
-          {open ? t.showFewer : t.showMore(stories.length - SHORT)}
+        <button type="button" onClick={() => setShown(left > 0 ? shown + MORE : SHORT)} className="cursor-pointer py-2 text-sm text-muted underline hover:text-text">
+          {left > 0 ? t.showMore(Math.min(left, MORE)) : t.showFewer}
         </button>
       )}
     </section>

@@ -16,12 +16,6 @@ const REPORTS_PATIENCE = 4000;  // milliseconds
 // Only for DATA_MODE=fixtures. In memory: changes are lost on restart.
 let sampleTickers = ['NVDA', 'NBIS'];
 
-const growthOf = (page: CompanyPageData): number | null => {
-  // A company that reports only once a year has no quarterly growth.
-  const { tiles } = page.quarterly.periods.length > 0 ? page.quarterly : page.annual;
-  return tiles.find((t) => t.id === 'revenueGrowthYoY')?.value ?? null;
-};
-
 function toItem(ticker: string, more: { name?: string; page?: CompanyPageData | null; quote: Quote | null; nextReport: NextReport | null }): WatchlistItem {
   const { page, quote, nextReport } = more;
   const { trend, ...price } = quote ?? { trend: [] };
@@ -31,7 +25,6 @@ function toItem(ticker: string, more: { name?: string; page?: CompanyPageData | 
     price: 'value' in price ? price : null,
     priceTrend: trend,
     nextReport,
-    revenueGrowthYoY: page ? growthOf(page) : null,
   };
 }
 

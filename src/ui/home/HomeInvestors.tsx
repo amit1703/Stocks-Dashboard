@@ -16,7 +16,7 @@ export function mainPoints({ agree, disagree, people }: Picture): Line[] {
   return Object.values(people).flatMap(({ macro, companies }) => [...macro, ...companies].slice(0, 1)).slice(0, 2).map((p) => ({ ...p, kind: null }));
 }
 
-/** What is stored about the videos. New ones are found by the timer of the server and by the Today screen. */
+/** What is stored about the videos. New ones are found by the timer of the server and by the Investors screen. */
 export function HomeInvestors(): JSX.Element {
   const lang = useLang();
   const { loading, voices: t, home } = useMessages();
@@ -32,7 +32,7 @@ export function HomeInvestors(): JSX.Element {
   const picture = page?.picture;
   const names: Names = Object.fromEntries(page?.people.map(({ id, name }) => [id, name]) ?? []);
   return (
-    <HomePart id="investors" tint="violet" title={home.investors} more={{ name: home.investorsMore, href: '/today' }}>
+    <HomePart id="investors" tint="violet" title={home.investors} more={{ name: home.investorsMore, href: '/investors' }}>
       {failed && <p role="alert" className="py-4 text-warn">{t.failed}</p>}
       {!failed && !picture && <p className="py-4 text-muted">{page ? t.empty : loading}</p>}
       {page && picture && (

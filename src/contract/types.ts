@@ -56,5 +56,4 @@ export interface WatchlistItem {
   price: StockPrice | null;
   priceTrend: number[];             // closing prices of the last three months, oldest first
   nextReport: NextReport | null;
-  revenueGrowthYoY: number | null;  // of the latest reported period, from the last visit to the company
 }

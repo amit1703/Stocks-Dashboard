@@ -52,7 +52,7 @@ export function Welcome({ items }: { items: WatchlistItem[] }): JSX.Element {
 
   const part = timeOfDay(now?.getHours() ?? 12);
   const { colour, glow } = LOOKS[part];
-  const sentences = now ? aboutToday(indexes ?? [], items, t.home, now.getTime()) : [];
+  const sentences = now ? aboutToday(items, t.home, lang, now.getTime()) : [];
   return (
     <div className="relative grid grid-cols-1 items-center gap-x-20 gap-y-8 lg:grid-cols-2">
       {/* A soft light behind the greeting, in the colour of the time of day. */}

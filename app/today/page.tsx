@@ -1,17 +1,6 @@
-import type { Metadata } from 'next';
-import { MESSAGES } from '@/src/i18n/messages';
-import { getLang } from '@/src/i18n/server';
-import { VoicesPanel } from '@/src/ui/voices/VoicesPanel';
+import { redirect } from 'next/navigation';
 
-export async function generateMetadata(): Promise<Metadata> {
-  return { title: MESSAGES[await getLang()].voices.title };
-}
-
-/** What the investors in src/voices/people.ts say in their videos. */
+/** The former address of the investors screen. */
 export default function TodayPage() {
-  return (
-    <main className="mx-auto max-w-[1760px] px-5 py-8 pb-24 sm:px-8 sm:py-12 xl:px-12">
-      <VoicesPanel />
-    </main>
-  );
+  redirect('/investors');
 }

@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { sampleInteresting } from '@/fixtures/technical/sampleInteresting';
 import type { StockPrice, WatchlistItem } from '@/src/contract/types';
 import { addTicker } from './watchlistApi';
 import { WatchlistPanel } from './WatchlistPanel';
@@ -8,9 +9,9 @@ const EMPTY = 'Your watchlist is empty. Search for a company to add it.';
 const price = (value: number, change: number, day = '24'): StockPrice =>
   ({ value, change, currency: 'USD', asOf: `2026-12-${day}T00:00:00.000Z`, high52w: 300, low52w: 50, source: 'yahoo' });
 const ITEMS: WatchlistItem[] = [
-  { ticker: 'NVDA', name: 'NVIDIA Corp', price: price(212.4, -0.012), priceTrend: [200, 215, 212.4], revenueGrowthYoY: 1.03, nextReport: { date: '2027-02-24', estimated: true } },
-  { ticker: 'SNOW', name: 'Snowflake Inc', price: null, priceTrend: [], revenueGrowthYoY: -0.05, nextReport: null },
-  { ticker: 'AMD', name: 'Advanced Micro Devices', price: price(241.1, 0.034, '23'), priceTrend: [230, 241.1], revenueGrowthYoY: null, nextReport: { date: '2027-02-02', estimated: false } },
+  { ticker: 'NVDA', name: 'NVIDIA Corp', price: price(212.4, -0.012), priceTrend: [200, 215, 212.4], nextReport: { date: '2027-02-24', estimated: true } },
+  { ticker: 'SNOW', name: 'Snowflake Inc', price: null, priceTrend: [], nextReport: null },
+  { ticker: 'AMD', name: 'Advanced Micro Devices', price: price(241.1, 0.034, '23'), priceTrend: [230, 241.1], nextReport: { date: '2027-02-02', estimated: false } },
 ];
 const fetchMock = vi.fn();
 
@@ -30,7 +31,7 @@ test('an empty list shows the empty state', async () => {
 const row = (name: string) => screen.getByText(name).closest('li')!;
 const order = () => screen.getAllByRole('listitem').map((li) => within(li).getByText(/^[A-Z]{3,4}$/).textContent);
 
-test('a row shows price, daily change, price line, growth and next report, and links to both screens', async () => {
+test('a row shows price, daily change, price line and next report, and links to both screens', async () => {
   serve(ITEMS);
   render(<WatchlistPanel />);
   await screen.findByText('NVIDIA Corp');
@@ -41,13 +42,24 @@ test('a row shows price, daily change, price line, growth and next report, and l
   expect(nvda.getByText('$212.40')).toBeInTheDocument();
   expect(nvda.getByText('-1.2%')).toHaveClass('text-neg');
   expect(nvda.getByRole('img', { name: 'Price over the last three months' })).toBeInTheDocument();
-  expect(nvda.getByText('Revenue +103.0% in a year')).toBeInTheDocument();
   expect(nvda.getByText('Next report around Feb 24')).toBeInTheDocument();
   expect(within(row('Advanced Micro Devices')).getByText('+3.4%')).toHaveClass('text-pos');
   expect(within(row('Advanced Micro Devices')).getByText('Next report Feb 2')).toBeInTheDocument();
   const snow = within(row('Snowflake Inc'));
   expect(snow.getByText('—')).toBeInTheDocument();
   expect(snow.queryByText(/Next report/)).toBeNull();
+});
+
+test('a stock whose chart stands out now says so, and leads to that chart', async () => {
+  const [found] = sampleInteresting().stocks;
+  serve(ITEMS);
+  fetchMock.mockImplementation(async (url: string) => Response.json(url.startsWith('/api/technical/interesting')
+    ? { ...sampleInteresting(), stocks: [{ ...found, ticker: 'AMD', own: true, group: 'nearBreakout' }, { ...found, ticker: 'NVDA', own: false }] } : ITEMS));
+  render(<WatchlistPanel />);
+  expect(await screen.findByRole('link', { name: 'Close to a breakout' })).toHaveAttribute('href', '/technical/AMD?view=setup');
+  expect(within(row('NVIDIA Corp')).getAllByRole('link')).toHaveLength(2);
+  // Stored prices alone, so that opening the list does not load those of every large stock.
+  expect(fetchMock.mock.calls.map(([url]) => url).filter((url) => url.includes('interesting'))).toEqual(['/api/technical/interesting?strength=5&stored=1']);
 });
 
 test('the day of the prices stands once above the list, and in a row only where it is older', async () => {

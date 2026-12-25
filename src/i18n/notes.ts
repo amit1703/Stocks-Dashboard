@@ -89,7 +89,7 @@ const RULES: Rule[] = [
   ['The Gemini limit is used up for now. Try again later.', 'המכסה של Gemini נגמרה כרגע. אפשר לנסות שוב מאוחר יותר.'],
   ['Gemini could not be reached.', 'לא ניתן היה להתחבר ל-Gemini.'],
   ['Gemini gave no usable answer.', 'לא התקבלה תשובה תקינה מ-Gemini.'],
-  // The videos of the Today screen
+  // The videos of the Investors screen
   ['Add GEMINI_API_KEY to .env.local to see what is said in the videos.', `כדי לראות מה נאמר בסרטונים צריך להוסיף מפתח לקובץ ההגדרות.${settingLine('GEMINI_API_KEY')}`],
   ['The daily number of videos was reached. The others will be summarized tomorrow.', 'הגענו למספר הסרטונים היומי. האחרים יסוכמו מחר.'],
   ['Some channels could not be checked.', 'חלק מהערוצים לא נבדקו.'],

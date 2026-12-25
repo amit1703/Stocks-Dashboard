@@ -6,6 +6,7 @@ import { formatDay } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { useStored } from '@/src/ui/technical/useStored';
 import { Segmented } from './ViewControls';
+import { useOwnSetups } from './useOwnSetups';
 import { newestPriceDay, useWatchlistItems } from './useWatchlistItems';
 import { removeTicker, saveOrder } from './watchlistApi';
 import { WatchlistRow } from './WatchlistRow';
@@ -25,6 +26,7 @@ export function WatchlistPanel(): JSX.Element {
   const lang = useLang();
   const t = useMessages();
   const { items, setItems, updating, error: loadError } = useWatchlistItems();
+  const setups = useOwnSetups(!updating);
   const [saveError, setError] = useState<string | null>(null);
   const [sort, setSort] = useStored('watchlist-sort', parseSort);
   const [ordering, setOrdering] = useState(false);
@@ -80,7 +82,7 @@ export function WatchlistPanel(): JSX.Element {
           <ul className={`-mx-4 mt-2 ${canOrder && ordering ? '' : 'gap-x-12 xl:grid xl:grid-cols-2'}`}>
             {shown.map((item, i) => (
               <WatchlistRow
-                key={item.ticker} item={item} pricesDay={pricesDay} onRemove={() => remove(item.ticker)}
+                key={item.ticker} item={item} setup={setups[item.ticker]} pricesDay={pricesDay} onRemove={() => remove(item.ticker)}
                 move={canOrder && ordering ? {
                   up: i > 0 ? () => swap(i, i - 1) : undefined,
                   down: i < shown.length - 1 ? () => swap(i, i + 1) : undefined,
