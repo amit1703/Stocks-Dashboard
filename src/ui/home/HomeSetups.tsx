@@ -14,9 +14,9 @@ import { HomePart } from './HomePart';
 
 const SHOWN = 3;
 
-/** The first ones of the Technical screen, in its order: breakouts, then those close to one, and so on. */
+/** The first ones of the Technical screen, in its order: those of the watchlist, and in each part breakouts, then those close to one, and so on. */
 export const topSetups = (stocks: InterestingStock[]): InterestingStock[] =>
-  [...stocks].sort((a, b) => SETUP_GROUPS.indexOf(a.group) - SETUP_GROUPS.indexOf(b.group)).slice(0, SHOWN);
+  [...stocks].sort((a, b) => Number(b.own) - Number(a.own) || SETUP_GROUPS.indexOf(a.group) - SETUP_GROUPS.indexOf(b.group)).slice(0, SHOWN);
 
 export function HomeSetups(): JSX.Element {
   const lang = useLang();
@@ -33,13 +33,14 @@ export function HomeSetups(): JSX.Element {
         <>
           {stocks.length === 0 && waiting === 0 && <p className="py-4 text-muted">{t.none}</p>}
           <ul className="-mx-4 mt-2">
-            {topSetups(stocks).map(({ ticker, name, group, events, closes, guide, touches }) => (
+            {topSetups(stocks).map(({ ticker, name, own, group, events, closes, guide, touches }) => (
               <li key={ticker}>
                 <Link href={setupPath(ticker)} className="flex items-center gap-x-6 rounded-3xl px-4 py-3 hover:bg-panel">
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-baseline gap-x-3">
                       <Ltr className="text-xl leading-tight font-medium">{name}</Ltr>
                       <span className="text-sm text-teal">{t.groups[group]}</span>
+                      {own && <span className="text-sm text-muted">{t.own}</span>}
                     </span>
                     <span className="mt-1 block text-sm leading-relaxed">{t.event(events[0], asOf.complete)}</span>
                   </span>

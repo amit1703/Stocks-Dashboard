@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { fromCloses, syntheticDaily } from '@/fixtures/technical/synthetic';
 import { openDb } from '@/src/store/db';
+import { addTicker } from '@/src/store/watchlist';
 import { BIG_STOCKS } from '@/src/technical/bigStocks';
 import { interestingChartsSchema, technicalPageDataSchema } from '@/src/technical/schema';
 import { DEFAULT_SETTINGS, type Candle } from '@/src/technical/types';
@@ -42,6 +43,16 @@ test('the stocks that stand out are kept, and the ones without prices are named,
   expect(found.stocks).toEqual([expect.objectContaining({ ticker: 'NVDA', name: 'NVIDIA', close: DAILY.at(-1)!.c, oldPricesT: null })]);
   expect(found.stocks[0].events).toContainEqual({ kind: 'volume', ratio: expect.any(Number), movePct: expect.any(Number) });
   expect(second).not.toHaveBeenCalled();
+});
+
+test('the watchlist is scanned first by the same rules, and a stock that is also a big one only once', async () => {
+  const { deps, list, fetchCandles } = setup((ticker) => (['NVDA', 'V', 'ZETA'].includes(ticker) ? LOUD : quiet));
+  for (const ticker of ['ZETA', 'NVDA', 'RKT']) addTicker(deps.db, ticker);
+  const { stocks, ownScanned, scanned } = await list();
+  expect(stocks.map(({ ticker, own }) => [ticker, own])).toEqual([['ZETA', true], ['NVDA', true], ['V', false]]);
+  expect([ownScanned, scanned]).toEqual([3, COUNT + 2]);
+  expect(fetchCandles.mock.calls.slice(0, 3).map(([ticker]) => ticker)).toEqual(['ZETA', 'NVDA', 'RKT']);
+  expect(fetchCandles).toHaveBeenCalledTimes(COUNT + 2);
 });
 
 test('a few stocks are asked for at a time, and none again within the hour', async () => {
