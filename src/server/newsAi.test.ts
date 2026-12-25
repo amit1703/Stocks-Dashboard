@@ -1,11 +1,13 @@
 // @vitest-environment node
-import { GeminiError, type Prompt } from '@/src/news/gemini';
+import { LIMIT_REACHED } from '@/src/ai/spending';
+import { GeminiError, SpendingLimitError, type Prompt } from '@/src/news/gemini';
 import type { NewsItem } from '@/src/news/types';
 import { openDb } from '@/src/store/db';
 import { deleteNewsBefore, listTranslations, saveNews, setNewsState } from '@/src/store/news';
 import { addTicker } from '@/src/store/watchlist';
 import type { LiveDeps } from './live';
 import { readNews } from './news';
+import { changeLimit } from './spending';
 import { prepareHebrew, readNewsAi, updateNewsAi as updatePart, type NewsAiDeps } from './newsAi';
 
 /** Like the page: both parts at once. */
@@ -225,4 +227,20 @@ test('headlines far down are translated only when they are on the screen, and th
   ids.forEach((id) => expect(shown.translations[id]).toBeDefined());
   expect(generate).toHaveBeenCalledTimes(calls + 1);
   expect((generate.mock.calls.at(-1)![0].input as Input).items).toHaveLength(5);
+});
+
+test('at the spending limit the page says so, and a higher limit ends the wait at once', async () => {
+  const { deps, generate } = setup();
+  const answer = generate.getMockImplementation()!;
+  generate.mockRejectedValue(new SpendingLimitError());
+  expect((await updateNewsAi('he', deps)).failed).toEqual({ summary: LIMIT_REACHED, headlines: LIMIT_REACHED });
+  await updateNewsAi('he', deps);
+  expect(generate).toHaveBeenCalledTimes(2);
+  generate.mockImplementation(answer);
+  changeLimit(30, deps.news.live);
+  expect(readNewsAi('he', deps)).toMatchObject({ more: true });
+  expect(readNewsAi('he', deps).failed).toBeUndefined();
+  const after = await updateNewsAi('he', deps);
+  expect(after).toMatchObject({ more: false, translations: { deal: { title: `עברית ${DEAL.title}` } } });
+  expect(after.failed).toBeUndefined();
 });

@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { GeminiError, NOT_HEBREW, type Prompt } from '@/src/news/gemini';
+import { LIMIT_REACHED } from '@/src/ai/spending';
+import { GeminiError, NOT_HEBREW, SpendingLimitError, type Prompt } from '@/src/news/gemini';
 import { putCached } from '@/src/store/cache';
 import { openDb } from '@/src/store/db';
 import { getNewsState, setNewsState } from '@/src/store/news';
@@ -237,4 +238,37 @@ test('when no Hebrew can be had, English is not stored as Hebrew, and it is not 
   await run();
   expect(watched()).toHaveLength(1);
   expect(translations()).toBe(2);
+});
+
+test('at the spending limit the videos wait, the page says why, and what was read stays', async () => {
+  const { upload, run, wait, generate, watched } = setup();
+  const answer = generate.getMockImplementation()!;
+  upload(NEIL, 1);
+  await run();
+  upload(NEIL, 2);
+  generate.mockRejectedValue(new SpendingLimitError());
+  wait(30);
+  for (let i = 0; i < 3; i++) {
+    expect(await run(false, { videosADay: 2 })).toMatchObject({ waiting: 1, note: LIMIT_REACHED, stocks: [{ ticker: 'NVDA' }] });
+  }
+  // A higher limit takes effect at once, and what was held back does not count towards the videos of the day.
+  generate.mockImplementation(answer);
+  const after = await run(false, { videosADay: 2 });
+  expect(after.waiting).toBe(0);
+  expect(after.note).toBeUndefined();
+  expect(watched().at(-1)).toBe(idOf(2));
+});
+
+test('Hebrew that the spending limit held back is written once there is room, and the page says why it is missing', async () => {
+  const { deps, upload, run, generate } = setup();
+  const answer = generate.getMockImplementation()!;
+  upload(NEIL, 1);
+  await run();
+  const [{ id, notes }] = listVideos(deps.live.db, new Date(0));
+  notes!.stocks[0].text.he = '';
+  saveNotes(deps.live.db, id, notes!);
+  generate.mockRejectedValue(new SpendingLimitError());
+  expect((await run()).note).toBe(LIMIT_REACHED);
+  generate.mockImplementation(async (prompt) => ('items' in (prompt.input as object) ? { items: [{ number: 1, he: 'עברית' }] } : answer(prompt)));
+  expect((await run()).stocks[0].opinions[0].text.he).toBe('עברית');
 });

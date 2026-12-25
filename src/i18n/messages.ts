@@ -1,3 +1,4 @@
+import type { AiPart } from '@/src/ai/spending';
 import { formatValue } from '@/src/contract/format';
 import type { NewsSourceId } from '@/src/news/types';
 import type { PointFlag } from '@/src/contract/types';
@@ -44,6 +45,25 @@ const shekels = (videos: number): string => (videos < 10 ? `בערך ${videos * 
 const en = {
   appName: 'Stocks dashboard',
   appDescription: 'The reports, charts and news of US-listed companies, explained in plain English.',
+  aiCost: {
+    title: 'AI costs',
+    spent: (spent: number, limit: number) => `About ₪${spent.toFixed(2)} of ₪${limit}`,
+    thisMonth: 'What the AI cost this month, and the limit where it stops.',
+    reached: (hasRest: boolean) => `${hasRest ? 'What is left of the limit is not enough for the next piece of work.' : 'The limit was reached.'} Nothing new is sent to the AI, and everything that was saved stays. A higher limit resumes the work at once, and the count starts again at the beginning of next month.`,
+    limit: 'Monthly limit, in shekels',
+    limitHint: 'At this amount the dashboard stops sending work to the AI until the next month. 0 turns the AI off.',
+    save: 'Save',
+    saved: 'Saved',
+    notSaved: 'The limit could not be saved. Try again.',
+    failed: 'The costs could not be loaded. Reload the page.',
+    onWhat: 'On what',
+    parts: { videos: 'Investors’ videos', summary: 'News summary', headlines: 'Hebrew headlines', review: 'Summaries of reports', opinion: 'Notes on charts' } as Record<AiPart, string>,
+    amount: (spent: number) => (spent < 0.01 ? 'less than ₪0.01' : `₪${spent.toFixed(2)}`),
+    estimate: (rate: number) => `This is an estimate, by Google’s paid prices of December 2026, at ₪${rate} to the dollar and without VAT. What counts is the bill from Google.`,
+    since: (date: string) => `The count started on ${date}. What was spent before that is not included.`,
+    unpriced: (model: string) => `The price of ${model} is not known here, so the most expensive price is counted.`,
+    toLimit: 'Change the limit',
+  },
   glossary: 'Glossary',
   glossaryShort: 'Glossary',   // in the top bar
   glossaryMarket: 'The market and opinions',
@@ -633,6 +653,25 @@ export type Messages = typeof en;
 const he: Messages = {
   appName: 'דשבורד מניות',
   appDescription: 'דוחות, גרפים וחדשות של חברות שנסחרות בארה״ב, עם הסברים בשפה פשוטה.',
+  aiCost: {
+    title: isolateLatin('הוצאות על AI'),
+    spent: (spent, limit) => `בערך ${spent.toFixed(2)}\u00a0₪ מתוך ${limit}\u00a0₪`,
+    thisMonth: isolateLatin('כמה עלה ה-AI החודש, והגבול שבו הוא נעצר.'),
+    reached: (hasRest) => isolateLatin(`${hasRest ? 'מה שנשאר עד הגבול לא מספיק לעבודה הבאה.' : 'הגענו לגבול.'} שום דבר חדש לא נשלח ל-AI, וכל מה שכבר נשמר ממשיך להופיע. העלאת הגבול ממשיכה את העבודה מיד, ובתחילת החודש הבא הספירה מתחילה מחדש.`),
+    limit: 'גבול חודשי, בשקלים',
+    limitHint: isolateLatin('בסכום הזה האתר מפסיק לשלוח עבודה ל-AI עד החודש הבא. 0 מכבה את ה-AI.'),
+    save: 'שמירה',
+    saved: 'נשמר',
+    notSaved: 'לא ניתן היה לשמור את הגבול. אפשר לנסות שוב.',
+    failed: 'לא ניתן היה לטעון את ההוצאות. אפשר לטעון את העמוד מחדש.',
+    onWhat: 'על מה',
+    parts: { videos: 'סרטונים של משקיעים', summary: 'סיכום החדשות', headlines: 'כותרות בעברית', review: 'סיכומי דוחות', opinion: 'הסברים על גרפים' },
+    amount: (spent) => (spent < 0.01 ? 'פחות מ-0.01\u00a0₪' : `${spent.toFixed(2)}\u00a0₪`),
+    estimate: (rate) => `${isolateLatin('זו הערכה, לפי המחירים בתשלום של Google בדצמבר 2026')}, בשער של ${rate}\u00a0₪ לדולר ובלי מע״מ. ${isolateLatin('מה שקובע הוא החיוב של Google.')}`,
+    since: (date) => `הספירה התחילה ב-${date}. מה שהוצא לפני כן לא נכלל.`,
+    unpriced: (model) => `המחיר של ${isolate(model)} לא ידוע כאן, ולכן נספר המחיר היקר ביותר.`,
+    toLimit: 'לשינוי הגבול',
+  },
   glossary: 'מילון מונחים',
   glossaryShort: 'מילון',
   glossaryMarket: 'השוק והדעות',

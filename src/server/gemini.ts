@@ -1,5 +1,6 @@
-import { DEFAULT_MODEL, geminiClient, GeminiError, type Generate } from '@/src/news/gemini';
+import { geminiClient, GeminiError, type Generate } from '@/src/news/gemini';
 import { liveDeps, type LiveDeps } from './live';
+import { currentModel, meterOf } from './spending';
 
 export class NoGeminiKeyError extends Error {
   constructor() {
@@ -11,11 +12,13 @@ export class NoGeminiKeyError extends Error {
 /** What a text that is written on request needs. generate is null without a key. */
 export interface ReadingDeps { live: LiveDeps; generate: Generate | null; model: string; }
 
-export function readingDeps(): ReadingDeps {
+/** The one way to Gemini for the whole dashboard, so that everything is counted and has one limit. Null without a key. */
+export function liveGenerate(): Generate | null {
   const key = process.env.GEMINI_API_KEY?.trim();
-  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
-  return { live: liveDeps(), generate: key ? geminiClient(key, model) : null, model };
+  return key ? geminiClient(key, currentModel(), fetch, meterOf(liveDeps(), currentModel())) : null;
 }
+
+export const readingDeps = (): ReadingDeps => ({ live: liveDeps(), generate: liveGenerate(), model: currentModel() });
 
 /** The answer of an API route when the model wrote nothing, or null for any other error. */
 export function geminiErrorResponse(error: unknown): Response | null {

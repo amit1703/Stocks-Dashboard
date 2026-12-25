@@ -112,6 +112,14 @@ With `GEMINI_API_KEY`, each filter of the news gets a short summary, and on Hebr
 
 The prompts are in `src/news/summarize.ts` and `src/news/translate.ts`.
 
+## What the AI costs
+
+`/ai-cost`, linked in small letters under every page, shows about how much Gemini cost this month, on what, and the monthly limit, which starts at 25 shekels and is changed there.
+
+- Every request to Gemini goes through `liveGenerate` in `src/server/gemini.ts`. It is counted by the tokens Google reports with the answer, at the prices in `src/ai/prices.ts`, which have to be updated by hand when Google changes them. A model that is not in the list counts at the highest price.
+- It is an estimate: a fixed rate for the dollar, no VAT, and free use on a free key is counted as if it were paid. An answer that did not arrive in time is counted by a guess. What `npm run voices-check` sends is not counted, nor is anything from before the counting started.
+- A request that does not fit in what is left of the limit is not sent, and then nothing else is either. The screens say so and keep showing what is stored. A higher limit resumes the videos at once, and so does a new month. A video is expected to cost as much as one of an hour, so a much longer one can pass the limit by a little.
+
 ## Investors
 
 `/investors` shows what a few investors say in their YouTube videos of the last 10 days: where they agree and differ, and a table of who thinks what: a row for the whole market and one for each stock, with a column for each person. A row opens to the reasons. The same by person is folded, and opens on the person's name. Every opinion names the person and links to the video, for a stock to the moment in it. The screen starts with the people in `src/voices/people.ts`; the others are added on the screen. The screen needs `GEMINI_API_KEY`.

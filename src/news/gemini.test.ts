@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { geminiClient } from './gemini';
 
-const prompt = { system: 'Summarize.', input: { stories: [] }, schema: { type: 'object' } };
+const prompt = { part: 'summary' as const, system: 'Summarize.', input: { stories: [] }, schema: { type: 'object' } };
 const answer = (text: string, finishReason = 'STOP') => Response.json({
   candidates: [{ content: { role: 'model', parts: [{ text: 'thinking', thought: true }, { text }] }, finishReason }],
   usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5 },

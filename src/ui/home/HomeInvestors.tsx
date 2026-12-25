@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState, type JSX } from 'react';
+import { LIMIT_REACHED } from '@/src/ai/spending';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
+import { AiNote } from '@/src/ui/ai/AiNote';
 import { Credit, MOOD_COLOR, Said, type Names } from '@/src/ui/voices/parts';
 import { fetchStoredVoices } from '@/src/ui/voices/useVoices';
 import type { Picture, Point, VoicesPage } from '@/src/voices/types';
@@ -37,6 +39,7 @@ export function HomeInvestors({ className }: { className?: string }): JSX.Elemen
       {failed && <PartNote alert>{t.failed}</PartNote>}
       {!failed && !page && <PartLoading rows={2}>{loading}</PartLoading>}
       {!failed && page && !picture && <PartNote>{t.empty}</PartNote>}
+      {page?.note?.includes(LIMIT_REACHED) && <p role="status" className="pb-4 text-sm text-warn"><AiNote note={LIMIT_REACHED} /></p>}
       {page && picture && (
         <>
           <div className="flex flex-wrap gap-x-16 gap-y-8 border-t border-line pt-5">
