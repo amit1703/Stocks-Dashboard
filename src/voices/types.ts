@@ -6,7 +6,7 @@ export type StockMood = 'bullish' | 'bearish' | 'mixed';
 
 export interface Video { id: string; personId: string; title: string; publishedAt: string; }
 
-/** What one video says, as the model wrote it down. `at` is in seconds from the start. */
+/** What one video says, as the model wrote it down. The Hebrew of a text is empty while the model gave none. `at` is in seconds from the start. */
 export interface VideoNotes {
   mood: Mood;
   macro: NotedPoint[];      // the economy, rates, politics, the market as a whole

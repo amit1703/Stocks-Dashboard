@@ -10,12 +10,12 @@ import { when } from '@/src/ui/news/Story';
 import { LoadingRows, LoadingTitle } from '@/src/ui/shell/LoadingRows';
 import { stockPath } from '@/src/ui/shell/paths';
 import { LABEL, Sentence, TITLE } from '@/src/ui/shell/type';
-import type { Added, Mood, Point, VoicePerson, VoicesPage } from '@/src/voices/types';
+import type { Added, Mood, Point, VideoLink, VoicePerson, VoicesPage } from '@/src/voices/types';
 import { AddLink, type AddKind } from './AddLink';
 import { Credit, MOOD_COLOR, Said, type Names } from './parts';
 import { FollowSwitch } from './FollowSwitch';
 import { StockTable } from './StockTable';
-import { useVoices } from './useVoices';
+import { useVoices, type Change } from './useVoices';
 
 function Points({ points, names, empty }: { points: Point[]; names: Names; empty?: string }): JSX.Element {
   if (points.length === 0) return <p className="mt-3 text-muted">{empty}</p>;
@@ -40,10 +40,22 @@ function Section({ id, title, children }: { id: string; title: string; children:
   );
 }
 
-type Remove = (what: 'people' | 'videos', id: string) => void;
+type RemovedVideo = VideoLink & { id: string };
+
+/** What was removed, with a button that puts it back. */
+function Removed({ children, undo }: { children: ReactNode; undo: () => void }): JSX.Element {
+  const t = useMessages().voices;
+  return (
+    <p role="status" className="mt-6 flex flex-wrap items-center gap-x-4 text-sm text-muted">
+      <span className="max-w-[60ch]">{children}</span>
+      <button type="button" onClick={undo} className="min-h-10 cursor-pointer text-text underline decoration-rule underline-offset-4 hover:decoration-text">{t.undo}</button>
+    </p>
+  );
+}
+
 const QUIET_BUTTON = 'min-h-10 cursor-pointer text-sm text-muted hover:text-text';
 
-function PersonPart({ person, page, names, remove, show }: { person: VoicePerson; page: VoicesPage; names: Names; remove: Remove; show: (page: VoicesPage) => void }): JSX.Element {
+function PersonPart({ person, page, names, removedVideo, remove, restore, show }: { person: VoicePerson; page: VoicesPage; names: Names; removedVideo: RemovedVideo | null; remove: Change; restore: Change; show: (page: VoicesPage) => void }): JSX.Element {
   const lang = useLang();
   const t = useMessages().voices;
   const view = page.picture?.people[person.id];
@@ -89,14 +101,17 @@ function PersonPart({ person, page, names, remove, show }: { person: VoicePerson
                   <a href={video.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="block leading-snug hover:underline rtl:text-right">{video.title}</a>
                   <p className="mt-0.5 text-sm text-muted">
                     {video.kept ? formatDate(video.publishedAt, lang) : formatDay(video.publishedAt, lang)}{!video.read && ` · ${t.notRead}`}
-                    {video.kept && <> · {t.kept} · <button type="button" onClick={() => remove('videos', video.id)} className="cursor-pointer underline underline-offset-4 hover:text-text">{t.removeVideo}</button></>}
+                    {video.kept && ` · ${t.kept}`} · <button type="button" aria-label={t.removeVideoOf(video.title)} onClick={() => { void remove('videos', video.id); }} className="cursor-pointer py-1 underline decoration-rule underline-offset-4 hover:text-text">{t.removeVideo}</button>
                   </p>
                 </li>
               ))}
             </ul>
           </details>
         )}
-        <button type="button" onClick={() => remove('people', person.id)} className={`mt-4 ${QUIET_BUTTON}`}>{t.removePerson}</button>
+        {removedVideo?.personId === person.id && person.videos.every(({ id }) => id !== removedVideo.id) && (
+          <Removed undo={() => { void restore('videos', removedVideo.id); }}>{t.videoRemoved(removedVideo.title)}</Removed>
+        )}
+        <button type="button" onClick={() => { void remove('people', person.id); }} className={`mt-4 ${QUIET_BUTTON}`}>{t.removePerson}</button>
       </details>
     </li>
   );
@@ -114,10 +129,12 @@ export function VoicesPanel(): JSX.Element {
   // The confirmation says that something is being summarized, so it goes when that is done.
   useEffect(() => { if (working) return () => setAdded(null); }, [working]);
   const [removed, setRemoved] = useState<VoicePerson | null>(null);
+  const [removedVideo, setRemovedVideo] = useState<RemovedVideo | null>(null);
 
-  const take: Remove = (what, id) => {
+  const take: Change = (what, id) => {
     if (what === 'people') setRemoved(page?.people.find((person) => person.id === id) ?? null);
-    void remove(what, id);
+    else setRemovedVideo(page?.people.flatMap(({ videos }) => videos).find((video) => video.id === id) ?? null);
+    return remove(what, id);
   };
 
   const names: Names = Object.fromEntries(page?.people.map(({ id, name }) => [id, name]) ?? []);
@@ -208,14 +225,11 @@ export function VoicesPanel(): JSX.Element {
         <Section id="voices-each" title={t.each}>
           {page.people.length > 0 && <p className="mt-1 max-w-[60ch] text-sm text-muted">{t.followNote}</p>}
           <ul className="mt-4 max-w-[48rem] border-b border-line">
-            {page.people.map((person) => <PersonPart key={person.id} person={person} page={page} names={names} remove={take} show={show} />)}
+            {page.people.map((person) => <PersonPart key={person.id} person={person} page={page} names={names} removedVideo={removedVideo} remove={take} restore={restore} show={show} />)}
           </ul>
           {page.people.length === 0 && <p className="mt-3 text-muted">{t.nobody}</p>}
           {removed && page.people.every(({ id }) => id !== removed.id) && (
-            <p role="status" className="mt-6 flex flex-wrap items-center gap-x-4 text-sm text-muted">
-              {t.personRemoved(removed.channel)}
-              <button type="button" onClick={() => { void restore(removed.id); }} className="min-h-10 cursor-pointer text-text underline decoration-rule underline-offset-4 hover:decoration-text">{t.undo}</button>
-            </p>
+            <Removed undo={() => { void restore('people', removed.id); }}>{t.personRemoved(removed.channel)}</Removed>
           )}
         </Section>
       )}

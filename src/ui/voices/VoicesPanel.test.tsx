@@ -176,7 +176,7 @@ test('someone can be removed, and the removal undone', async () => {
   });
   render(<VoicesPanel />);
   await userEvent.click(await screen.findByRole('heading', { name: 'Sample investor A' }));
-  await userEvent.click(screen.getAllByRole('button', { name: 'Remove from the list' })[0]);
+  await userEvent.click(screen.getAllByRole('button', { name: 'Remove investor' })[0]);
   expect(await screen.findByText('Sample Channel A was removed from the list.')).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: 'Sample investor A' })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
@@ -184,14 +184,31 @@ test('someone can be removed, and the removal undone', async () => {
   expect(JSON.parse(String(mock.mock.calls.at(-1)![1]!.body))).toEqual({ id: 'sample-a', removed: false });
 });
 
-test('a video that was added by hand shows its full date, and can be removed', async () => {
+test('a video that was added by hand shows its full date', async () => {
   const [first, ...others] = page.people;
   const old = { ...first.videos[0], id: 'old', url: 'https://www.youtube.com/watch?v=old', title: 'Old one', publishedAt: '2026-11-20T00:00:00Z', kept: true };
-  const mock = serve({ 'POST /api/voices': () => Response.json({ ...page, people: [{ ...first, videos: [...first.videos, old] }, ...others] }) });
+  serve({ 'POST /api/voices': () => Response.json({ ...page, people: [{ ...first, videos: [...first.videos, old] }, ...others] }) });
   render(<VoicesPanel />);
   expect(await screen.findByText(/Nov 20, 2026 · added by you/)).toBeInTheDocument();
-  await userEvent.click(screen.getByText('Remove'));
-  expect(mock.mock.calls.at(-1)).toMatchObject(['/api/voices/videos?id=old', { method: 'DELETE' }]);
+});
+
+test('any video can be removed, and the removal undone', async () => {
+  const [first, ...others] = page.people;
+  const [video, ...rest] = first.videos;
+  const mock = serve({
+    [`DELETE /api/voices/videos?id=${video.id}`]: () => Response.json({ ...page, people: [{ ...first, videos: rest }, ...others] }),
+    'PATCH /api/voices/videos': () => Response.json(page),
+  });
+  render(<VoicesPanel />);
+  await userEvent.click(await screen.findByRole('heading', { name: 'Sample investor A' }));
+  await userEvent.click(screen.getAllByText(/^\d+ videos?$/)[0]);
+  await userEvent.click(screen.getByRole('button', { name: `Remove video: ${video.title}` }));
+  expect(await screen.findByText(/was removed and no longer counts/)).toHaveTextContent(video.title);
+  expect(screen.queryByRole('link', { name: video.title })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(await screen.findByRole('link', { name: video.title })).toBeInTheDocument();
+  expect(screen.queryByText(/no longer counts/)).not.toBeInTheDocument();
+  expect(JSON.parse(String(mock.mock.calls.at(-1)![1]!.body))).toEqual({ id: video.id, removed: false });
 });
 
 test('the field for a link stays open when there is a problem, with the link in it', async () => {
