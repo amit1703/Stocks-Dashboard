@@ -22,7 +22,7 @@ const STOCK_OPINIONS = 3;          // of each person, the newest first
 const CHECK_EVERY = 30 * MINUTE;
 const RETRY = 30 * MINUTE;         // after a failure; four times longer after each further one of the same video
 const BETWEEN_VIDEOS = MINUTE;     // the free tier limits what is sent in a minute, and the news uses the same key
-const MAX_VIDEOS_A_DAY = 12;       // about 5 hours of video; the free tier allows 8 hours a day
+const BETWEEN_PAID = MINUTE / 12;
 const CALLS = 'gemini-video';
 const VERSION = 1;                 // raise it when the prompt of the picture changes, to write it again
 const PICTURE = 'voices:picture';
@@ -36,14 +36,18 @@ export interface VoicesDeps {
   fetchText: (url: string) => Promise<string>;
   generate: Generate | null;
   people: Person[];
+  videosADay: number;          // Infinity without a limit
   rest: () => Promise<void>;   // waits between two videos
 }
+/** VIDEOS_A_DAY is meant for a free key, which allows 8 hours of video a day: 12 videos are about 5 hours. */
+const videosADay = () => Number(process.env.VIDEOS_A_DAY?.trim()) || Infinity;
+
 export const voicesDeps = (): VoicesDeps => {
   const key = process.env.GEMINI_API_KEY?.trim();
   return {
-    live: liveDeps(), fetchText: defaultFetch.text, people: PEOPLE,
+    live: liveDeps(), fetchText: defaultFetch.text, people: PEOPLE, videosADay: videosADay(),
     generate: key ? geminiClient(key, process.env.GEMINI_MODEL?.trim() || undefined) : null,
-    rest: () => new Promise((resolve) => { setTimeout(resolve, BETWEEN_VIDEOS).unref(); }),
+    rest: () => new Promise((resolve) => { setTimeout(resolve, videosADay() === Infinity ? BETWEEN_PAID : BETWEEN_VIDEOS).unref(); }),
   };
 };
 
@@ -157,10 +161,10 @@ function pause(state: State, now: Date, error: unknown): void {
 
 /** Watches the videos that wait, the newest first. Returns false when Gemini cannot be asked for now. */
 async function watchWaiting(deps: VoicesDeps, state: State, generate: Generate): Promise<boolean> {
-  const { live: { db, now }, people, rest } = deps;
+  const { live: { db, now }, people, rest, videosADay: limit } = deps;
   const next = () => recentVideos(deps).find((video) => isDue(video, now()));
   for (let video = next(); video; video = next()) {
-    if (countCallsSince(db, CALLS, new Date(now().getTime() - DAY)) >= MAX_VIDEOS_A_DAY) {
+    if (countCallsSince(db, CALLS, new Date(now().getTime() - DAY)) >= limit) {
       state.note = TOO_MANY;
       return true;
     }
