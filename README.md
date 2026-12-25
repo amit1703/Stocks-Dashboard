@@ -57,7 +57,7 @@ In both opening lists and in the search results, a check marks the stocks of you
 
 ### The page of a stock
 
-`/stock/NVDA` opens with the market cap, 52-week range, next report and valuation multiples, and under them the figures of the latest period, which lead to their charts. Under them is one chart for each question (growth, profitability, cash, balance sheet), and a button opens the other charts of that question. Which charts belong together, and which comes first, is decided by the order in `src/ui/stock/groups.ts`.
+`/stock/NVDA` opens with the market cap, 52-week range, next report and valuation multiples, and under them the figures of the latest period, which lead to their charts. Under them are the charts of each question (growth, profitability, cash, balance sheet), two in a row. On a phone each question opens with one chart, and a button opens the others. Which charts belong together, and which comes first, is decided by the order in `src/ui/stock/groups.ts`.
 
 The sentence above a chart says where the company stands without repeating the figures. The rules are in `src/explain/sentences.ts`, and the wording is in `src/explain/phrases.ts`.
 

@@ -18,9 +18,9 @@ const TICK = { fill: 'var(--muted)', fontSize: 12 };
 const MAX_LABELS = 12;
 const DIGIT_WIDTH = 7.6;
 
-export type ChartSize = 'page' | 'standard' | 'small';
+export type ChartSize = 'page' | 'small';
 const HEIGHTS: Record<ChartSize, string> = {
-  page: 'h-[340px] lg:h-[500px]', standard: 'h-[240px] lg:h-[340px]', small: 'h-[200px] lg:h-[240px]',
+  page: 'h-[340px] lg:h-[500px]', small: 'h-[220px] lg:h-[240px]',
 };
 
 /** A period under the axis. In Hebrew a quarter takes two lines, "רבעון 3" over "2027": in one line only a few would fit. */
@@ -49,7 +49,7 @@ function dotted(values: (number | null)[]): Set<number> {
 }
 
 /** Series on the right axis in CARD_DEFS measure something else, so they get their own strip under the main plot. */
-export function MetricChart({ card, periods, count, currency, size = 'standard', legendValue = () => false }: {
+export function MetricChart({ card, periods, count, currency, size = 'small', legendValue = () => false }: {
   card: CardData; periods: Period[]; count: number; currency: string; size?: ChartSize;
   /** Which measures show their latest figure in the legend: those that stand nowhere else on the page. */
   legendValue?: (metric: MetricId) => boolean;
