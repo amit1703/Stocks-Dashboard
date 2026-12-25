@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import type { Lang } from '@/src/i18n/lang';
+import { isIn, type Lang } from '@/src/i18n/lang';
 import { CATEGORIES } from './categories';
-import type { Generate } from './gemini';
+import { GeminiError, NOT_HEBREW, type Generate } from './gemini';
 import { isAboutMarket, topicsOf } from './topics';
 import type { NewsAi, NewsCategory, NewsLink, NewsPoint, NewsStory, NewsTopic } from './types';
 
@@ -70,7 +70,9 @@ The category "all" is different: it is the wide picture of the market, not a lis
 - Its first point says how the US market as a whole stands and why, by the newest stories about it: the indexes, and the mood of investors when a story tells it. Say which day it is about, if that is not clear.
 - The next points are what stands behind it: interest rates and the Federal Reserve, inflation and jobs, politics and trade, bonds and oil, or a whole sector.
 - A story about one company belongs there only when it moved the market or a whole sector. Give such companies one point at most, and never the first.
-- If its stories do not say how the market moved, do not guess. Start with what matters most to the whole market.`;
+- If its stories do not say how the market moved, do not guess. Start with what matters most to the whole market.
+
+The stories are in English. Write every point, in every category, in ${LANGUAGE[lang]}.`;
 
 const schemaFor = (ids: string[]) => ({
   type: 'object', required: ids,
@@ -109,14 +111,25 @@ const linkOf = ({ publisher, title, url, publishedAt }: NewsLink): NewsLink => (
 
 export async function writeSummary({ stories, categories }: SummaryPlan, lang: Lang, generate: Generate): Promise<NonNullable<NewsAi['summary']>['categories']> {
   const ids = Object.keys(categories) as NewsCategory[];
-  const answer = answerSchema.parse(await generate({
-    system: systemFor(lang),
+  const ask = async (system: string) => answerSchema.parse(await generate({
+    system,
     input: {
       categories: ids.map((id) => ({ id, about: COVERS[id], stories: categories[id] })),
       stories: stories.map((story, i) => ({ number: i + 1, ...textOf(story), publisher: story.publisher, companies: story.tickers })),
     },
     schema: schemaFor(ids),
   }));
+  // The stories are in English, and a small model sometimes answers in the language of what it read.
+  const usable = (all: z.infer<typeof answerSchema>) => Object.fromEntries(
+    Object.entries(all).map(([id, points]) => [id, points.filter(({ text }) => isIn(text, lang))]));
+  const count = (all: z.infer<typeof answerSchema>) => Object.values(all).flat().length;
+  const first = await ask(systemFor(lang));
+  let answer = usable(first);
+  if (count(answer) < count(first)) {
+    const second = usable(await ask(`${systemFor(lang)} An earlier answer was in English. That is wrong: every "text" must be in ${LANGUAGE[lang]}.`));
+    if (count(second) > count(answer)) answer = second;
+    if (count(answer) === 0) throw new GeminiError(NOT_HEBREW);
+  }
   const result: NonNullable<NewsAi['summary']>['categories'] = {};
   for (const id of ids) {
     const points = (answer[id] ?? []).flatMap(({ text, stories: numbers }) => {

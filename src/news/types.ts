@@ -42,7 +42,8 @@ export interface NewsAi {
   summary: { madeAt: string; categories: Partial<Record<NewsCategory, NewsPoint[]>> } | null;
   translations: Record<string, { title: string; summary: string }>; // by story id; empty in English
   more: boolean;               // headlines are left to translate
-  note?: string;               // why something is missing
+  note?: string;               // why nothing is enabled
+  failed?: Partial<Record<NewsAiPart, string>>; // why a part is missing or old; it is tried again after a while
 }
 /** The latest headlines about one company, newest first. */
 export interface CompanyNews {

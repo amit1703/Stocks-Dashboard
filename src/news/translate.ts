@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import type { Generate } from './gemini';
+import { isIn } from '@/src/i18n/lang';
+import { GeminiError, NOT_HEBREW, type Generate } from './gemini';
 import type { NewsStory } from './types';
 
 const SYSTEM = `You translate financial news headlines and short descriptions from English to Hebrew.
@@ -22,15 +23,28 @@ const SCHEMA = {
 };
 const answerSchema = z.object({ items: z.array(z.object({ number: z.number(), title: z.string(), description: z.string() })) });
 
-/** Hebrew for the given stories. One that the model left out, or left in English, is missing from the result. */
+const FEW = 3; // so few headlines may be names alone, which stay as they are in Hebrew too
+
+/**
+ * Hebrew for the given stories. One that the model left out, or left in English, is missing from the result. When it
+ * left all of them in English it is asked once more, and then GeminiError says so.
+ */
 export async function translateStories(stories: NewsStory[], generate: Generate): Promise<{ id: string; title: string; summary: string }[]> {
-  const { items } = answerSchema.parse(await generate({
-    system: SYSTEM,
-    input: { items: stories.map((story, i) => ({ number: i + 1, title: story.title, description: story.summary })) },
-    schema: SCHEMA,
-  }));
-  return items.flatMap(({ number, title, description }) => {
-    const story = stories[number - 1];
-    return story && /[א-ת]/.test(title) ? [{ id: story.id, title: title.trim(), summary: story.summary ? description.trim() : '' }] : [];
-  });
+  const ask = async (system: string) => {
+    const { items } = answerSchema.parse(await generate({
+      system,
+      input: { items: stories.map((story, i) => ({ number: i + 1, title: story.title, description: story.summary })) },
+      schema: SCHEMA,
+    }));
+    const translated = items.flatMap(({ number, title, description }) => {
+      const story = stories[number - 1];
+      return story && isIn(title, 'he') ? [{ id: story.id, title: title.trim(), summary: story.summary ? description.trim() : '' }] : [];
+    });
+    return { translated, inEnglish: translated.length === 0 && items.length > FEW };
+  };
+  const first = await ask(SYSTEM);
+  if (!first.inEnglish) return first.translated;
+  const second = await ask(`${SYSTEM}\nAn earlier answer was in English. That is wrong: every title and description must be in Hebrew.`);
+  if (second.inEnglish) throw new GeminiError(NOT_HEBREW);
+  return second.translated;
 }

@@ -10,7 +10,8 @@ export async function GET(request: Request) {
   return Response.json(readNewsAi(langOf(request)));
 }
 
-/** Writes the summary, or with part=headlines translates some. "more" says whether headlines are left. */
+/** Writes the summary, or with part=headlines translates some. "more" says whether headlines are left. retry=1: also soon after a failure. */
 export async function POST(request: Request) {
-  return Response.json(await updateNewsAi(langOf(request), new URL(request.url).searchParams.get('part') === 'headlines' ? 'headlines' : 'summary'));
+  const query = new URL(request.url).searchParams;
+  return Response.json(await updateNewsAi(langOf(request), query.get('part') === 'headlines' ? 'headlines' : 'summary', undefined, query.get('retry') === '1'));
 }
