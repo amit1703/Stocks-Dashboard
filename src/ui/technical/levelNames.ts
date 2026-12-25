@@ -12,5 +12,5 @@ export function levelNames(levels: Level[]): Map<string, string> {
 }
 
 export const LEVEL_COLORS: Record<Level['kind'], string> = {
-  support: 'var(--pos)', resistance: 'var(--neg)', atPrice: 'var(--muted)',
+  support: 'var(--candle-up)', resistance: 'var(--candle-down)', atPrice: 'var(--muted)',
 };

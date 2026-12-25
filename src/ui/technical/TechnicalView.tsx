@@ -20,6 +20,7 @@ import { CHART_HEIGHT, TechnicalChart } from './TechnicalChart';
 import { addMark, fetchMarks, fetchTechnicalPage, removeMark, UnknownTickerError } from './technicalApi';
 import { formatAnchor, formatBarTime } from './time';
 import { TimeframeTabs } from './TimeframeTabs';
+import { useHiding } from './useHiding';
 import { useMarkChange } from './useMarkChange';
 import { useTechSettings } from './useTechSettings';
 
@@ -45,6 +46,9 @@ export function TechnicalView({ ticker, timeframe, children }: {
   const refetch = useCallback(() => setVersion((n) => n + 1), []);
   const closeMenu = useCallback(() => setClicked(null), []);
   const { busy, failed: changeFailed, run } = useMarkChange(refetch);
+  const { shownPage, hide, lastHidden, forget } = useHiding({ page, marks, on, setOverlays, run });
+
+  useEffect(forget, [ticker, timeframe, forget]);
 
   useEffect(() => {
     if (!settings) return;
@@ -68,7 +72,7 @@ export function TechnicalView({ ticker, timeframe, children }: {
   if (state === 'unknown') notFound();
 
   // While another timeframe loads the old chart stays; if it fails, the old chart would stand under the wrong name.
-  const shown = page && (page.timeframe === timeframe || state !== 'failed') ? page : null;
+  const shown = page && (page.timeframe === timeframe || state !== 'failed') ? shownPage : null;
   const loading = state === 'loading' || (state === 'ready' && page?.timeframe !== timeframe);
   const anchors = marks.filter((mark) => mark.kind === 'anchor').sort((a, b) => a.value - b.value);
   const { readout } = page ?? {};
@@ -135,7 +139,20 @@ export function TechnicalView({ ticker, timeframe, children }: {
               <TechnicalChart
                 page={shown} on={on} onHover={setHovered}
                 onCandleClick={(candle, point) => { if (!loading) setClicked({ candle, ...point }); }}
+                onItemClick={(item) => { if (!loading && !busy) hide(item); }}
               />
+              {lastHidden && (
+                <div role="status" className="absolute inset-x-0 bottom-9 z-10 mx-auto flex w-fit max-w-full items-center gap-3 rounded-full border border-panel-border bg-panel py-1.5 ps-4 pe-1.5 text-sm shadow-xl">
+                  <span>{t.nowHidden(lastHidden.name)}</span>
+                  <button
+                    type="button" disabled={busy} onClick={lastHidden.bringBack}
+                    className="cursor-pointer rounded-full bg-text px-3 py-1 font-medium text-bg hover:opacity-90 disabled:opacity-60"
+                  >
+                    {t.bringBack}
+                  </button>
+                  <button type="button" aria-label={t.close} onClick={forget} className="size-7 cursor-pointer rounded-full text-muted hover:bg-panel-border hover:text-text">✕</button>
+                </div>
+              )}
               {clicked && (
                 <CandleMenu
                   clicked={clicked} timeframe={shown.timeframe} busy={busy} onClose={closeMenu}

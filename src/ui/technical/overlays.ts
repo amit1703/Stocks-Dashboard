@@ -3,7 +3,7 @@ import type { LineId, Timeframe } from '@/src/technical/types';
 export const OVERLAY_IDS = ['sma200d', 'sma200w', 'ema21', 'ema9', 'levels', 'volumeProfile', 'volume', 'cci20', 'trendLines', 'channel', 'pivots', 'anchoredVwap'] as const;
 export type OverlaySwitch = typeof OVERLAY_IDS[number];
 
-const UP_AND_DOWN = 'linear-gradient(90deg, var(--pos) 50%, var(--neg) 50%)';
+const UP_AND_DOWN = 'linear-gradient(90deg, var(--candle-up) 50%, var(--candle-down) 50%)';
 
 /** CSS backgrounds for the dot of each switch; a plain colour is also the colour of the line. The owner chose those of the averages and CCI. */
 export const OVERLAY_COLORS: Record<OverlaySwitch, string> = {
@@ -12,7 +12,7 @@ export const OVERLAY_COLORS: Record<OverlaySwitch, string> = {
   ema21: '#f7d038',
   ema9: '#a66bff',
   levels: UP_AND_DOWN,
-  volumeProfile: 'linear-gradient(90deg, var(--muted) 50%, var(--pos) 50%)',
+  volumeProfile: 'linear-gradient(90deg, var(--muted) 50%, var(--candle-up) 50%)',
   volume: UP_AND_DOWN,
   cci20: '#f7d038',
   trendLines: 'var(--text)',

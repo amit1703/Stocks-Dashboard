@@ -109,7 +109,7 @@ async function buildTechnicalPage(ticker: string, timeframe: Timeframe, settings
   return {
     ticker: symbol, name: row?.name ?? symbol,
     currency: 'USD',   // the sources are asked for US listings
-    timeframe, ...chart, levels: analysis.levels, readout: analysis.readout, settings,
+    timeframe, ...chart, levels: analysis.levels, hiddenLevels: analysis.hiddenLevels, readout: analysis.readout, settings,
     asOf: { t: chart.candles[chart.candles.length - 1].t, complete: isDone({ ...chart, fetchedAt: shown.fetchedAt }, timeframe) },
     source: shown.source, fetchedAt: shown.fetchedAt, notices: noticesFor(timeframe, daily, shown),
   };

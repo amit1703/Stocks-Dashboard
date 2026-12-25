@@ -10,10 +10,11 @@ import { TechnicalView } from './TechnicalView';
 
 const library = vi.hoisted(() => {
   const listeners: { click?: (event: unknown) => void } = {};
+  const series: { options: { color?: string }; api: unknown }[] = [];
   const removed = vi.fn();
   const created = vi.fn();
   const visible = vi.fn();
-  return { listeners, removed, created, visible };
+  return { listeners, series, removed, created, visible };
 });
 vi.mock('lightweight-charts', async (original) => {
   // Every method that is not named here does nothing. jsdom has no canvas.
@@ -25,7 +26,11 @@ vi.mock('lightweight-charts', async (original) => {
     createChart: () => {
       library.created();
       return anything({
-        addSeries: () => anything({ createPriceLine: () => anything(), priceScale: () => anything() }),
+        addSeries: (_type: unknown, options: { color?: string }) => {
+          const api = anything({ createPriceLine: () => anything(), priceScale: () => anything() });
+          library.series.push({ options, api });
+          return api;
+        },
         panes: () => [anything({ getHeight: () => 300 })],
         timeScale: () => anything({ setVisibleLogicalRange: library.visible }),
         subscribeClick: (listener: (event: unknown) => void) => { library.listeners.click = listener; },
@@ -41,6 +46,7 @@ vi.mock('next/navigation', () => ({
 let fail: Timeframe | null;
 let requests: string[];
 beforeEach(() => {
+  library.series.length = 0;
   localStorage.clear();
   vi.clearAllMocks();
   fail = null;
@@ -100,6 +106,34 @@ test('a clicked candle can start a VWAP, and the page is loaded again', async ()
   expect(requests).toContain(`POST /api/technical/NVDA/marks {"kind":"anchor","value":${t}}`);
   await waitFor(() => expect(pageRequests()).toHaveLength(2));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('a click on a line hides it, and it can be brought back', async () => {
+  render(<TechnicalView ticker="NVDA" timeframe="1d" />);
+  await screen.findByTestId('technical-chart');
+  const { t } = samplePage('NVDA', '1d').candles[1200];
+  const line = library.series.findLast(({ options }) => options.color === '#a66bff')!.api;
+  act(() => library.listeners.click!({ time: t, point: { x: 10, y: 10 }, paneIndex: 0, hoveredInfo: { sourceKind: 'series', series: line } }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'EMA 9' })).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByText('EMA 9 is hidden')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Bring back' }));
+  expect(screen.getByRole('button', { name: 'EMA 9' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.queryByRole('button', { name: 'Bring back' })).not.toBeInTheDocument();
+});
+
+test('a click on a level hides it for good, and bringing it back removes that mark', async () => {
+  render(<TechnicalView ticker="NVDA" timeframe="1d" />);
+  await screen.findByTestId('technical-chart');
+  const page = samplePage('NVDA', '1d');
+  const support = page.levels[1];
+  act(() => library.listeners.click!({
+    time: page.candles[1200].t, point: { x: 10, y: 10 }, paneIndex: 0, hoveredInfo: { sourceKind: 'series-primitive', objectId: support.id },
+  }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Bring back' }));
+  expect(requests).toContain(`POST /api/technical/NVDA/marks {"kind":"hiddenLevel","value":${support.price}}`);
+  await waitFor(() => expect(requests).toContain('DELETE /api/technical/NVDA/marks?id=1'));
+  expect(screen.queryByRole('button', { name: 'Bring back' })).not.toBeInTheDocument();
 });
 
 test('the old chart stays, without a menu, until another timeframe has loaded', async () => {

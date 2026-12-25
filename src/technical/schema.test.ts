@@ -7,7 +7,7 @@ const T = Date.UTC(2026, 11, 23) / 1000;
 const makePage = (): TechnicalPageData => ({
   ticker: 'TEST', name: 'Test Corp', currency: 'USD', timeframe: '1d',
   candles: [{ t: T, o: 10, h: 12, l: 9, c: 11, v: 1000 }, { t: T + DAY, o: 11, h: 13, l: 10, c: 12, v: 0 }],
-  lines: {}, anchoredVwaps: [], levels: [], pivots: [], trendLines: [], channel: null,
+  lines: {}, anchoredVwaps: [], levels: [], hiddenLevels: [], pivots: [], trendLines: [], channel: null,
   readout: {
     close: 12, changePct: null, pctFrom: { sma200d: null, sma200w: null, ema21: null, ema9: null },
     sma200dSlopePctPerMonth: null, emaCross: null, cci: null, relVolume: null,

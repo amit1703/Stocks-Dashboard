@@ -57,7 +57,7 @@ export const technicalPageDataSchema: z.ZodType<TechnicalPageData> = z.object({
   candles: z.array(candle),
   lines: z.partialRecord(z.enum(LINE_IDS), z.array(linePoint)),
   anchoredVwaps: z.array(anchoredVwap),
-  levels: z.array(level), pivots: z.array(pivot),
+  levels: z.array(level), hiddenLevels: z.array(level), pivots: z.array(pivot),
   trendLines: z.array(trendLine), channel: channel.nullable(),
   readout,
   settings: z.object({ pivotStrength: z.literal(PIVOT_STRENGTHS), channelBars: z.literal(CHANNEL_BARS) }),
