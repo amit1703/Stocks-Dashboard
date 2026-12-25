@@ -26,6 +26,10 @@ const SCHEMA = `
     news_id TEXT NOT NULL, lang TEXT NOT NULL, title TEXT NOT NULL, summary TEXT NOT NULL, PRIMARY KEY (news_id, lang)
   );
   CREATE TABLE IF NOT EXISTS news_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS voice_videos (
+    id TEXT PRIMARY KEY, person TEXT NOT NULL, title TEXT NOT NULL, published_at TEXT NOT NULL,
+    notes TEXT, failures INTEGER NOT NULL DEFAULT 0, tried_at TEXT
+  );
   CREATE TABLE IF NOT EXISTS technical_marks (
     id INTEGER PRIMARY KEY AUTOINCREMENT, ticker TEXT NOT NULL, kind TEXT NOT NULL, value REAL NOT NULL,
     UNIQUE (ticker, kind, value)

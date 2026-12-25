@@ -30,7 +30,10 @@ export function recordCall(db: Database, source: string, now = new Date()): void
 
 // Counts calls since 00:00 UTC, which is how the daily quota of a source is tracked.
 export function countCallsToday(db: Database, source: string, now = new Date()): number {
-  const midnight = `${now.toISOString().slice(0, 10)}T00:00:00.000Z`;
-  const row = db.prepare('SELECT COUNT(*) AS n FROM calls WHERE source = ? AND at >= ?').get(source, midnight);
+  return countCallsSince(db, source, new Date(`${now.toISOString().slice(0, 10)}T00:00:00.000Z`));
+}
+
+export function countCallsSince(db: Database, source: string, since: Date): number {
+  const row = db.prepare('SELECT COUNT(*) AS n FROM calls WHERE source = ? AND at >= ?').get(source, since.toISOString());
   return (row as { n: number }).n;
 }

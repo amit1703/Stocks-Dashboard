@@ -55,7 +55,7 @@ const schemaFor = (ids: string[]) => ({
 const answerSchema = z.record(z.string(), z.array(z.object({ text: z.string(), stories: z.array(z.number()) })));
 
 const textOf = (story: NewsStory) => ({ date: story.publishedAt.slice(0, 10), title: story.title, description: story.summary.slice(0, 500) });
-const numbersIn = (text: string) => (text.replace(/(?<=\d),(?=\d{3})/g, '').match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+export const numbersIn = (text: string) => (text.replace(/(?<=\d),(?=\d{3})/g, '').match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 
 /** A model can invent a figure, so a point is kept only when each of its figures appears in a story it names. */
 const figuresAreFrom = (text: string, stories: NewsStory[]) => {

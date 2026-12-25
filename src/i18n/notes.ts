@@ -78,10 +78,15 @@ const RULES: Rule[] = [
   // Summaries and translations of the news
   ['Add GEMINI_API_KEY to .env.local to see AI summaries and Hebrew headlines.', `כדי לראות סיכומים וכותרות בעברית צריך להוסיף מפתח לקובץ ההגדרות.${settingLine('GEMINI_API_KEY')}`],
   ['Gemini did not accept the key. Check GEMINI_API_KEY in .env.local.', `המפתח של Gemini לא התקבל. צריך לבדוק אותו בקובץ ההגדרות.${settingLine('GEMINI_API_KEY')}`],
+  ['The credit of the Gemini key is used up. Add credit, or put a free key in GEMINI_API_KEY in .env.local.', `הקרדיט של המפתח של Gemini נגמר. אפשר להוסיף קרדיט, או לשים מפתח חינמי בקובץ ההגדרות.${settingLine('GEMINI_API_KEY')}`],
   ['Gemini does not offer this model. Check GEMINI_MODEL in .env.local.', `המודל הזה לא זמין ב-Gemini. צריך לבדוק את שמו בקובץ ההגדרות.${settingLine('GEMINI_MODEL')}`],
   ['The Gemini limit is used up for now. Try again later.', 'המכסה של Gemini נגמרה כרגע. אפשר לנסות שוב מאוחר יותר.'],
   ['Gemini could not be reached.', 'לא ניתן היה להתחבר ל-Gemini.'],
   ['Gemini gave no usable answer.', 'לא התקבלה תשובה תקינה מ-Gemini.'],
+  // The videos of the Today screen
+  ['Add GEMINI_API_KEY to .env.local to see what is said in the videos.', `כדי לראות מה נאמר בסרטונים צריך להוסיף מפתח לקובץ ההגדרות.${settingLine('GEMINI_API_KEY')}`],
+  ['The daily number of videos was reached. The others will be summarized tomorrow.', 'הגענו למספר הסרטונים היומי. האחרים יסוכמו מחר.'],
+  ['Some channels could not be checked.', 'חלק מהערוצים לא נבדקו.'],
   // Sources
   ['SEC filings \\(([^)]+)\\)', () => 'הדוחות הרשמיים של החברה'],
   ['Company results releases (6-K)', 'הודעות של החברה על תוצאותיה'],

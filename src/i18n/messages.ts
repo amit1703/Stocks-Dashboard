@@ -5,6 +5,7 @@ import type { Concern, Obstacle } from '@/src/strength/strength';
 import type { SetupEvent, SetupGroup } from '@/src/technical/setups';
 import type { CandleSourceId, Stance, Timeframe, TrendState } from '@/src/technical/types';
 import type { OverlaySwitch } from '@/src/ui/technical/overlays';
+import type { Mood } from '@/src/voices/types';
 import { isolate, isolateLatin, settingLine } from './bidi';
 import { periodLabel } from './labels';
 import type { Lang } from './lang';
@@ -134,6 +135,39 @@ const en = {
     sec: 'SEC filings', finnhub: 'Finnhub', yahoo: 'Yahoo Finance', fed: 'Federal Reserve',
     nvidia: 'Nvidia newsroom', trump: "Trump's posts", marketwatch: 'MarketWatch',
   } satisfies Record<NewsSourceId, string>,
+
+  voices: {
+    menu: 'Today',
+    title: 'What is going on today',
+    intro: (days: number) => `What the investors you follow said in their YouTube videos of the last ${days} days. These are their opinions, not facts and not advice.`,
+    failed: 'This could not be loaded. Try again.',
+    checked: (time: string) => `Checked ${time}`,
+    checkNow: 'Check now',
+    checking: 'Checking…',
+    working: (waiting: number) => (waiting === 0 ? 'Looking for new videos…' : waiting === 1 ? 'Summarizing. 1 video is waiting.' : `Summarizing. ${waiting} videos are waiting.`),
+    workingNote: 'Each video takes a minute or two. You can leave this page, and the work goes on while the dashboard runs.',
+    waiting: (count: number) => (count === 1 ? '1 video is waiting for its summary.' : `${count} videos are waiting for their summary.`),
+    empty: 'Nothing was summarized yet.',
+    moods: { bullish: 'Bullish', bearish: 'Bearish', mixed: 'Mixed', none: 'Did not say' } satisfies Record<Mood, string>,
+    onMarket: 'On the market',
+    together: 'The general picture',
+    agree: 'Where they agree',
+    disagree: 'Where they differ',
+    noAgree: 'No clear agreement in these videos.',
+    noDisagree: 'No clear difference in these videos.',
+    stocks: 'Stocks they talk about',
+    each: 'Each one on their own',
+    macro: 'The economy and the market',
+    companies: 'Companies and industries',
+    stocksOf: 'Stocks discussed',
+    noOutlook: 'No outlook was found in the recent videos.',
+    videos: (count: number) => (count === 1 ? '1 video' : `${count} videos`),
+    noVideos: 'No new videos in these days.',
+    notRead: 'not summarized yet',
+    onYouTube: (channel: string) => `${channel} on YouTube`,
+    watch: (person: string, title: string) => `Watch ${person}: ${title}`,
+    madeBy: 'Written by AI that watched the videos. It can misunderstand, or mix up who said what, so open the video before relying on it.',
+  },
 
   loadingCompany: 'Loading company data…',
   pageFailed: 'This page could not be loaded',
@@ -434,6 +468,39 @@ const he: Messages = {
   newsSources: {
     sec: 'דיווחים ל-SEC', finnhub: 'Finnhub', yahoo: 'Yahoo Finance', fed: 'הבנק הפדרלי של ארה״ב',
     nvidia: 'חדר החדשות של Nvidia', trump: 'הפוסטים של טראמפ', marketwatch: 'MarketWatch',
+  },
+
+  voices: {
+    menu: 'היום',
+    title: 'מה קורה היום',
+    intro: (days) => `מה אמרו המשקיעים שברשימה שלך בסרטונים שלהם ביוטיוב ב-${days} הימים האחרונים. אלה הדעות שלהם, לא עובדות ולא המלצה.`,
+    failed: 'לא ניתן היה לטעון את המסך. אפשר לנסות שוב.',
+    checked: (time) => `נבדק ${isolate(time)}`,
+    checkNow: 'בדיקה עכשיו',
+    checking: 'בודק…',
+    working: (waiting) => (waiting === 0 ? 'מחפש סרטונים חדשים…' : waiting === 1 ? 'מסכם. סרטון אחד מחכה.' : `מסכם. ${waiting} סרטונים מחכים.`),
+    workingNote: 'כל סרטון לוקח דקה או שתיים. אפשר לצאת מהעמוד, והעבודה נמשכת כל עוד הדשבורד פועל.',
+    waiting: (count) => (count === 1 ? 'סרטון אחד מחכה לסיכום.' : `${count} סרטונים מחכים לסיכום.`),
+    empty: 'עדיין אין סיכומים.',
+    moods: { bullish: 'שורי', bearish: 'דובי', mixed: 'מעורב', none: 'אין אמירה ברורה' },
+    onMarket: 'על השוק',
+    together: 'התמונה הכללית',
+    agree: 'על מה מסכימים',
+    disagree: 'על מה חלוקים',
+    noAgree: 'אין הסכמה ברורה בסרטונים האלה.',
+    noDisagree: 'אין מחלוקת ברורה בסרטונים האלה.',
+    stocks: 'המניות שמדברים עליהן',
+    each: 'כל אחד בנפרד',
+    macro: 'הכלכלה והשוק',
+    companies: 'חברות וענפים',
+    stocksOf: 'המניות שעלו בסרטונים',
+    noOutlook: 'לא נמצאה תחזית בסרטונים האחרונים.',
+    videos: (count) => (count === 1 ? 'סרטון אחד' : `${count} סרטונים`),
+    noVideos: 'אין סרטונים חדשים בימים האלה.',
+    notRead: 'עדיין לא סוכם',
+    onYouTube: (channel) => `${isolate(channel)} ביוטיוב`,
+    watch: (person, title) => `לצפייה: ${person}, ${isolate(title)}`,
+    madeBy: 'נכתב על ידי בינה מלאכותית שצפתה בסרטונים. היא יכולה לטעות בהבנה או לבלבל בין הדוברים, ולכן כדאי לפתוח את הסרטון לפני שמסתמכים עליו.',
   },
 
   loadingCompany: 'טוען את נתוני החברה…',
