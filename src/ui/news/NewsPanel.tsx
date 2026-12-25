@@ -72,8 +72,7 @@ export function NewsPanel({ initialFilter = 'all' }: { initialFilter?: NewsCateg
   const fresh = stories.filter((story) => story.isNew);
 
   return (
-    // Not wider than a line is read, which also keeps Hebrew and English stories near each other.
-    <section aria-labelledby="news-heading" className="mx-auto max-w-[54rem]">
+    <section aria-labelledby="news-heading">
       {/* The name of the screen is small, and the largest words say what happened: the summary, or how much is new. */}
       <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-6">
         <p className={`flex flex-wrap gap-x-1.5 ${LABEL}`}>

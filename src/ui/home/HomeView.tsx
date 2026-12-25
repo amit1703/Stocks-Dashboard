@@ -9,7 +9,7 @@ import { Movers, Reports } from './HomeWatchlist';
 import { Welcome } from './Welcome';
 
 /**
- * The home page: the day and the market on two small lines, then a few lines of every other screen, side by side on a
+ * The home page: the greeting and the market, then a few lines of every other screen, side by side on a
  * wide screen. Each part loads on its own, first from what is stored, so none waits for another.
  * Nothing here asks the AI model for anything: it shows what the other screens had it write.
  */
@@ -19,7 +19,7 @@ export function HomeView(): JSX.Element {
   return (
     <>
       <Welcome />
-      <div className="mt-8 flex flex-wrap gap-x-16 gap-y-12 md:mt-16">
+      <div className="mt-10 flex flex-wrap gap-x-16 gap-y-12 md:mt-16">
         {/* The reports stand under the watchlist they belong to, and only when one is near. */}
         <div className="min-w-0 flex-[1_1_18.75rem] space-y-12">
           <Movers {...watchlist} />

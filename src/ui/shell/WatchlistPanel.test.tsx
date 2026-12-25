@@ -80,7 +80,9 @@ test('a stock whose chart stands out now says so, and leads to that chart', asyn
   fetchMock.mockImplementation(async (url: string) => Response.json(url.startsWith('/api/technical/interesting')
     ? { ...sampleInteresting(), stocks: [{ ...found, ticker: 'AMD', own: true, group: 'nearBreakout' }, { ...found, ticker: 'NVDA', own: false }] } : ITEMS));
   render(<WatchlistPanel />);
-  expect(await screen.findByRole('link', { name: 'Close to a breakout' })).toHaveAttribute('href', '/technical/AMD?view=setup');
+  const label = await screen.findByRole('link', { name: 'Close to a breakout' });
+  expect(label).toHaveAttribute('href', '/technical/AMD?view=setup');
+  expect(label.parentElement).toHaveTextContent(/^AMD/);   // under the name, beside the ticker
   expect(within(row('NVIDIA Corp')).getAllByRole('link')).toHaveLength(2);
   // Stored prices alone, so that opening the list does not load those of every large stock.
   expect(fetchMock.mock.calls.map(([url]) => url).filter((url) => url.includes('interesting'))).toEqual(['/api/technical/interesting?strength=5&stored=1']);

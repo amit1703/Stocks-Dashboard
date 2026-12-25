@@ -26,7 +26,7 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
 
 export type Translations = NewsAi['translations'];
 
-/** brief: the headline and its source alone. */
+/** On a wide screen the source and the time stand beside the headline, and not under it. brief: the headline and its source alone, in a narrow column. */
 export function Story({ story, translation, brief = false }: { story: NewsStory; translation?: Translations[string]; brief?: boolean }): JSX.Element {
   const lang = useLang();
   const t = useMessages();
@@ -35,15 +35,17 @@ export function Story({ story, translation, brief = false }: { story: NewsStory;
   const dir = translated ? 'rtl' : 'ltr';
   return (
     // A headline without a translation stays in English as published. The whole story then reads from the left on a Hebrew page.
-    <li dir={dir} className="py-4.5">
-      <a
-        href={story.url} {...external} dir={dir} title={translation && story.title}
-        className="line-clamp-3 text-[19px] leading-snug font-medium hover:underline"
-      >
-        {translation ? isolateLatin(translation.title) : isFiling(story) ? translateFiling(story.title, lang) : story.title}
-      </a>
-      {!brief && summary && <p dir={dir} className="mt-1.5 line-clamp-2 text-[15px] text-muted">{summary}</p>}
-      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
+    <li dir={dir} className={`py-4.5 ${brief ? '' : 'lg:grid lg:grid-cols-[minmax(0,1fr)_14rem] lg:gap-x-12'}`}>
+      <div>
+        <a
+          href={story.url} {...external} dir={dir} title={translation && story.title}
+          className="line-clamp-3 text-[19px] leading-snug font-medium hover:underline"
+        >
+          {translation ? isolateLatin(translation.title) : isFiling(story) ? translateFiling(story.title, lang) : story.title}
+        </a>
+        {!brief && summary && <p dir={dir} className="mt-1.5 line-clamp-2 text-[15px] text-muted">{summary}</p>}
+      </div>
+      <p className={`mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted ${brief ? '' : 'lg:mt-1 lg:content-start lg:justify-end'}`}>
         {story.tickers.map((ticker) => (
           <Link key={ticker} href={stockPath(ticker)} className="font-medium text-text hover:underline">{ticker}</Link>
         ))}
