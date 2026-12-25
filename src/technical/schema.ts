@@ -102,6 +102,6 @@ export const interestingChartsSchema: z.ZodType<InterestingCharts> = z.object({
     closes: z.array(z.number()), guide: z.array(nullableNumber).nullable(), touches: z.array(z.object({ i: z.number().int(), price: z.number() })),
     oldPricesT: time.nullable(),
   })),
-  scanned: z.number().int(), failed: z.array(z.string()), sources: z.array(z.enum(['yahoo', 'twelvedata', 'sample'])),
+  scanned: z.number().int(), failed: z.array(z.string()), waiting: z.number().int(), sources: z.array(z.enum(['yahoo', 'twelvedata', 'sample'])),
   asOf: z.object({ t: time, complete: z.boolean() }).nullable(),
 });

@@ -18,7 +18,7 @@ const NVDA: InterestingStock = {
   events: [{ kind: 'break', direction: 'up', line: LINE, daysAgo: 0, pctAway: 1.14, volume: 1.84 }],
 };
 const found = (stocks: InterestingStock[], rest: Partial<Found> = {}): Found =>
-  ({ stocks, scanned: 30, failed: [], sources: ['yahoo'], asOf: { t: T, complete: true }, ...rest });
+  ({ stocks, scanned: 30, failed: [], waiting: 0, sources: ['yahoo'], asOf: { t: T, complete: true }, ...rest });
 const serve = (body: unknown, status = 200) => vi.stubGlobal('fetch', vi.fn(async (url: string) =>
   (url === '/api/watchlist/tickers' ? Response.json(['NVDA']) : Response.json(body, { status }))));
 const show = (lang: Lang = 'en') => render(<LanguageProvider lang={lang}><InterestingCharts /></LanguageProvider>);
@@ -30,7 +30,7 @@ test('a stock stands in its group with its price, a small chart and what happene
   show();
   const group = await screen.findByRole('region', { name: 'Just broke out' });
   const link = within(group).getByRole('link');
-  expect(link).toHaveAttribute('href', '/technical/NVDA');
+  expect(link).toHaveAttribute('href', '/technical/NVDA?view=setup');
   expect(link).toHaveTextContent('NVIDIA');
   expect(within(group).getByRole('button', { name: 'Remove NVDA from watchlist' })).toBeInTheDocument();
   expect(within(link).getByText('$212.40')).toBeInTheDocument();
@@ -41,6 +41,24 @@ test('a stock stands in its group with its price, a small chart and what happene
   expect(within(group).getByText(/resistance that had held for at least three months/)).toBeInTheDocument();
   expect(screen.getAllByRole('region')).toHaveLength(1);
   expect(screen.getByText(/30 stocks were checked/)).toBeInTheDocument();
+});
+
+test('while prices are on their way it says how far it is, and asks again until all are there', async () => {
+  const answers = [found([NVDA], { scanned: 40, waiting: 131 }), found([NVDA, { ...NVDA, ticker: 'AMD', name: 'Advanced Micro Devices' }], { scanned: 171 })];
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(url === '/api/watchlist/tickers' ? [] : answers.shift())));
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  show();
+  expect(await screen.findByText(/Checked 40 of 171 large stocks/)).toBeInTheDocument();
+  await vi.advanceTimersByTimeAsync(2500);
+  vi.useRealTimers();
+  expect(await screen.findByText('AMD')).toBeInTheDocument();
+  expect(screen.queryByText(/Checked 40/)).not.toBeInTheDocument();
+});
+
+test('many stocks without prices are counted and not named', async () => {
+  serve(found([NVDA], { failed: Array.from({ length: 11 }, (_, i) => `T${i}`) }));
+  show();
+  expect(await screen.findByText(/No prices for 11 stocks/)).toBeInTheDocument();
 });
 
 test('it asks with the sensitivity that was chosen on the chart page', async () => {

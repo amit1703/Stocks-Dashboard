@@ -2,7 +2,8 @@ import { interestingChartsSchema, markSchema, opinionSchema, technicalPageDataSc
 import { UpstreamUnavailableError } from '@/src/server/live';
 import { GeminiError } from '@/src/news/gemini';
 import { NoGeminiKeyError } from '@/src/server/gemini';
-import { getOpinion, getTechnicalPage, listEarnings, listInterestingCharts } from '@/src/server/technical';
+import { getOpinion, getTechnicalPage, listEarnings } from '@/src/server/technical';
+import { listInterestingCharts } from '@/src/server/interesting';
 import { GET as getPage } from './[ticker]/route';
 import { DELETE as removeMark, GET as getMarks, POST as addMark } from './[ticker]/marks/route';
 import { POST as postOpinion } from './[ticker]/opinion/route';
@@ -12,7 +13,11 @@ import { GET as getInteresting } from './interesting/route';
 vi.mock('@/src/server/technical', async (original) => {
   const actual = await original<typeof import('@/src/server/technical')>();
   return { ...actual, getTechnicalPage: vi.fn(actual.getTechnicalPage), getOpinion: vi.fn(actual.getOpinion),
-    listEarnings: vi.fn(actual.listEarnings), listInterestingCharts: vi.fn(actual.listInterestingCharts) };
+    listEarnings: vi.fn(actual.listEarnings) };
+});
+vi.mock('@/src/server/interesting', async (original) => {
+  const actual = await original<typeof import('@/src/server/interesting')>();
+  return { ...actual, listInterestingCharts: vi.fn(actual.listInterestingCharts) };
 });
 
 const request = (path: string, method = 'GET', body?: string) =>
@@ -97,5 +102,7 @@ test('POST opinion says when the key is missing, and why Gemini failed', async (
 test('GET /api/technical/interesting answers valid stocks, found with the sensitivity of the chart page', async () => {
   const { stocks } = interestingChartsSchema.parse(await (await getInteresting(request('interesting?strength=8'))).json());
   expect(stocks.length).toBeGreaterThan(0);
-  expect(listInterestingCharts).toHaveBeenLastCalledWith({ pivotStrength: 8, channelBars: 120 });
+  expect(listInterestingCharts).toHaveBeenLastCalledWith({ pivotStrength: 8, channelBars: 120 }, undefined, { storedOnly: false });
+  await getInteresting(request('interesting?stored=1'));
+  expect(listInterestingCharts).toHaveBeenLastCalledWith(expect.anything(), undefined, { storedOnly: true });
 });
