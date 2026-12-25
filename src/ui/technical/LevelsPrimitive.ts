@@ -3,8 +3,8 @@ import type {
 } from 'lightweight-charts';
 import { spreadLabels } from './spreadLabels';
 
-/** name: what the label says before the price. strong: drawn thicker. dashed: a level of the owner. filled: the label is filled, so that it stands out among the others. */
-export interface LevelLine { id: string; name: string; price: number; color: string; strong: boolean; dashed: boolean; filled?: boolean; }
+/** name: what the label says before the price. strong: drawn thicker. dashed: a level of the owner. filled: the label is filled, so that it stands out among the others. note: what the label says after the price. */
+export interface LevelLine { id: string; name: string; price: number; color: string; strong: boolean; dashed: boolean; filled?: boolean; note?: string; }
 interface Placed extends LevelLine { y: number; labelY: number; text: string; }
 
 const LABEL_HEIGHT = 20;
@@ -26,8 +26,8 @@ export class LevelsPrimitive implements ISeriesPrimitive<Time> {
   /** tolerance: how far from a line, in pixels, a pointer still meets it. */
   constructor(private readonly tolerance: number) {}
 
-  private textOf({ name, price }: LevelLine): string {
-    return `${name}  ${this.attachedTo?.series.priceFormatter().format(price) ?? price}`.trim();
+  private textOf({ name, price, note }: LevelLine): string {
+    return `${name}  ${this.attachedTo?.series.priceFormatter().format(price) ?? price}${note ? ` · ${note}` : ''}`.trim();
   }
 
   /** The levels on the screen, from top to bottom. */

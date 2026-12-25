@@ -1,7 +1,7 @@
 'use client';
 
 import { notFound } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState, type JSX, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX, type ReactNode } from 'react';
 import { formatChange, formatValue } from '@/src/contract/format';
 import { formatDate } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
@@ -21,18 +21,25 @@ import { RulesPanel } from './RulesPanel';
 import { CHART_HEIGHT, TechnicalChart } from './TechnicalChart';
 import { addMark, fetchEarnings, fetchMarks, fetchTechnicalPage, removeMark, UnknownTickerError } from './technicalApi';
 import { formatBarTime } from './time';
-import { setupOverlays } from './chartModel';
-import { SetupCard } from './SetupCard';
+import { mainOverlays } from './chartModel';
+import { OutlookStory } from './OutlookStory';
+import { SetupStory } from './SetupStory';
+import { StoryCard } from './StoryCard';
 import { TimeframeTabs } from './TimeframeTabs';
+import { useFullScreen } from './useFullScreen';
 import { useHiding } from './useHiding';
 import { useMarkChange } from './useMarkChange';
+import { useStored } from './useStored';
 import { useTechSettings } from './useTechSettings';
+
+/** Whether a chart opens with its story alone or with the reader's layers: what was chosen last, on any stock. */
+const parseView = (stored: unknown): 'main' | 'all' => (stored === 'all' ? 'all' : 'main');
 
 const SECTION = 'text-sm font-medium tracking-wide text-muted uppercase';
 
 /** The technical page of one stock. children: what stands under the figures, such as the AI opinion. */
 export function TechnicalView({ ticker, timeframe, focusOnSetup = false, children }: {
-  /** focusOnSetup: the chart starts with only what stands out in it. */
+  /** focusOnSetup: the chart starts with only what stands out in it, whatever was chosen before. */
   ticker: string; timeframe: Timeframe; focusOnSetup?: boolean; children?: ReactNode;
 }): JSX.Element {
   const lang = useLang();
@@ -41,7 +48,12 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
   const [settings, setSettings] = useTechSettings();
   const [overlays, setOverlays] = useOverlays();
   const chosen = useMemo(() => new Set(overlays ?? []), [overlays]);
-  const [onlySetup, setOnlySetup] = useState(focusOnSetup);
+  const [view, setView] = useStored('tech.view', parseView);
+  const [asked, setAsked] = useState(focusOnSetup);
+  const isMain = asked || view !== 'all';
+  const showMain = (next: boolean) => { setAsked(false); setView(next ? 'main' : 'all'); };
+  const section = useRef<HTMLElement>(null);
+  const [isFull, setFull] = useFullScreen(section);
   const [page, setPage] = useState<TechnicalPageData | null>(null);
   const [marks, setMarks] = useState<Mark[]>([]);
   const [reportedAt, setReportedAt] = useState<number[] | null>(null);
@@ -88,9 +100,7 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
   // While another timeframe loads the old chart stays; if it fails, the old chart would stand under the wrong name.
   const shown = page && (page.timeframe === timeframe || state !== 'failed') ? shownPage : null;
   const setup = shown?.setup && shown.setup.events.length > 0 ? shown.setup : null;
-  // What stands out are days, so the longer look at it is on daily candles.
-  const focused = onlySetup && setup !== null && shown?.timeframe === '1d';
-  const on = useMemo(() => (focused && shown ? setupOverlays(shown) : chosen), [focused, shown, chosen]);
+  const on = useMemo(() => (isMain && shown ? mainOverlays(shown) : chosen), [isMain, shown, chosen]);
   const loading = state === 'loading' || (state === 'ready' && page?.timeframe !== timeframe);
   const anchors = marks.filter((mark) => mark.kind === 'anchor').sort((a, b) => a.value - b.value);
   const { readout } = page ?? {};
@@ -121,11 +131,15 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
 
         {page && <Notices notices={page.notices} />}
 
-        <section aria-label={t.chartLabel(ticker)} className="space-y-3">
+        <section
+          ref={section} aria-label={t.chartLabel(ticker)}
+          className={isFull ? 'fixed inset-0 z-50 flex flex-col gap-3 bg-bg p-3 sm:p-5' : 'space-y-3'}
+        >
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
             <div className="flex items-center justify-between gap-2.5 max-sm:w-full">
+              {isFull && <span className="text-xl font-semibold"><Ltr>{ticker}</Ltr></span>}
               <TimeframeTabs ticker={ticker} timeframe={timeframe} />
-              {overlays && !focused && (
+              {overlays && !isMain && (
                 <LayersMenu
                   timeframe={timeframe} on={overlays} onChange={setOverlays} page={shown} candle={hovered} reportedAt={reportedAt}
                   anchors={anchors} busy={busy} onRemoveAnchor={(mark) => run(() => removeMark(ticker, mark.id))}
@@ -135,7 +149,15 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
             {shown && <CandleFigures page={shown} candle={hovered} />}
           </div>
           {shown && setup && (
-            <SetupCard setup={setup} complete={shown.asOf.complete} focused={focused} onFocus={shown.timeframe === '1d' ? setOnlySetup : undefined} />
+            <StoryCard accent="border-setup" mainLabel={t.onlySetup} isMain={isMain} onMain={showMain} hiddenWhenLow={isFull}>
+              <h2 className="text-lg leading-snug font-semibold text-setup">{t.setupNames[setup.group]}</h2>
+              <p className="mt-0.5 text-sm"><SetupStory events={setup.events} complete={shown.asOf.complete} inline /></p>
+            </StoryCard>
+          )}
+          {shown && !setup && (
+            <StoryCard accent="border-rule" mainLabel={t.mainView} isMain={isMain} onMain={showMain} hiddenWhenLow={isFull}>
+              <OutlookStory page={shown} />
+            </StoryCard>
           )}
           {changeFailed && <p role="alert" className="text-sm text-warn">{t.changeFailed}</p>}
 
@@ -148,13 +170,23 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
             </div>
           )}
           {shown && overlays ? (
-            <div aria-busy={loading} className={`space-y-4 transition-opacity ${loading ? 'opacity-50' : ''}`}>
-              <div className="relative">
+            <div aria-busy={loading} className={`transition-opacity ${isFull ? 'flex min-h-0 flex-1 flex-col gap-2' : 'space-y-4'} ${loading ? 'opacity-50' : ''}`}>
+              <div className={`relative ${isFull ? 'min-h-0 flex-1' : ''}`}>
                 <TechnicalChart
-                  page={shown} on={on} focused={focused} reportedAt={reportedAt ?? undefined} onHover={setHovered}
+                  page={shown} on={on} isMain={isMain} isFull={isFull} reportedAt={reportedAt ?? undefined} onHover={setHovered}
                   onCandleClick={(candle, point) => { if (!loading) setClicked({ candle, ...point }); }}
-                  onItemClick={focused ? undefined : (item) => { if (!loading && !busy) hide(item); }}
+                  onItemClick={isMain ? undefined : (item) => { if (!loading && !busy) hide(item); }}
                 />
+                {/* Over the top of the price scale, where there are no candles and no labels of levels. */}
+                <button
+                  type="button" aria-label={isFull ? t.leaveFullScreen : t.fullScreen} title={isFull ? t.leaveFullScreen : t.fullScreen}
+                  aria-pressed={isFull} onClick={() => setFull(!isFull)}
+                  className="absolute top-0 right-0 z-10 flex size-9 cursor-pointer items-center justify-center rounded-full bg-panel text-muted hover:bg-panel-border hover:text-text"
+                >
+                  <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 fill-none stroke-current stroke-[1.75]" strokeLinecap="round" strokeLinejoin="round">
+                    <path d={isFull ? 'M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4' : 'M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4'} />
+                  </svg>
+                </button>
                 {hovered && <LineFigures page={shown} on={on} candle={hovered} reported={on.has('earnings') && isReportDay} />}
                 {lastHidden && (
                   <div role="status" className="absolute inset-x-0 bottom-9 z-10 mx-auto flex w-fit max-w-full items-center gap-3 rounded-full border border-panel-border bg-panel py-1.5 ps-4 pe-1.5 text-sm shadow-xl">
@@ -171,7 +203,7 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
                 {clicked && (
                   <CandleMenu
                     clicked={clicked} timeframe={shown.timeframe} busy={busy} onClose={closeMenu}
-                    onAnchor={async () => { if (await run(() => addMark(ticker, 'anchor', clicked.candle.t))) setClicked(null); }}
+                    onAnchor={async () => { if (await run(() => addMark(ticker, 'anchor', clicked.candle.t))) { setClicked(null); showMain(false); } }}
                   />
                 )}
               </div>
@@ -180,7 +212,7 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
                   {t.source(t.sources[shown.source], formatBarTime(shown.asOf.t, shown.timeframe, lang))}
                   {!shown.asOf.complete && ` · ${t.sessionOpen}`}
                 </p>
-                {!focused && <p>{t.clickHint}</p>}
+                {!isMain && !isFull && <p>{t.clickHint}</p>}
                 {/* The licence of the chart library asks for its notice and this link. */}
                 <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" dir="ltr" className="hover:text-text hover:underline">
                   TradingView Lightweight Charts™, Copyright © 2025 TradingView, Inc.

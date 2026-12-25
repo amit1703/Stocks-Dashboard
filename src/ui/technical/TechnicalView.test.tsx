@@ -52,6 +52,7 @@ let requests: string[];
 beforeEach(() => {
   library.series.length = 0;
   localStorage.clear();
+  localStorage.setItem('tech.view', '"all"');
   vi.clearAllMocks();
   fail = null;
   setup = null;
@@ -69,13 +70,19 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const inLanguage = (lang: Lang, ui: ReactElement) => <LanguageProvider lang={lang}>{ui}</LanguageProvider>;
+/** The element of the chart comes a moment before the effect that draws in it and listens to clicks. */
+const chartReady = async () => {
+  const chart = await screen.findByTestId('technical-chart');
+  await waitFor(() => expect(library.visible).toHaveBeenCalled());
+  return chart;
+};
 const openLayers = () => userEvent.click(screen.getByRole('button', { name: /^Layers/ }));
 const storedLayers = () => JSON.parse(localStorage.getItem('tech.overlays.3')!) as string[];
 const pageRequests = () => requests.filter((r) => r.includes('?tf='));
 
 test('shows the stock, the warning about its prices, the chart and the figures', async () => {
   const { unmount } = render(<TechnicalView ticker="NVDA" timeframe="1d"><p>below the figures</p></TechnicalView>);
-  expect(await screen.findByTestId('technical-chart')).toBeInTheDocument();
+  expect(await chartReady()).toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 1, name: 'NVDA NVIDIA' })).toBeInTheDocument();
   expect(screen.getByText('These are sample prices, not real ones.')).toBeInTheDocument();
   expect(screen.getByText('below the figures')).toBeInTheDocument();
@@ -86,7 +93,7 @@ test('shows the stock, the warning about its prices, the chart and the figures',
 
 test('a switch and a new page draw on the same chart, and keep the place in it', async () => {
   render(<TechnicalView ticker="NVDA" timeframe="1d" />);
-  await screen.findByTestId('technical-chart');
+  await chartReady();
   await openLayers();
   await userEvent.click(screen.getByRole('button', { name: 'EMA 9' }));
   await userEvent.click(screen.getByRole('button', { name: 'Fewer' }));
@@ -101,7 +108,7 @@ test('a stored setting that is not offered falls back to the default', async () 
   localStorage.setItem('tech.settings', '{"pivotStrength":4,"channelBars":60}');
   localStorage.setItem('tech.overlays.3', 'not json');
   render(<TechnicalView ticker="NVDA" timeframe="1d" />);
-  await screen.findByTestId('technical-chart');
+  await chartReady();
   expect(pageRequests()).toEqual(['GET /api/technical/NVDA?tf=1d&strength=5&channel=60']);
   await openLayers();
   expect(screen.getByRole('button', { name: 'EMA 9' })).toHaveAttribute('aria-pressed', 'true');
@@ -110,7 +117,7 @@ test('a stored setting that is not offered falls back to the default', async () 
 test('choices made before there were earnings marks are kept, with the marks on', async () => {
   localStorage.setItem('tech.overlays.2', '["ema21","levels"]');
   render(<TechnicalView ticker="NVDA" timeframe="1d" />);
-  await screen.findByTestId('technical-chart');
+  await chartReady();
   await openLayers();
   const pressed = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed');
   expect(['EMA 21', 'Support and resistance', 'Earnings reports', 'EMA 9'].map(pressed)).toEqual(['true', 'true', 'true', 'false']);
@@ -118,7 +125,7 @@ test('choices made before there were earnings marks are kept, with the marks on'
 
 test('a clicked candle can start a VWAP, and the page is loaded again', async () => {
   render(<TechnicalView ticker="NVDA" timeframe="1d" />);
-  await screen.findByTestId('technical-chart');
+  await chartReady();
   const { t } = samplePage('NVDA', '1d').candles[1200];
   act(() => library.listeners.click!({ time: t, point: { x: 10, y: 10 }, paneIndex: 0 }));
   await userEvent.click(screen.getByRole('button', { name: 'Anchor VWAP here' }));
@@ -129,7 +136,7 @@ test('a clicked candle can start a VWAP, and the page is loaded again', async ()
 
 test('with the keyboard a candle is found, read out and chosen, and the focus comes back', async () => {
   render(<TechnicalView ticker="NVDA" timeframe="1d" />);
-  await screen.findByTestId('technical-chart');
+  await chartReady();
   const { candles } = samplePage('NVDA', '1d');
   const chart = screen.getByRole('slider', { name: 'Candle chart of NVDA' });
   expect(chart).toHaveAttribute('aria-valuetext', expect.stringContaining('Dec 24, 2026'));
@@ -154,7 +161,7 @@ test('with the keyboard a candle is found, read out and chosen, and the focus co
 
 test('leaving the chart with the keyboard brings back the figures of the last candle', async () => {
   render(<TechnicalView ticker="NVDA" timeframe="1d" />);
-  await screen.findByTestId('technical-chart');
+  await chartReady();
   const chart = screen.getByRole('slider');
   act(() => chart.focus());
   await userEvent.keyboard('{ArrowLeft}{ArrowLeft}{Tab}');
@@ -164,7 +171,7 @@ test('leaving the chart with the keyboard brings back the figures of the last ca
 
 test('the keys stop at the first and the last candle', async () => {
   render(<TechnicalView ticker="NVDA" timeframe="1d" />);
-  await screen.findByTestId('technical-chart');
+  await chartReady();
   const { candles } = samplePage('NVDA', '1d');
   const chart = screen.getByRole('slider');
   act(() => chart.focus());
@@ -182,14 +189,14 @@ test('the keys stop at the first and the last candle', async () => {
 
 test('the maker of the chart is named under it, and not over the drawing', async () => {
   render(<TechnicalView ticker="NVDA" timeframe="1d" />);
-  await screen.findByTestId('technical-chart');
+  await chartReady();
   expect(screen.getByRole('link', { name: /TradingView/ })).toHaveAttribute('href', 'https://www.tradingview.com/');
   expect(library.created).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ layout: expect.objectContaining({ attributionLogo: false }) }));
 });
 
 test('a click on a line hides it, and it can be brought back', async () => {
   render(<TechnicalView ticker="NVDA" timeframe="1d" />);
-  await screen.findByTestId('technical-chart');
+  await chartReady();
   const { t } = samplePage('NVDA', '1d').candles[1200];
   const line = library.series.findLast(({ options }) => options.color === '#a66bff')!.api;
   act(() => library.listeners.click!({ time: t, point: { x: 10, y: 10 }, paneIndex: 0, hoveredInfo: { sourceKind: 'series', series: line } }));
@@ -203,7 +210,7 @@ test('a click on a line hides it, and it can be brought back', async () => {
 
 test('a click on a level hides it for good, and bringing it back removes that mark', async () => {
   render(<TechnicalView ticker="NVDA" timeframe="1d" />);
-  await screen.findByTestId('technical-chart');
+  await chartReady();
   const page = samplePage('NVDA', '1d');
   const support = page.levels[1];
   act(() => library.listeners.click!({
@@ -222,7 +229,7 @@ test('what stands out is said over the chart, and a click on its line hides both
     { kind: 'near', side: 'above', line: { price: 150, touches, held: 100, yearExtreme: false, own: false }, pctAway: 1.2, recentPct: 4 },
   ] };
   render(<TechnicalView ticker="NVDA" timeframe="1d" />);
-  await screen.findByTestId('technical-chart');
+  await chartReady();
   expect(screen.getByText(/1.2% below resistance at \$150.00/)).toBeInTheDocument();
   expect(screen.getByText(/Rises stopped there 2 times/)).toBeInTheDocument();
   setup = null;
@@ -242,7 +249,7 @@ test('opened for its setup, the chart shows only that, and one press brings the 
     { kind: 'near', side: 'above', line: { price: 150, touches, held: 100, yearExtreme: false, own: false }, pctAway: 1.2, recentPct: 4 },
   ] };
   render(<TechnicalView ticker="NVDA" timeframe="1d" focusOnSetup />);
-  await screen.findByTestId('technical-chart');
+  await chartReady();
   expect(screen.getByRole('heading', { name: 'Close to a breakout' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'What was found' })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.queryByRole('button', { name: /^Layers/ })).not.toBeInTheDocument();
@@ -255,16 +262,37 @@ test('opened for its setup, the chart shows only that, and one press brings the 
   expect(storedLayers()).toEqual(['ema9']);
 });
 
-test('without a setup, a link that asks for one opens the usual chart', async () => {
-  render(<TechnicalView ticker="NVDA" timeframe="1d" focusOnSetup />);
-  await screen.findByTestId('technical-chart');
-  expect(screen.getByRole('button', { name: /^Layers/ })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'What was found' })).not.toBeInTheDocument();
+test('without a setup the chart opens with the state of the stock, and the choice of view is kept', async () => {
+  localStorage.removeItem('tech.view');
+  const { unmount } = render(<TechnicalView ticker="NVDA" timeframe="1d" />);
+  await chartReady();
+  expect(screen.getByRole('heading', { name: 'The picture now' })).toBeInTheDocument();
+  expect(screen.getByText(/^A close above \$.* would (pass the nearest resistance|be a new high of the year)\./)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Quick look' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.queryByRole('button', { name: /^Layers/ })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'All layers' }));
+  unmount();
+  render(<TechnicalView ticker="NVDA" timeframe="1d" />);
+  expect(await screen.findByRole('button', { name: /^Layers/ })).toBeInTheDocument();
+});
+
+test('the chart fills the screen, and Escape brings the page back', async () => {
+  render(<TechnicalView ticker="NVDA" timeframe="1d" />);
+  await chartReady();
+  await userEvent.click(screen.getByRole('button', { name: 'Full screen' }));
+  expect(screen.getByRole('region', { name: 'Candle chart of NVDA' })).toHaveClass('fixed');
+  // A menu that is open closes first.
+  await openLayers();
+  await userEvent.keyboard('{Escape}');
+  expect(screen.getByRole('button', { name: 'Leave full screen' })).toBeInTheDocument();
+  await userEvent.keyboard('{Escape}');
+  expect(screen.getByRole('region', { name: 'Candle chart of NVDA' })).not.toHaveClass('fixed');
+  expect(library.created).toHaveBeenCalledOnce();
 });
 
 test('the old chart stays, without a menu, until another timeframe has loaded', async () => {
   const { rerender } = render(<TechnicalView ticker="NVDA" timeframe="1d" />);
-  await screen.findByTestId('technical-chart');
+  await chartReady();
   const daily = samplePage('NVDA', '1d').candles[1200];
   rerender(<TechnicalView ticker="NVDA" timeframe="4h" />);
   act(() => library.listeners.click!({ time: daily.t, point: { x: 10, y: 10 }, paneIndex: 0 }));
@@ -275,14 +303,14 @@ test('the old chart stays, without a menu, until another timeframe has loaded', 
 
 test('a timeframe that fails does not leave the chart of another under its name', async () => {
   const { rerender } = render(<TechnicalView ticker="NVDA" timeframe="1d" />);
-  await screen.findByTestId('technical-chart');
+  await chartReady();
   fail = '1h';
   rerender(<TechnicalView ticker="NVDA" timeframe="1h" />);
   expect(await screen.findByText('The prices could not be loaded right now.')).toBeInTheDocument();
   expect(screen.queryByTestId('technical-chart')).not.toBeInTheDocument();
   fail = null;
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-  expect(await screen.findByTestId('technical-chart')).toBeInTheDocument();
+  expect(await chartReady()).toBeInTheDocument();
 });
 
 test('an unknown ticker goes to the not found page', async () => {
@@ -299,7 +327,7 @@ test('an unknown ticker goes to the not found page', async () => {
 
 test.each(['1d', '4h', '1h'] as const)('%s: in Hebrew no English is left, and the chart runs left to right', async (timeframe) => {
   render(inLanguage('he', <TechnicalView ticker="NVDA" timeframe={timeframe} />));
-  expect(await screen.findByTestId('technical-chart')).toHaveAttribute('dir', 'ltr');
+  expect(await chartReady()).toHaveAttribute('dir', 'ltr');
   await screen.findByRole('button', { name: 'הוספה למעקב' });
   await userEvent.click(screen.getByRole('button', { name: /^שכבות/ }));
   const allowed = /NVDA|NVIDIA|TradingView Lightweight Charts™, Copyright © 2025 TradingView, Inc\.|Anchored|VWAP|EMA|CCI|[RS]\d|\d[KMBx]\b/g;
