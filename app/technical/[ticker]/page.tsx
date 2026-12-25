@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { tickerFromParam } from '@/app/stock/[ticker]/tickerFromParam';
-import { CompanyNews } from '@/src/ui/news/CompanyNews';
 import { timeframeFromQuery } from '@/src/ui/shell/paths';
 import { OpinionCard } from '@/src/ui/technical/OpinionCard';
 import { TechnicalView } from '@/src/ui/technical/TechnicalView';
@@ -19,7 +18,6 @@ export default async function TechnicalPage({ params, searchParams }: Props) {
       {/* The key starts anew when moving from one company to another. */}
       <TechnicalView key={ticker} ticker={ticker} timeframe={timeframeFromQuery(query)} focusOnSetup={query.view === 'setup'}>
         <OpinionCard ticker={ticker} />
-        <CompanyNews ticker={ticker} />
       </TechnicalView>
     </main>
   );

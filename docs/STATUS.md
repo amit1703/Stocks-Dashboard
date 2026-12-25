@@ -35,7 +35,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 ## Not verified
 
 - **What Gemini writes about a video.** Google accepted the form of the request, but there was no valid key, so no real video was summarized. How well it tells the speakers of a podcast apart, the Hebrew, the time a video takes and the real limits of the free tier are unknown. `npm run voices-check` tries one video.
-- **The Hebrew of the AI reading.** The prompt now asks for no Latin letters, and asks again when some are left. Not tried with the real Gemini since that change.
+- **What the AI says would change a chart, and its Hebrew.** The prompt asks only for that, for no contradiction of the quick look and for no Latin letters, and asks again when some are left. Not tried with the real Gemini since that change.
 - **Gemini's answers.** Summaries and translations are tested only on hand-written answers. With a wrong key, Google's real answer was received and explained on the page. The quality of the Hebrew, the time an answer takes and the limits of the free tier are unknown until a key is added.
 - **The AI summary of the reports.** Tested only on hand-written answers, because the Gemini key is on the owner's Mac.
 - Live answers from Finnhub's news. Prices no longer come from it.

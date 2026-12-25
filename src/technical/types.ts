@@ -66,6 +66,5 @@ export interface TechnicalPageData {
 }
 export type MarkKind = 'anchor' | 'level' | 'hiddenLevel';      // value: unix seconds for 'anchor', a price otherwise
 export interface Mark { id: number; ticker: string; kind: MarkKind; value: number; }
-export type Stance = 'bullish' | 'neutral' | 'bearish';
-export interface Opinion { stance: Stance; summary: string; trend: string; momentum: string; volume: string; levels: string;
-  watchFor: string; lang: Lang; model: string; asOfT: number; createdAt: string; }
+/** What the AI adds to the page. The state of the chart itself is told by fixed rules, in outlook.ts. */
+export interface Opinion { watchFor: string; lang: Lang; model: string; asOfT: number; createdAt: string; }

@@ -12,18 +12,19 @@ const TREND_COLORS: Record<TrendState, string> = { up: 'text-pos', down: 'text-n
 
 const percent = (value: number) => formatChange(value / 100, 'pct');
 
-/** Every computed figure that the AI opinion is based on. */
+/** The figures behind the picture over the chart. The levels are not here, because they have their own table. */
 export function ReadoutTable({ readout, currency }: { readout: Readout; currency: string }): JSX.Element {
   const lang = useLang();
   const t = useMessages().technical.chart;
   const none = (text: string) => <span className="font-normal text-muted">{text}</span>;
   const missing = none(t.notEnoughHistory);
-  const distance = (value: number | null) => (value === null ? missing : <Ltr className={changeColor(value)}>{percent(value)}</Ltr>);
+  // In words, and always from the price: a sign alone does not say which of the two is higher.
+  const fromLine = (value: number | null) => (value === null ? missing : <span className={changeColor(value)}>{t.fromAverage(value)}</span>);
   const trend = (state: TrendState | null) => (state ? <span className={TREND_COLORS[state]}>{t.trendStates[state]}</span> : missing);
-  const place = (at: { price: number; pctAway: number } | null) => (at === null ? none(t.noLevel) : (
-    <><Ltr>{formatValue(at.price, 'perShare', currency)}</Ltr>{' '}<span className="font-normal text-muted"><Ltr>{percent(at.pctAway)}</Ltr></span></>
-  ));
-  const { trend: trends, pctFrom, emaCross, cci, relVolume, channelPosition } = readout;
+  const extreme = (price: number, away: (pct: number) => string) => (
+    <><Ltr>{formatValue(price, 'perShare', currency)}</Ltr>{' '}{none(away((readout.close / price - 1) * 100))}</>
+  );
+  const { trend: trends, pctFrom, emaCross, cci, relVolume, channelPosition, sma200dSlopePctPerMonth: slope } = readout;
 
   const groups: { title: string; rows: [label: string, value: ReactNode][] }[] = [
     { title: t.groups.trend, rows: [
@@ -33,30 +34,24 @@ export function ReadoutTable({ readout, currency }: { readout: Readout; currency
       [t.channelPosition, channelPosition === null ? none(t.noChannel) : <Ltr key="c">{`${Math.round(channelPosition * 100)}%`}</Ltr>],
     ] },
     { title: t.groups.averages, rows: [
-      [t.overlays.ema9, distance(pctFrom.ema9)],
-      [t.overlays.ema21, distance(pctFrom.ema21)],
-      [t.overlays.sma200d, distance(pctFrom.sma200d)],
-      [t.overlays.sma200w, distance(pctFrom.sma200w)],
-      [t.slope, distance(readout.sma200dSlopePctPerMonth)],
+      [t.overlays.ema9, fromLine(pctFrom.ema9)],
+      [t.overlays.ema21, fromLine(pctFrom.ema21)],
+      [t.overlays.sma200d, fromLine(pctFrom.sma200d)],
+      [t.overlays.sma200w, fromLine(pctFrom.sma200w)],
+      [t.slope, slope === null ? missing : <Ltr key="s" className={changeColor(slope)}>{percent(slope)}</Ltr>],
       [t.emaCross, emaCross ? `${t.emaStates[emaCross.state]}, ${t.forDays(emaCross.barsSince)}` : missing],
+      ...readout.avwaps.map(({ anchorT, pctAway }): [string, ReactNode] => [t.customAnchor(formatAnchor(anchorT, lang)), fromLine(pctAway)]),
     ] },
     { title: t.groups.momentum, rows: [
       [t.overlays.cci20, cci ? <><Ltr>{cci.value.toFixed(0)}</Ltr>{' '}{none(t.cciZones[cci.zone])}</> : missing],
       [t.relVolume, relVolume === null ? missing : <Ltr key="v">{`${relVolume.toFixed(2)}x`}</Ltr>],
-      [t.high52w, place(readout.high52w)],
-      [t.low52w, place(readout.low52w)],
-    ] },
-    { title: t.groups.levels, rows: [
-      [t.nearestResistance, place(readout.nearestResistance)],
-      [t.nearestSupport, place(readout.nearestSupport)],
-      ...readout.avwaps.map(({ anchorT, pctAway }): [string, ReactNode] => [
-        t.customAnchor(formatAnchor(anchorT, lang)), distance(pctAway),
-      ]),
+      [t.high52w, extreme(readout.high52w.price, t.fromHigh)],
+      [t.low52w, extreme(readout.low52w.price, t.fromLow)],
     ] },
   ];
 
   return (
-    <div className="grid gap-x-16 gap-y-10 md:grid-cols-2 2xl:grid-cols-4">
+    <div className="grid gap-x-16 gap-y-10 md:grid-cols-2 xl:grid-cols-3">
       {groups.map(({ title, rows }) => (
         <div key={title}>
           <h3 className="mb-2 text-lg font-medium">{title}</h3>

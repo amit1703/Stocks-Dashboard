@@ -199,12 +199,6 @@ export function samplePage(ticker: string, timeframe: Timeframe): TechnicalPageD
 }
 
 export const sampleOpinion: Opinion = {
-  stance: 'bullish',
-  summary: 'The chart leans up on the longer horizons, with a pause in the last days.',
-  trend: 'The price is above a rising 200-day average, while the short trend is sideways.',
-  momentum: 'CCI is in its neutral range, so momentum is neither stretched nor weak.',
-  volume: 'Volume is slightly below its 50-day average.',
-  levels: 'The price sits closer to resistance than to support.',
-  watchFor: 'A close below the 21-day average would weaken this reading.',
+  watchFor: 'A close below the 21-day average would end the short rise. A close under the 200-day average would put the long trend in doubt.',
   lang: 'en', model: 'sample', asOfT: Date.UTC(2026, 11, 24) / 1000, createdAt: '2026-12-24T21:30:00.000Z',
 };

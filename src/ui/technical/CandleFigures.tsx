@@ -41,8 +41,8 @@ export function lineFigures(
   return [...lines, ...anchored];
 }
 
-/** The figures of the candle under the pointer, or of the last one, in one line; a phone breaks it in two. */
-export function CandleFigures({ page, candle }: { page: TechnicalPageData; candle: Candle | null }): JSX.Element {
+/** The figures of the candle that the reader points at. Those of the last one are in the title of the page. */
+export function CandleFigures({ page, candle }: { page: TechnicalPageData; candle: Candle }): JSX.Element {
   const lang = useLang();
   const t = useMessages().technical.chart;
   const { candles, currency, timeframe } = page;
@@ -51,13 +51,13 @@ export function CandleFigures({ page, candle }: { page: TechnicalPageData; candl
   const change = index > 0 ? shown.c / candles[index - 1].c - 1 : null;
   const price = (value: number) => formatValue(value, 'perShare', currency);
   const figure = (label: string, value: ReactNode, className = '') => (
-    <div className="flex gap-1.5">
+    <div className="flex gap-1 sm:gap-1.5">
       <dt className="text-muted">{label}</dt>
       <dd className={className}><Ltr>{value}</Ltr></dd>
     </div>
   );
   return (
-    <dl data-testid="candle-figures" className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs sm:gap-x-4 sm:text-sm">
+    <dl data-testid="candle-figures" className="flex flex-wrap justify-center gap-x-2 gap-y-0.5 text-xs sm:gap-x-4 sm:text-sm">
       <div>
         <dt className="sr-only">{t.ohlc.date}</dt>
         <dd className="font-medium">{formatBarTime(shown.t, timeframe, lang)}</dd>
@@ -72,7 +72,7 @@ export function CandleFigures({ page, candle }: { page: TechnicalPageData; candl
   );
 }
 
-/** The values of the lines at the candle under the pointer, over the top of the chart. Without a pointer the menu of layers has them. */
+/** The values of the lines at the candle under the pointer. Without a pointer the menu of layers has them. */
 export function LineFigures({ page, on, candle, reported }: {
   page: TechnicalPageData; on: Set<OverlaySwitch>; candle: Candle; reported: boolean;
 }): JSX.Element | null {
@@ -82,11 +82,7 @@ export function LineFigures({ page, on, candle, reported }: {
   if (reported) figures.push({ id: 'earnings', color: OVERLAY_COLORS.earnings, label: t.reported, text: '' });
   if (figures.length === 0) return null;
   return (
-    // The price scale at the right stays free, and the pointer still reaches the chart.
-    <dl
-      data-testid="line-figures"
-      className="pointer-events-none absolute top-0 right-20 left-0 z-10 mx-auto flex w-fit flex-wrap justify-center gap-x-4 gap-y-0.5 rounded-xl bg-bg/85 px-2 py-1 text-xs sm:text-sm"
-    >
+    <dl data-testid="line-figures" className="flex flex-wrap justify-center gap-x-2.5 gap-y-0.5 text-xs sm:gap-x-4 sm:text-sm">
       {figures.map((line) => (
         <div key={line.id} className="flex items-center gap-1.5">
           <dt className="flex items-center gap-1.5 text-muted">

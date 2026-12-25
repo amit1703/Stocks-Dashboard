@@ -31,7 +31,7 @@ After a change to `.env.local`, stop it and start it again.
 | `SEC_CONTACT` | A name and email address, sent to the SEC with every request as it requires. The only setting that is needed |
 | `ALPHAVANTAGE_API_KEY` | Quarterly figures of foreign companies, and the days of the next reports. Nebius's quarters work without it |
 | `FINNHUB_API_KEY` | More news about the companies in the watchlist |
-| `GEMINI_API_KEY` | An AI summary for each news category and for the reports of a company, headlines in Hebrew, the AI reading on the Technical screen, and the whole Today screen |
+| `GEMINI_API_KEY` | An AI summary for each news category and for the reports of a company, headlines in Hebrew, the AI's note on what would change a chart, and the whole Today screen |
 | `GEMINI_MODEL` | Another Gemini model than the default, `gemini-3.5-flash-lite` |
 | `TWELVEDATA_API_KEY` | Prices, asked for only when Yahoo Finance does not answer |
 
@@ -78,7 +78,7 @@ Under the charts, a button asks Gemini for a summary of the latest reports: whet
 - A figure that is not in what the model got makes the server ask once more, and a part that is still wrong is left out. Latin letters in a Hebrew answer also make it ask once more. This catches invented figures, not a real figure under the wrong name, so each heading leads to its charts.
 - The prompt is in `src/review/review.ts`; raise `REVIEW_VERSION` with it.
 
-Up to five headlines about the company are at the bottom of this page, and under the chart on the Technical page. They come from the company's SEC filings, Yahoo Finance and Finnhub, also for a company that is not in the watchlist, and are fetched at most every 30 minutes.
+Up to five headlines about the company are at the bottom of this page. They come from the company's SEC filings, Yahoo Finance and Finnhub, also for a company that is not in the watchlist, and are fetched at most every 30 minutes.
 
 ## News
 
@@ -122,11 +122,11 @@ The prompts are in `src/voices/watch.ts` and `src/voices/picture.ts`, and the li
 
 `/technical` looks through your watchlist and a fixed list of about 170 large stocks and shows the ones whose daily chart stands out: those that broke through a level or a long average in the last three trading days, those next to one, and those with unusual volume or momentum. The list is in `src/technical/bigStocks.ts`, and you can edit it. Each stock is one request to Yahoo Finance, at most four at a time, and only when its stored prices are too old. The first visit of a day therefore takes a while: the page shows the stocks found so far and how many were checked, and the list grows on its own. `/api/technical/interesting?stored=1` answers only from stored prices and asks Yahoo for nothing.
 
-`/technical/NVDA` is the chart page of a stock: daily, 4-hour and 1-hour candles with averages, support and resistance, volume, volume by price, CCI, trend lines and a channel. An E marks the days on which the company reported its results, by its SEC filings. The Layers button above the chart shows and hides each one; trend lines, the channel and pivots start hidden. A stock opened from the interesting charts (`?view=setup`) shows only what was found: the line, its touches by number and, in words, the breakout or how far it is. "All layers" brings the rest. Any other stock opens with a quick look: its trend, momentum, volume and place in the year in four words, the nearest support and resistance with their distance from the price, and what a close beyond them would mean. A trend line or a channel is drawn and named only when it is clear, which is about one stock in seven. The choice between the quick look and all layers is kept for the next stock. The button at the corner of the chart fills the screen, and Escape leaves it. The words come from `outlook.ts`. What was found is drawn in orange in both, whatever Layers says. Click a line, a level or the volume on the chart to hide it. The arrow beside support and resistance in Layers opens the list of levels, where each is turned on or off by itself. Double-click or right-click a candle to start an Anchored VWAP there, or choose it in Layers and then press a candle; with the keyboard, the arrow keys move from candle to candle and Enter chooses one. Levels can also be added. These choices are stored in `data/app.db`.
+`/technical/NVDA` is the chart page of a stock: daily, 4-hour and 1-hour candles with averages, support and resistance, volume, volume by price, CCI, trend lines and a channel. An E marks the days on which the company reported its results, by its SEC filings. The Layers button above the chart shows and hides each one; trend lines, the channel and pivots start hidden. A stock opened from the interesting charts (`?view=setup`) shows only what was found: the line, its touches by number and, in words, the breakout or how far it is. "All layers" brings the rest. Any other stock opens with a quick look: its long trend, short term, volume and place in the year in four words, the nearest support and resistance with their distance from the price, and what a close beyond them would mean. A trend line or a channel is drawn and named only when it is clear, which is about one stock in seven. The choice between the quick look and all layers is kept for the next stock. The button at the corner of the chart fills the screen, and Escape leaves it. The words come from `outlook.ts`. This is the only summary on the page; the figures behind it are under the chart, folded behind "Details", and those of a single candle appear over the chart when you point at it. What was found is drawn in orange in both, whatever Layers says. Click a line, a level or the volume on the chart to hide it. The arrow beside support and resistance in Layers opens the list of levels, where each is turned on or off by itself. Double-click or right-click a candle to start an Anchored VWAP there, or choose it in Layers and then press a candle; with the keyboard, the arrow keys move from candle to candle and Enter chooses one. Levels can also be added. These choices are stored in `data/app.db`.
 
 - Prices come from Yahoo Finance, without a key. Yahoo documents no such service, so it can stop answering. The page then shows the stored prices with their date, or uses Twelve Data when `TWELVEDATA_API_KEY` is set.
 - Prices are fetched when a page is opened: at most every 15 minutes while the US market is open, and every 12 hours otherwise.
-- The AI reading is written only when you press its button. It sends the figures shown on the page to Google, never the candles, and is stored for the day.
+- The AI says only what would change the picture, and gives no verdict of its own. It is told what the quick look says, so that it does not contradict it. It is written only when you press its button. It sends the figures shown on the page to Google, never the candles, and is stored for the day.
 
 Every drawing follows a fixed rule. The rules are in `src/technical/`, and the defaults are constants at the top of each file:
 
@@ -138,7 +138,7 @@ Every drawing follows a fixed rule. The rules are in `src/technical/`, and the d
 | Colours, line widths, and what is shown at first | `src/ui/technical/overlays.ts` |
 | Rows of volume by price | `src/ui/technical/volumeProfile.ts` |
 | Lengths of the averages and of CCI | `assemble.ts` |
-| The prompt of the AI reading | `opinion.ts`; raise `OPINION_VERSION` with it |
+| The prompt of the AI | `opinion.ts`; raise `OPINION_VERSION` with it |
 
 After changing a rule, update its description in `content/technical/` and `content/he/technical/`.
 

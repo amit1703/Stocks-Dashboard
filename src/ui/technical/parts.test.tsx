@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { samplePage } from '@/fixtures/technical/samplePage';
+import { stripIsolates } from '@/src/i18n/bidi';
 import { CandleFigures, LineFigures } from './CandleFigures';
 import { LayersMenu } from './LayersMenu';
 import { LevelsList } from './LevelsList';
@@ -107,17 +108,21 @@ test('the rules panel changes one setting and keeps the other', async () => {
   expect(onChange).toHaveBeenLastCalledWith({ pivotStrength: 5, channelBars: 60 });
 });
 
-test('a figure that needs more history says so, and a missing channel or level has its own words', () => {
+test('a figure that needs more history says so, a missing channel has its own words, and distances say which way they run', () => {
   const readout = {
-    ...page.readout, pctFrom: { ...page.readout.pctFrom, sma200w: null }, channelPosition: null, nearestSupport: null,
+    ...page.readout, pctFrom: { ...page.readout.pctFrom, sma200w: null }, channelPosition: null,
+    close: 60, high52w: { price: 100, pctAway: 66.7 }, low52w: { price: 50, pctAway: -16.7 },
     trend: { ...page.readout.trend, short: 'down' as const },
   };
   render(<ReadoutTable readout={readout} currency="USD" />);
   const value = (label: string) => screen.getByText(label).nextElementSibling;
   expect(value('200-week average')).toHaveTextContent('not enough history');
-  expect(value('200-day average')).toHaveTextContent('+8.1%');
+  expect(value('200-day average')).toHaveTextContent(/^\u2066?8\.1%\u2069? above it$/);
   expect(value('Place in the channel (0% bottom, 100% top)')).toHaveTextContent('no clear channel');
-  expect(value('Nearest support')).toHaveTextContent('none near the price');
+  expect(stripIsolates(value('52-week high')!.textContent!)).toBe('$100.00 40.0% below the high');
+  expect(stripIsolates(value('52-week low')!.textContent!)).toBe('$50.00 20.0% above the low');
+  // The levels have a table of their own.
+  expect(screen.queryByText(/nearest/i)).not.toBeInTheDocument();
   expect(within(value('Short') as HTMLElement).getByText('Down')).toHaveClass('text-neg');
 });
 
@@ -130,18 +135,16 @@ test('two VWAPs of the owner are told apart by where they start', () => {
 });
 
 test('the date and the figures of a candle are one list, each with its name', () => {
-  render(<CandleFigures page={page} candle={null} />);
+  render(<CandleFigures page={page} candle={page.candles[5]} />);
   const list = screen.getByTestId('candle-figures');
   expect(list.tagName).toBe('DL');
   expect(list).not.toHaveClass('contents');
   expect([...list.querySelectorAll('dt')].map((name) => name.textContent)).toEqual(['Date', 'Close', 'Change', 'Open', 'High', 'Low', 'Volume']);
 });
 
-test('the figures are those of the hovered candle, and of the last one otherwise', () => {
-  const { rerender } = render(<CandleFigures page={page} candle={null} />);
-  expect(screen.getByText('Dec 24, 2026')).toBeInTheDocument();
+test('the figures are those of the candle that is pointed at', () => {
   const hovered = page.candles[page.candles.length - 2];
-  rerender(<CandleFigures page={page} candle={hovered} />);
+  render(<CandleFigures page={page} candle={hovered} />);
   expect(screen.getByText('Dec 23, 2026')).toBeInTheDocument();
   expect(screen.getByText(`$${hovered.c.toFixed(2)}`)).toBeInTheDocument();
 });

@@ -45,7 +45,7 @@ function parseLevelChoices(stored: unknown): Record<string, LevelChoice[]> {
 
 const SECTION = 'text-sm font-medium tracking-wide text-muted uppercase';
 
-/** The technical page of one stock. children: what stands under the figures, such as the AI opinion. */
+/** The technical page of one stock. children: what stands under the figures, such as what the AI adds. */
 export function TechnicalView({ ticker, timeframe, focusOnSetup = false, children }: {
   /** focusOnSetup: the chart starts with only what stands out in it, whatever was chosen before. */
   ticker: string; timeframe: Timeframe; focusOnSetup?: boolean; children?: ReactNode;
@@ -192,7 +192,6 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
                 />
               )}
             </div>
-            {shown && <CandleFigures page={shown} candle={hovered} />}
           </div>
           {shown && setup && (
             <StoryCard accent="border-setup" mainLabel={t.onlySetup} isMain={isMain} onMain={showMain} hiddenWhenLow={isFull}>
@@ -235,7 +234,13 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
                     <path d={isFull ? 'M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4' : 'M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4'} />
                   </svg>
                 </button>
-                {hovered && <LineFigures page={shown} on={on} candle={hovered} reported={on.has('earnings') && isReportDay} />}
+                {hovered && (
+                  // Over the chart, so that nothing moves when they appear. On a wide screen the price scale at the right stays free. The pointer still reaches the chart.
+                  <div className={`pointer-events-none absolute right-10 left-0 z-10 mx-auto w-fit space-y-0.5 rounded-xl bg-bg/85 px-1 py-1 sm:right-20 sm:px-2 ${picking ? 'top-14' : 'top-0'}`}>
+                    <CandleFigures page={shown} candle={hovered} />
+                    <LineFigures page={shown} on={on} candle={hovered} reported={on.has('earnings') && isReportDay} />
+                  </div>
+                )}
                 {picking && (
                   <div role="status" className="absolute inset-x-0 top-1 z-10 mx-auto flex w-fit max-w-[calc(100%-6rem)] items-center gap-3 rounded-full border border-panel-border bg-panel py-1.5 ps-4 pe-1.5 text-sm shadow-xl">
                     <span>{t.pickCandle}</span>
@@ -283,8 +288,12 @@ export function TechnicalView({ ticker, timeframe, focusOnSetup = false, childre
         <>
           <section aria-labelledby="readout">
             <h2 id="readout" className={SECTION}>{t.readout}</h2>
-            <p className="mt-2 mb-6 text-sm text-muted">{t.readoutNote}</p>
-            <ReadoutTable readout={page.readout} currency={page.currency} />
+            {/* The picture is told once, over the chart. These are the figures behind it, for a reader who wants them. */}
+            <details className="mt-2">
+              <summary className="w-fit cursor-pointer py-2 text-muted hover:text-text">{t.readoutOpen}</summary>
+              <p className="mt-2 mb-6 text-sm text-muted">{t.readoutNote}</p>
+              <ReadoutTable readout={page.readout} currency={page.currency} />
+            </details>
           </section>
           {children}
           <div className="grid gap-x-16 gap-y-12 lg:grid-cols-2">
