@@ -8,6 +8,11 @@ export function getCachedAnyAge<T>(db: Database, source: string, key: string): C
   return row ? { body: JSON.parse(row.body) as T, fetchedAt: row.fetchedAt } : null;
 }
 
+export function fetchedAtOf(db: Database, source: string, key: string): string | null {
+  const row = db.prepare('SELECT fetched_at AS fetchedAt FROM cache WHERE source = ? AND key = ?').get(source, key) as { fetchedAt: string } | undefined;
+  return row?.fetchedAt ?? null;
+}
+
 export function getCached<T>(db: Database, source: string, key: string, maxAgeMs: number): CacheEntry<T> | null {
   const entry = getCachedAnyAge<T>(db, source, key);
   return entry && Date.now() - Date.parse(entry.fetchedAt) <= maxAgeMs ? entry : null;

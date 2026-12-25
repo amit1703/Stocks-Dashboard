@@ -33,7 +33,7 @@ export function sampleInteresting(): InterestingCharts {
     return setup ? [{ ticker, name: companyName(ticker, loadSamplePage(ticker)!.company.name), ...setup, oldPricesT: null }] : [];
   });
   return {
-    stocks, scanned: Object.keys(CANDLES).length, failed: [], sources: ['sample'],
+    stocks, scanned: Object.keys(CANDLES).length, failed: [], waiting: 0, sources: ['sample'],
     asOf: { t: Date.UTC(2026, 11, 24) / 1000, complete: true },
   };
 }

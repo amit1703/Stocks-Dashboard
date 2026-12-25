@@ -44,6 +44,9 @@ export const categoryFromQuery = (params: { about?: string | string[] }): NewsCa
 export const technicalPath = (ticker: string, timeframe: Timeframe = '1d') =>
   `/technical/${encodeURIComponent(ticker.toUpperCase())}${timeframe === '1d' ? '' : `?tf=${timeframe}`}`;
 
+/** The daily chart with only what stands out in it now, which is what a stock in a list of setups opens. */
+export const setupPath = (ticker: string) => `${technicalPath(ticker)}?view=setup`;
+
 export function timeframeFromQuery(params: { tf?: string | string[] }): Timeframe {
   return params.tf === '4h' || params.tf === '1h' ? params.tf : '1d';
 }

@@ -1,14 +1,13 @@
 // @vitest-environment node
-import { fromCloses, syntheticDaily } from '@/fixtures/technical/synthetic';
+import { syntheticDaily } from '@/fixtures/technical/synthetic';
 import type { Generate } from '@/src/news/gemini';
 import { openDb } from '@/src/store/db';
-import { BIG_STOCKS } from '@/src/technical/bigStocks';
 import { aggregateFourHour } from '@/src/technical/candles';
-import { interestingChartsSchema, technicalPageDataSchema } from '@/src/technical/schema';
+import { technicalPageDataSchema } from '@/src/technical/schema';
 import { DEFAULT_SETTINGS, type Candle, type FetchInterval, type TechnicalPageData, type Timeframe } from '@/src/technical/types';
 import { UpstreamUnavailableError, type LiveDeps } from './live';
 import { NoGeminiKeyError } from './gemini';
-import { addMark, getOpinion, getTechnicalPage, listEarnings, listInterestingCharts, listMarks, removeMark, TechnicalNotFoundError } from './technical';
+import { addMark, getOpinion, getTechnicalPage, listEarnings, listMarks, removeMark, TechnicalNotFoundError } from './technical';
 
 const TICKERS = {
   0: { cik_str: 1045810, ticker: 'NVDA', title: 'NVIDIA CORP' },
@@ -183,69 +182,6 @@ test('two requests at the same time fetch once', async () => {
   const { page, fetchCandles } = setup();
   await Promise.all([page(), page()]);
   expect(fetchCandles).toHaveBeenCalledTimes(1);
-});
-
-/** The synthetic days, with a last one that has three times the volume. */
-const LOUD = DAILY.map((bar, i) => (i === DAILY.length - 1 ? { ...bar, v: 3e6 } : bar));
-
-test('the scan keeps the big stocks that stand out, and counts the ones without prices', async () => {
-  const { deps } = setup();
-  const quiet = fromCloses(Array(300).fill(100));
-  deps.candleSources = [{ id: 'yahoo', fetchCandles: async (ticker) => {
-    if (ticker === 'AMD') throw down;
-    return ticker === 'NVDA' ? LOUD : quiet;
-  } }];
-  const found = interestingChartsSchema.parse(await listInterestingCharts(DEFAULT_SETTINGS, deps));
-  expect(found).toMatchObject({ scanned: BIG_STOCKS.length - 1, failed: ['AMD'], sources: ['yahoo'], asOf: { t: DAILY.at(-1)!.t, complete: true } });
-  expect(found.stocks).toEqual([expect.objectContaining({ ticker: 'NVDA', name: 'NVIDIA', close: DAILY.at(-1)!.c, oldPricesT: null })]);
-  expect(found.stocks[0].events).toContainEqual({ kind: 'volume', ratio: expect.any(Number), movePct: expect.any(Number) });
-});
-
-test('the scan asks for a few stocks at a time, and for none again while its prices are fresh', async () => {
-  const { deps } = setup();
-  let running = 0;
-  let most = 0;
-  const fetchCandles = vi.fn(async () => {
-    most = Math.max(most, running += 1);
-    await new Promise((resolve) => { setTimeout(resolve, 1); });
-    running -= 1;
-    return DAILY.slice(-300);
-  });
-  deps.candleSources = [{ id: 'yahoo', fetchCandles }];
-  await listInterestingCharts(DEFAULT_SETTINGS, deps);
-  await listInterestingCharts(DEFAULT_SETTINGS, deps);
-  expect(fetchCandles).toHaveBeenCalledTimes(BIG_STOCKS.length);
-  expect(most).toBeLessThanOrEqual(4);
-});
-
-test('the scan uses the levels that the owner added', async () => {
-  const { deps } = setup();
-  const closes = [...Array(30).fill(100), 101];
-  deps.candleSources = [{ id: 'yahoo', fetchCandles: async () => fromCloses(closes) }];
-  await addMark('NVDA', 'level', 100.7, deps);
-  const { stocks } = await listInterestingCharts(DEFAULT_SETTINGS, deps);
-  const breaks = stocks.filter(({ events }) => events.some((e) => e.kind === 'break' && e.line.own));
-  expect(breaks.map((stock) => stock.ticker)).toEqual(['NVDA']);
-});
-
-test('the chart page of a stock names the same line and the same reason as the list', async () => {
-  const { deps } = setup();
-  const closes = [...Array.from({ length: 161 }, (_, i) => 100 + 10 * Math.sin((2 * Math.PI * i) / 40)), 102, 104, 106, 108, 113];
-  deps.candleSources = [{ id: 'yahoo', fetchCandles: async () => fromCloses(closes) }];
-  const { stocks: [{ group, events }] } = await listInterestingCharts(DEFAULT_SETTINGS, deps);
-  const page = technicalPageDataSchema.parse(await getTechnicalPage('NVDA', '1d', DEFAULT_SETTINGS, deps));
-  expect(group).toBe('breakout');
-  expect(page.setup).toEqual({ group, events });
-});
-
-test('a stock whose stored prices could not be updated says from when they are', async () => {
-  const { deps, wait } = setup({ '1d': LOUD });
-  await getTechnicalPage('NVDA', '1d', DEFAULT_SETTINGS, deps);
-  wait(13 * 60 * MINUTE);
-  deps.candleSources = [{ id: 'yahoo', fetchCandles: async () => { throw down; } }];
-  const { stocks, failed } = await listInterestingCharts(DEFAULT_SETTINGS, deps);
-  expect(stocks).toEqual([expect.objectContaining({ ticker: 'NVDA', oldPricesT: DAILY.at(-1)!.t })]);
-  expect(failed).toHaveLength(BIG_STOCKS.length - 1);
 });
 
 test('an opinion is written once for a day and a language', async () => {

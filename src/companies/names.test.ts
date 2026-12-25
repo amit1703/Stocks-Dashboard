@@ -14,17 +14,18 @@ test('a company of the lists has its short name, whatever the SEC calls it', () 
   expect(companyName('AMD', 'ADVANCED MICRO DEVICES INC')).toBe('Advanced Micro Devices');
 });
 
+// Tickers that are in no list, so that the name of the SEC is what counts.
 test.each([
-  ['CSCO', 'CISCO SYSTEMS, INC.', 'Cisco Systems'],
+  ['CSCO.X', 'CISCO SYSTEMS, INC.', 'Cisco Systems'],
   ['ENVX', 'Enovix Corp', 'Enovix'],
-  ['KO', 'COCA COLA CO', 'Coca Cola'],
-  ['GS', 'GOLDMAN SACHS GROUP INC', 'Goldman Sachs Group'],
-  ['BLK', 'SMITH & CO', 'Smith'],
-  ['BAC', 'BANK OF AMERICA CORP /DE/', 'Bank of America'],
-  ['T', 'AT&T INC.', 'AT&T'],
+  ['KO.X', 'COCA COLA CO', 'Coca Cola'],
+  ['GS.X', 'GOLDMAN SACHS GROUP INC', 'Goldman Sachs Group'],
+  ['BLK.X', 'SMITH & CO', 'Smith'],
+  ['BAC.X', 'BANK OF AMERICA CORP /DE/', 'Bank of America'],
+  ['T.X', 'AT&T INC.', 'AT&T'],
   ['NVO', 'NOVO NORDISK A/S', 'Novo Nordisk'],
-  ['CVS', 'CVS HEALTH Corp', 'CVS Health'],
-  ['UPS', 'UNITED PARCEL SERVICE INC', 'United Parcel Service'],
+  ['CVS.X', 'CVS HEALTH Corp', 'CVS Health'],
+  ['UPS.X', 'UNITED PARCEL SERVICE INC', 'United Parcel Service'],
   ['NYT', 'NEW YORK TIMES CO', 'New York Times'],
   ['RY', 'ROYAL BANK OF CANADA', 'Royal Bank of Canada'],
   ['MCD', "MCDONALDS CORP", 'McDonald\'s'],
