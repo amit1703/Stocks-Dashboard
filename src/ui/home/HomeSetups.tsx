@@ -24,7 +24,7 @@ export function HomeSetups(): JSX.Element {
   const { found, failed } = useInterestingCharts();
   const { asOf, waiting = 0, stocks = [] } = found ?? {};
   return (
-    <HomePart id="setups" title={home.setups} more={{ name: home.setupsMore, href: '/technical' }}>
+    <HomePart id="setups" tint="teal" title={home.setups} more={{ name: home.setupsMore, href: '/technical' }}>
       {!failed && (!found || waiting > 0) && (
         <p role="status" className="py-4 text-muted">{found ? t.progress(found.scanned, found.scanned + waiting) : t.loading}</p>
       )}
@@ -39,7 +39,7 @@ export function HomeSetups(): JSX.Element {
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-baseline gap-x-3">
                       <Ltr className="text-xl leading-tight font-medium">{name}</Ltr>
-                      <span className="text-sm text-muted">{t.groups[group]}</span>
+                      <span className="text-sm text-teal">{t.groups[group]}</span>
                     </span>
                     <span className="mt-1 block text-sm leading-relaxed">{t.event(events[0], asOf.complete)}</span>
                   </span>

@@ -124,5 +124,5 @@ test('the market is the two indexes, and one that cannot be loaded is left out',
     return fromCloses([7000, 7070]);
   });
   const { deps } = await setup({ candleSources: [{ id: 'yahoo', fetchCandles }] });
-  expect(await listMarket(deps)).toEqual([{ id: 'sp500', value: 7070, change: expect.closeTo(0.01), asOf: '2026-12-24T00:00:00.000Z' }]);
+  expect(await listMarket(deps)).toEqual([{ id: 'sp500', value: 7070, change: expect.closeTo(0.01), asOf: '2026-12-24T00:00:00.000Z', trend: expect.arrayContaining([7070]) }]);
 });

@@ -5,7 +5,7 @@
  * Design tokens. Use them as var(--name) or as Tailwind colours: bg-panel, text-muted, border-panel-border, text-pos…
  * The page is open: parts are set apart by space and type size, not by boxes or rules.
  * The surfaces are neutral, so that colour appears only where it says something: which series a mark
- * belongs to (seriesStyle.ts), or whether a number went up or down.
+ * belongs to (seriesStyle.ts), whether a number went up or down, or which part of the home page this is.
  */
 :root {
   --bg: #0b0c0e;
@@ -23,6 +23,12 @@
   --candle-down: #ff4259;
   --warn: #ecd06f;
   --setup: #ffa63d; /* what stands out in a chart: its line, its marks and its sentence */
+  /* The parts of the home page, and its greeting by the time of day. Far from the green and red of figures. */
+  --blue: #6cabf5;
+  --amber: #f0b465;
+  --violet: #b3a0f7;
+  --teal: #58c7cf;
+  --rose: #ee92b8;
   color-scheme: dark;
 }
 
@@ -38,6 +44,11 @@
   --color-pos: var(--pos);
   --color-neg: var(--neg);
   --color-warn: var(--warn);
+  --color-blue: var(--blue);
+  --color-amber: var(--amber);
+  --color-violet: var(--violet);
+  --color-teal: var(--teal);
+  --color-rose: var(--rose);
   --color-setup: var(--setup);
   --font-sans: 'Heebo', system-ui, sans-serif;
   /* Headings share the text font. The name is kept so that the heading classes need no change. */

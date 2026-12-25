@@ -1,7 +1,7 @@
 import { sampleCandles } from '@/fixtures/technical/sampleCandles';
 import type { MarketIndex } from '@/src/contract/types';
 import { isFixtureMode, liveDeps, type LiveDeps } from './live';
-import { candlesOf, priceOf } from './prices';
+import { candlesOf, quoteOf } from './prices';
 
 const INDEXES = [{ id: 'sp500', symbol: '^GSPC' }, { id: 'nasdaq', symbol: '^IXIC' }] as const;
 
@@ -12,8 +12,8 @@ export async function listMarket(deps?: LiveDeps): Promise<MarketIndex[]> {
     try {
       const candles = isSample ? sampleCandles(symbol) : await candlesOf(deps ?? liveDeps(), symbol, '1d');
       if (!candles) return [];
-      const { value, change, asOf } = priceOf(candles);
-      return [{ id, value, change, asOf }];
+      const { value, change, asOf, trend } = quoteOf(candles);
+      return [{ id, value, change, asOf, trend }];
     } catch (error) {
       console.warn(`No price for the index ${symbol}:`, error);
       return [];

@@ -24,7 +24,7 @@ type Answers = Record<string, unknown>;
 /** Answers by the start of "METHOD address"; the longest that fits wins. An address that is not listed fails. */
 function serve(more: Answers = {}) {
   const answers: Answers = {
-    'GET /api/market': [{ id: 'sp500', value: 7012, change: 0.004, asOf: '2026-12-24T00:00:00.000Z' }],
+    'GET /api/market': [{ id: 'sp500', value: 7012, change: 0.004, asOf: '2026-12-24T00:00:00.000Z', trend: [7000, 7012] }],
     'GET /api/watchlist': ITEMS, 'GET /api/voices': voices, 'GET /api/news': news, 'POST /api/news': news,
     'GET /api/news/ai?lang=en': newsAi.en, 'GET /api/news/ai?lang=he': newsAi.he,
     'GET /api/technical/interesting': charts, ...more,
@@ -47,7 +47,7 @@ test('shows a few lines of every screen, and each part leads to its own', async 
   expect(await screen.findByText('S&P 500')).toBeInTheDocument();
   const part = (name: string) => within(screen.getByRole('region', { name }));
   await screen.findAllByText('BBB Corp');
-  const movers = part('Biggest moves in your list');
+  const movers = part('Biggest moves');
   expect(movers.getAllByRole('listitem')).toHaveLength(3);
   expect(movers.getByRole('link', { name: /BBB/ })).toHaveAttribute('href', '/technical/BBB');
   expect(movers.getByRole('link', { name: 'Watchlist' })).toHaveAttribute('href', '/watchlist');
@@ -91,7 +91,7 @@ test('a part that fails says so, and the others are shown', async () => {
 test('is in Hebrew', async () => {
   serve();
   const { container } = render(<LanguageProvider lang="he"><HomeView /></LanguageProvider>);
-  expect(screen.getByRole('heading', { name: 'מבט מהיר' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1, name: /טוב/ })).toBeInTheDocument();
   await screen.findByText(/מחירים מ-/);
   expect(await screen.findByText(/ההשקעה במרכזי נתונים/)).toBeInTheDocument();
   expect(stripIsolates(container.textContent!)).not.toMatch(/Watchlist|Headlines|Updating|Loading/);
