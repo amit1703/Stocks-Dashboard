@@ -16,8 +16,6 @@ const TREND_PERIODS = 12;
 
 export const CHECKS = ['growth', 'margin', 'cashFlow', 'debt'] as const;
 export type Check = typeof CHECKS[number];
-/** What stands behind the growth, which is shown as a figure: one reason about margin, and one about debt. */
-export type Reason = 'marginUp' | 'marginGood' | 'netCash' | 'debtCovered';
 /** What is weaker in a company that is on the list all the same. */
 export type Concern = 'growsSlower' | 'marginDown' | 'cashFlowTurned';
 /** Why a company is not on the list: a check that it failed, or a figure that is missing or too old to check. */
@@ -31,7 +29,7 @@ export interface Strength {
   margin: { metric: 'operatingMargin' | 'netMargin'; value: number | null };
   freeCashFlow: number | null;           // of the last twelve months
   netCash: number | null;                // cash minus debt; null when no debt is reported
-  reasons: Reason[];
+  currency: string;                      // of the two amounts
   concerns: Concern[];
   obstacles: Obstacle[];                 // none for a strong company
 }
@@ -94,8 +92,6 @@ export function assessStrength(page: CompanyPageData, now: Date): Strength | nul
     });
 
   const acceleration = growth === null || growthBefore === null ? 0 : growth - growthBefore;
-  const reasons: Reason[] = [improved ? 'marginUp' : 'marginGood'];
-  if (netCash !== null) reasons.push(netCash >= 0 ? 'netCash' : 'debtCovered');
   const concerns: Concern[] = [];
   if (acceleration <= -GROWTH_SLOWER) concerns.push('growsSlower');
   if (margin !== null && marginBefore !== null && margin - marginBefore <= -MARGIN_MOVED) concerns.push('marginDown');
@@ -103,7 +99,7 @@ export function assessStrength(page: CompanyPageData, now: Date): Strength | nul
 
   return {
     period: latest.label, revenueTrend: revenue.slice(-TREND_PERIODS),
-    growth, margin: { metric, value: margin }, freeCashFlow, netCash,
-    reasons: obstacles.length === 0 ? reasons : [], concerns: obstacles.length === 0 ? concerns : [], obstacles,
+    growth, margin: { metric, value: margin }, freeCashFlow, netCash, currency: page.company.currency,
+    concerns: obstacles.length === 0 ? concerns : [], obstacles,
   };
 }

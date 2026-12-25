@@ -45,6 +45,8 @@ The menu has Watchlist, Fundamentals, Technical and Glossary. The watchlist is t
 
 The figures come from the same company pages as `/stock/NVDA`, at most four companies at a time, and a company is loaded again only when its stored page is more than three days old. TSM reports to the SEC only once a year, so it is on the list only with an Alpha Vantage key, and takes 3 of its 25 daily requests once a week.
 
+In both opening lists and in the search results, a check marks the stocks of your watchlist, and a plus adds another one.
+
 ## News
 
 The home page shows the first news beside the watchlist, and `/news` shows all of it: filings and articles about the companies in it, and news about the economy, politics and AI. It updates when you open the page, at most once every 30 minutes, and when you press Refresh. It needs no key.

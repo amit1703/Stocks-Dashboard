@@ -7,40 +7,49 @@ import { StrongCompanies } from './StrongCompanies';
 
 const NVDA: CheckedCompany = {
   ticker: 'NVDA', name: 'NVIDIA', period: 'Q3 FY27', revenueTrend: [1, null, 3], growth: 1.032,
-  margin: { metric: 'operatingMargin', value: 0.661 }, freeCashFlow: 148.7e9, netCash: 21.1e9,
-  reasons: ['marginUp', 'netCash'], concerns: [], obstacles: [],
+  margin: { metric: 'operatingMargin', value: 0.661 }, freeCashFlow: 148.7e9, netCash: 21.1e9, currency: 'USD', concerns: [], obstacles: [],
 };
 const META: CheckedCompany = { ...NVDA, ticker: 'META', name: 'Meta', growth: 0.261, netCash: -1.2e9,
-  margin: { metric: 'netMargin', value: 0.3 }, reasons: ['marginGood', 'debtCovered'], concerns: ['growsSlower', 'marginDown', 'cashFlowTurned'] };
-const PLTR: CheckedCompany = { ...NVDA, ticker: 'PLTR', name: 'Palantir', netCash: null, reasons: ['marginUp'] };
+  margin: { metric: 'netMargin', value: 0.3 }, concerns: ['growsSlower', 'marginDown', 'cashFlowTurned'] };
+const PLTR: CheckedCompany = { ...NVDA, ticker: 'PLTR', name: 'Palantir', netCash: null };
 const others: CheckedCompany[] = [
-  { ...NVDA, ticker: 'IBM', name: 'IBM', reasons: [], obstacles: [{ kind: 'failed', check: 'growth' }, { kind: 'failed', check: 'debt' }] },
-  { ...NVDA, ticker: 'APP', name: 'AppLovin', reasons: [], obstacles: [{ kind: 'missing', check: 'cashFlow' }] },
-  { ...NVDA, ticker: 'TSM', name: 'TSMC', reasons: [], obstacles: [{ kind: 'outdated' }] },
+  { ...NVDA, ticker: 'IBM', name: 'IBM', obstacles: [{ kind: 'failed', check: 'growth' }, { kind: 'failed', check: 'debt' }] },
+  { ...NVDA, ticker: 'APP', name: 'AppLovin', obstacles: [{ kind: 'missing', check: 'cashFlow' }] },
+  { ...NVDA, ticker: 'TSM', name: 'TSMC', obstacles: [{ kind: 'outdated' }] },
 ];
-const serve = (body: unknown, status = 200) => vi.stubGlobal('fetch', vi.fn(async () => Response.json(body, { status })));
+const serve = (body: unknown, status = 200) => vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+  (url === '/api/watchlist/tickers' ? Response.json(['NVDA']) : Response.json(body, { status }))));
 const show = (lang: Lang = 'en') => render(<LanguageProvider lang={lang}><StrongCompanies /></LanguageProvider>);
 const item = async (ticker: string) => (await screen.findByText(ticker)).closest('a')!;
 afterEach(() => vi.unstubAllGlobals());
 
-test('a company shows its growth and why it is here, and opens its fundamentals', async () => {
+test('a company shows its growth, margin, cash flow and cash against debt, and opens its fundamentals', async () => {
   serve({ strong: [NVDA], others: [], failed: [] });
   show();
   const link = await item('NVDA');
   expect(link).toHaveAttribute('href', '/stock/NVDA');
-  expect(link).toHaveTextContent('Profitability is improving and there is more cash than debt.');
+  for (const text of ['66.1%Operating margin', '$148.7BFree cash flow', '$21.1BCash minus debt']) expect(link).toHaveTextContent(text);
   expect(within(link).getByRole('img', { name: 'Revenue over the last periods, up to Q3 FY27' })).toBeInTheDocument();
   expect(within(link).getByText('+103.2%')).toBeInTheDocument();
-  expect(link).not.toHaveTextContent('Weaker');
+  expect(link).not.toHaveTextContent('slowing');
 });
 
-test('what is weaker is said plainly, and nothing is said about a debt that is not reported', async () => {
+test('what is weaker is said in a few words, and a debt that is not reported is a dash', async () => {
   serve({ strong: [META, PLTR], others: [], failed: ['AMD'] });
   show();
   const meta = await item('META');
-  expect(meta).toHaveTextContent('Weaker: growth is slower than a year ago, profitability fell from the year before and free cash flow was negative in the latest quarter.');
-  expect(await item('PLTR')).toHaveTextContent('Profitability is improving.');
+  expect(meta).toHaveTextContent('Growth is slowing · Margin is down · Cash flow was negative last quarter');
+  expect(meta).toHaveTextContent('30.0%Net margin');
+  expect(meta).toHaveTextContent('-$1.2BCash minus debt');
+  expect(await item('PLTR')).toHaveTextContent('—Cash minus debt');
   expect(screen.getByText(/No figures for: AMD/)).toBeInTheDocument();
+});
+
+test('a company in the watchlist is marked, and another can be added from its row', async () => {
+  serve({ strong: [NVDA, META], others: [], failed: [] });
+  show();
+  expect(await screen.findByRole('button', { name: 'Remove NVDA from watchlist' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Add META to watchlist' }).closest('a')).toBeNull();
 });
 
 test('companies that did not pass are named with the reason, and folded away', async () => {
@@ -68,8 +77,8 @@ test('a failure and a missing setting are told apart', async () => {
 test('the screen has no English left in Hebrew, other than names', async () => {
   serve({ strong: [NVDA, META, PLTR], others, failed: ['AMD'] });
   const { container } = show('he');
-  expect(stripIsolates((await item('NVDA')).textContent!)).toContain('הרווחיות משתפרת ויש יותר מזומן מחוב.');
+  expect(stripIsolates((await item('NVDA')).textContent!)).toContain('$21.1Bמזומן פחות חוב');
   const names = [NVDA, META, PLTR, ...others].flatMap((c) => [c.ticker, c.name]).concat('AMD').sort((a, b) => b.length - a.length);
   const left = names.reduce((text, name) => text.replaceAll(name, ''), container.textContent!);
-  expect(left).not.toMatch(/[A-Za-z]/);
+  expect(left.replace(/\d[BMT]/g, '')).not.toMatch(/[A-Za-z]/);
 });
