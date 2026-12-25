@@ -7,7 +7,7 @@ import { PEOPLE } from '@/src/voices/people';
 import type { Added } from '@/src/voices/types';
 import type { LiveDeps } from './live';
 import { readVoices, startVoices, voicesOnStock, type VoicesDeps } from './voices';
-import { addPerson, addVideo, removeVideo, setFollowing, setRemoved } from './voicesList';
+import { addPerson, addVideo, setFollowing, setRemoved, setVideoRemoved } from './voicesList';
 
 beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
 
@@ -140,11 +140,56 @@ test('an old video is added under its investor, stays with time, and can be remo
   expect(later.stocks[0].opinions[0].text.en).toBe('neil_oldest');
   expect(voicesOnStock('NVDA', deps)[0].opinions).toHaveLength(1);
 
-  removeVideo('neil_oldest', deps);
+  setVideoRemoved('neil_oldest', true, deps);
   expect((await settle()).people[0].videos).toEqual([]);
-  expect(await addVideo(link('neil_oldest'), deps)).toMatchObject({ waiting: 0 });
-  await settle();
+  setVideoRemoved('neil_oldest', false, deps); // undone
+  expect((await settle()).people[0].videos.map(({ id, kept, read }) => [id, kept, read])).toEqual([['neil_oldest', true, true]]);
   expect(watched().filter((id) => id === 'neil_oldest')).toHaveLength(1);
+});
+
+test('a removed video counts nowhere and is not found again, and its link has it watched anew', async () => {
+  const { deps, upload, settle, watched, wait } = setup();
+  upload('neil_second', NEIL.channelId, 3);
+  await settle();
+  setVideoRemoved('neil_newest', true, deps);
+  const [first] = readVoices(deps).people; // at once, before the picture is written again
+  expect(first.videos.map(({ id }) => id)).toEqual(['neil_second']);
+  expect(readVoices(deps).picture).toMatchObject({ agree: [], people: { [NEIL.id]: { macro: [] } } });
+  const page = await settle();
+  expect(page.stocks[0].opinions[0].text.en).toBe('neil_second');
+  expect(page.picture!.people[NEIL.id].macro[0].links.map(({ title }) => title)).toEqual(['neil_second']);
+  expect(voicesOnStock('NVDA', deps)[0].opinions.map(({ text }) => text.en)).toEqual(['neil_second']);
+
+  // Not by the check of the channel, and not by following them again.
+  wait(1);
+  await settle();
+  await setFollowing(NEIL.id, false, {}, deps);
+  await setFollowing(NEIL.id, true, {}, deps);
+  expect((await settle()).people[0].videos.map(({ id }) => id)).toEqual(['neil_second']);
+  expect(watched()).toEqual(['neil_newest', 'neil_second']);
+
+  expect(await addVideo(link('neil_newest'), deps)).toMatchObject({ waiting: 1 });
+  expect((await settle()).people[0].videos.map(({ id, read }) => [id, read])).toEqual([['neil_newest', true], ['neil_second', true]]);
+  expect(watched()).toEqual(['neil_newest', 'neil_second', 'neil_newest']);
+});
+
+test('without the only video of someone nothing of them stays in the picture', async () => {
+  const { deps, settle } = setup();
+  await addPerson('@NewOne', {}, deps);
+  await settle();
+  setVideoRemoved('neil_newest', true, deps);
+  expect(Object.keys(readVoices(deps).picture!.people)).toEqual([NEW]);
+  expect(Object.keys((await settle()).picture!.people)).toEqual([NEW]);
+});
+
+test('a video that counts only on the page of a stock is listed too, so it can be removed', async () => {
+  const { deps, settle, wait } = setup();
+  await settle();
+  wait(20);
+  expect((await settle()).people[0].videos.map(({ id }) => id)).toEqual(['neil_newest']);
+  expect(voicesOnStock('NVDA', deps)).toHaveLength(1);
+  setVideoRemoved('neil_newest', true, deps);
+  expect(voicesOnStock('NVDA', deps)).toEqual([]);
 });
 
 test('the model is told that a video is older', async () => {

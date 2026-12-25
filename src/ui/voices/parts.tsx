@@ -8,9 +8,11 @@ export const MOOD_COLOR: Record<Mood, string> = { bullish: 'text-pos', bearish: 
 
 export type Names = Record<string, Text>;
 
+/** The words in the language of the page. While there is no Hebrew yet, the English stands in its place. */
 export function Said({ text }: { text: Text }): JSX.Element {
   const lang = useLang();
-  return <>{lang === 'he' ? isolateLatin(text.he) : text.en}</>;
+  if (lang === 'he') return text.he ? <>{isolateLatin(text.he)}</> : <bdi lang="en">{text.en}</bdi>;
+  return <>{text.en}</>;
 }
 
 /** Who said it and when, as a link to the video. One that was added by hand can be old, so its year is written too. */

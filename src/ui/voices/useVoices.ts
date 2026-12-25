@@ -13,8 +13,10 @@ async function send(init?: RequestInit, path = ''): Promise<VoicesPage> {
 export const fetchStoredVoices = () => send();
 const start = (force: boolean) => send({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ force }) });
 
+export type Change = (what: 'people' | 'videos', id: string) => Promise<void>;
+
 /** Shows what is stored, asks for new videos, and follows the work until it is done. */
-export function useVoices(): { page: VoicesPage | null; failed: boolean; checkNow: () => void; show: (page: VoicesPage) => void; remove: (what: 'people' | 'videos', id: string) => Promise<void>; restore: (id: string) => Promise<void> } {
+export function useVoices(): { page: VoicesPage | null; failed: boolean; checkNow: () => void; show: (page: VoicesPage) => void; remove: Change; restore: Change } {
   const [page, setPage] = useState<VoicesPage | null>(null);
   const [failed, setFailed] = useState(false);
   const working = page?.working ?? false;
@@ -37,7 +39,7 @@ export function useVoices(): { page: VoicesPage | null; failed: boolean; checkNo
     return () => { current = false; clearInterval(timer); };
   }, [working, show]);
 
-  const remove = (what: 'people' | 'videos', id: string) => send({ method: 'DELETE' }, `/${what}?id=${encodeURIComponent(id)}`).then(show, () => setFailed(true));
-  const restore = (id: string) => send({ method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, removed: false }) }, '/people').then(show, () => setFailed(true));
+  const remove: Change = (what, id) => send({ method: 'DELETE' }, `/${what}?id=${encodeURIComponent(id)}`).then(show, () => setFailed(true));
+  const restore: Change = (what, id) => send({ method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, removed: false }) }, `/${what}`).then(show, () => setFailed(true));
   return { page, failed, checkNow: () => { start(true).then(show, () => setFailed(true)); }, show, remove, restore };
 }

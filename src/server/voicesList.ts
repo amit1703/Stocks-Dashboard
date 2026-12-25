@@ -2,9 +2,9 @@ import { findChannel, findVideo, latestVideos, NotOnYouTubeError, videosAMonth, 
 import { readPasted } from '@/src/voices/link';
 import { personOf } from '@/src/voices/people';
 import type { Added, AddError, AddProblem } from '@/src/voices/types';
-import { addChannel, isKept, keepVideo, letVideoGo, saveVideos } from '@/src/store/voices';
+import { addChannel, forgetNotes, isKept, keepVideo, saveVideos } from '@/src/store/voices';
 import { isFixtureMode } from './live';
-import { listed, paused, readVoices, removed, startVoices, voicesDeps, type VoicesDeps } from './voices';
+import { listed, paused, readVoices, removed, removedVideos, startVoices, voicesDeps, type VoicesDeps } from './voices';
 
 const MANY_VIDEOS = 40; // a month, about 4 shekels. A channel with more than that is added only after the reader saw it
 
@@ -87,7 +87,7 @@ export function setRemoved(id: string, isRemoved: boolean, given?: VoicesDeps): 
   startVoices({ changed: true }, deps);
 }
 
-/** Adds one video of any age. Someone who is not in the list yet is added without being followed, so only this video is summarized. */
+/** Adds one video of any age. One that was removed is watched anew, because its summary may have been the reason. Someone who is not in the list yet is added without being followed, so only this video is summarized. */
 export async function addVideo(link: string, given?: VoicesDeps): Promise<Answer> {
   if (!given && isFixtureMode()) return { error: 'sample' };
   const deps = given ?? voicesDeps();
@@ -99,20 +99,28 @@ export async function addVideo(link: string, given?: VoicesDeps): Promise<Answer
     const { title, publishedAt, channel } = await findVideo(id, fetchText, now());
     const person = personFor(channel, deps);
     const isNew = listed(deps).every((one) => one.id !== person.id);
-    if (!isNew && isKept(db, id)) return { error: 'already', name: person.channel };
+    const wasRemoved = removedVideos.has(db, id);
+    if (!isNew && !wasRemoved && isKept(db, id)) return { error: 'already', name: person.channel };
     if (isNew) putOnList(channel, false, deps);
     saveVideos(db, [{ id, personId: person.id, title, publishedAt }]);
     keepVideo(db, id);
+    if (wasRemoved) {
+      forgetNotes(db, id);
+      removedVideos.set(db, id, false);
+    }
     const page = begin(deps);
     const read = page.people.find((one) => one.id === person.id)?.videos.find((video) => video.id === id)?.read;
     return { name: person.channel, waiting: read ? 0 : 1, ...(isNew && { isNew }), page };
   });
 }
 
-/** A video that was added by hand goes back to the rule of the last days. */
-export function removeVideo(id: string, given?: VoicesDeps): void {
+/**
+ * Takes one video off the screen, so that it counts nowhere and is not found again, or puts it back as it was.
+ * Its summary stays stored for that.
+ */
+export function setVideoRemoved(id: string, isRemoved: boolean, given?: VoicesDeps): void {
   if (!given && isFixtureMode()) return;
   const deps = given ?? voicesDeps();
-  letVideoGo(deps.live.db, id);
+  removedVideos.set(deps.live.db, id, isRemoved);
   startVoices({ changed: true }, deps);
 }

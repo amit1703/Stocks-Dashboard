@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Generate } from '@/src/news/gemini';
 import { videoUrl } from './feed';
+import { hasHebrew } from './hebrew';
 import type { Person } from './people';
 import type { NotedPoint, Video, VideoNotes } from './types';
 
@@ -62,8 +63,9 @@ export function secondsOf(at: string): number | null {
   return at.trim().split(':').reduce((total, part) => total * 60 + Number(part), 0);
 }
 
-const clean = ({ text: { en, he }, at }: z.infer<typeof pointSchema>): NotedPoint => ({ text: { en: en.trim(), he: he.trim() }, at: secondsOf(at) });
-const hasText = ({ text: { en, he } }: NotedPoint) => en !== '' && he !== '';
+/** Hebrew that is not Hebrew is left empty, and is written later from the English. */
+const clean = ({ text: { en, he }, at }: z.infer<typeof pointSchema>): NotedPoint => ({ text: { en: en.trim(), he: hasHebrew({ en, he }) ? he.trim() : '' }, at: secondsOf(at) });
+const hasText = ({ text: { en } }: NotedPoint) => en !== '';
 
 export async function watchVideo(video: Video, person: Person, generate: Generate): Promise<VideoNotes> {
   const answer = answerSchema.parse(await generate({

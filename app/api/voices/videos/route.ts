@@ -1,6 +1,6 @@
 import { withPatience } from '@/src/server/cached';
 import { readVoices, startVoices } from '@/src/server/voices';
-import { addVideo, removeVideo } from '@/src/server/voicesList';
+import { addVideo, setVideoRemoved } from '@/src/server/voicesList';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,10 +11,19 @@ export async function POST(request: Request) {
   return Response.json(answer, { status: 'error' in answer ? 422 : 200 });
 }
 
+/** { "id": "0fmjqAjptKk", "removed": false } puts back a video that was removed, with its summary. */
+export async function PATCH(request: Request) {
+  const body = await request.json().catch(() => null);
+  if (typeof body?.id !== 'string' || body.removed !== false) return Response.json({ error: 'missing_id' }, { status: 400 });
+  setVideoRemoved(body.id, false);
+  return Response.json(readVoices());
+}
+
+/** Takes one video off the screen, however it came there. */
 export async function DELETE(request: Request) {
   const id = new URL(request.url).searchParams.get('id');
   if (!id) return Response.json({ error: 'missing_id' }, { status: 400 });
-  removeVideo(id);
+  setVideoRemoved(id, true);
   await withPatience(startVoices().done, 500);
   return Response.json(readVoices());
 }

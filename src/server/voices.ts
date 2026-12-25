@@ -10,8 +10,9 @@ import { findTicker } from '@/src/store/tickers';
 import { forgetFailures, listChannels, listVideos, recordFailure, saveNotes, saveVideos, type StoredVideo } from '@/src/store/voices';
 import { feedUrl, parseVideoFeed, videoUrl } from '@/src/voices/feed';
 import { channelUrl, PEOPLE, personOf, type Person } from '@/src/voices/people';
-import { drawPicture, linkOf, type ReadVideo } from '@/src/voices/picture';
-import type { PersonOnStock, Picture, Point, StockTalk, VoicesPage } from '@/src/voices/types';
+import { hasHebrew, withHebrew } from '@/src/voices/hebrew';
+import { drawPicture, isInHebrew, linkOf, type ReadVideo } from '@/src/voices/picture';
+import type { PersonOnStock, Picture, Point, StockTalk, VideoNotes, VoicesPage } from '@/src/voices/types';
 import { watchVideo } from '@/src/voices/watch';
 import { DAY, MINUTE } from './cached';
 import { ensureTickers, isFixtureMode, liveDeps, type LiveDeps } from './live';
@@ -28,6 +29,7 @@ const VERSION = 2;                 // raise it when the prompt of the picture ch
 const PICTURE = 'voices:picture';
 const CHECKED = 'voices:checked';
 const REMOVED = 'voices:unfollowed'; // ids of people whom the reader took off the list
+const REMOVED_VIDEOS = 'voices:removed-videos'; // ids of videos that do not count, whether they were found or added by hand
 const PAUSED = 'voices:paused';      // ids of people in the list whose new videos are not summarized
 
 const TOO_MANY = 'The daily number of videos was reached. The others will be summarized tomorrow.';
@@ -53,7 +55,7 @@ export const voicesDeps = (): VoicesDeps => {
   };
 };
 
-interface State { task?: Promise<void>; again?: boolean; pausedUntil: number; note?: string; feedNote?: string; }
+interface State { task?: Promise<void>; again?: boolean; noHebrew?: Set<string>; pausedUntil: number; note?: string; feedNote?: string; }
 interface StoredPicture { key: string; picture: Picture; }
 
 // On globalThis, because the timer and the pages are separate bundles of the server, and a video must not be paid for twice.
@@ -66,8 +68,9 @@ function stateOf(db: Database): State {
 
 const isRead = (video: StoredVideo): video is StoredVideo & ReadVideo => video.notes !== null;
 
-/** A list of people's ids that the reader changes. */
+/** A list of ids that the reader changes. */
 const idList = (key: string) => ({
+  all: (db: Database) => new Set(getNewsState<string[]>(db, key)),
   has: (db: Database, id: string) => (getNewsState<string[]>(db, key) ?? []).includes(id),
   set: (db: Database, id: string, listed: boolean) => {
     const others = (getNewsState<string[]>(db, key) ?? []).filter((other) => other !== id);
@@ -76,6 +79,7 @@ const idList = (key: string) => ({
 });
 export const removed = idList(REMOVED);
 export const paused = idList(PAUSED);
+export const removedVideos = idList(REMOVED_VIDEOS);
 
 export interface Listed extends Person { following: boolean; }
 
@@ -85,14 +89,19 @@ export function listed({ live: { db }, people }: VoicesDeps): Listed[] {
   return [...people, ...added].filter(({ id }) => !removed.has(db, id)).map((person) => ({ ...person, following: !paused.has(db, person.id) }));
 }
 
+/** The videos of the last days and those that were added by hand, without those that the reader removed. */
+function videosOf(days: number, { live: { db, now } }: VoicesDeps): StoredVideo[] {
+  const gone = removedVideos.all(db);
+  return listVideos(db, new Date(now().getTime() - days * DAY)).filter(({ id }) => !gone.has(id));
+}
+
 /**
  * The videos of the last days, and those that were added by hand. Of someone who is not followed only what was read
  * already, or was added by hand.
  */
 function recentVideos(deps: VoicesDeps): StoredVideo[] {
-  const { live: { db, now } } = deps;
   const following = new Map(listed(deps).map((person) => [person.id, person.following]));
-  return listVideos(db, new Date(now().getTime() - WINDOW_DAYS * DAY))
+  return videosOf(WINDOW_DAYS, deps)
     .filter(({ personId, kept, notes }) => following.has(personId) && (following.get(personId) || kept || notes !== null));
 }
 
@@ -118,22 +127,29 @@ function stockTalk(videos: ReadVideo[], db: Database): StockTalk[] {
   return [...talks.values()].sort((a, b) => b.opinions.length - a.opinions.length); // equal ones stay in the order of the videos
 }
 
-/** The picture without people who were removed since it was written. A point about them goes too, until it is written again. */
-function pictureOf({ madeAt, agree, disagree, people }: Picture, known: Person[]): Picture {
-  const isKnown = (personId: string) => known.some(({ id }) => id === personId);
-  const keep = (points: Point[]) => points.filter(({ links }) => links.every(({ personId }) => isKnown(personId)));
-  return { madeAt, agree: keep(agree), disagree: keep(disagree), people: Object.fromEntries(Object.entries(people).filter(([id]) => isKnown(id))) };
+/** The picture without people and videos that were removed since it was written. A point that rests on them goes too, until it is written again. */
+function pictureOf({ madeAt, agree, disagree, people }: Picture, known: Person[], read: ReadVideo[], gone: Set<string>): Picture {
+  const isKnown = (personId: string) => known.some(({ id }) => id === personId) && read.some((video) => video.personId === personId);
+  const goneUrls = new Set([...gone].map((id) => videoUrl(id)));
+  const keep = (points: Point[]) => points.filter(({ links }) => links.every(({ personId, url }) => isKnown(personId) && !goneUrls.has(url)));
+  return {
+    madeAt, agree: keep(agree), disagree: keep(disagree),
+    people: Object.fromEntries(Object.entries(people).filter(([id]) => isKnown(id))
+      .map(([id, { mood, macro, companies }]) => [id, { mood, macro: keep(macro), companies: keep(companies) }])),
+  };
 }
 
 /** What is stored, without asking anyone. */
 export function readVoices(given?: VoicesDeps): VoicesPage {
   if (!given && isFixtureMode()) return sample as VoicesPage;
   const deps = given ?? voicesDeps();
-  const { live: { db, now }, generate } = deps;
+  const { live: { db }, generate } = deps;
   const people = listed(deps);
   const videos = recentVideos(deps);
   const read = videos.filter(isRead);
-  const earlier = listVideos(db, new Date(now().getTime() - STOCK_DAYS * DAY)).filter((video) => video.kept || isRead(video));
+  // Everything that counts somewhere, also only on the page of a stock, so that each video can be removed.
+  const recent = new Set(videos.map(({ id }) => id));
+  const shown = videosOf(STOCK_DAYS, deps).filter((video) => recent.has(video.id) || video.kept || isRead(video));
   const stored = read.length > 0 ? getNewsState<StoredPicture>(db, PICTURE)?.picture : null;
   const { task, note, feedNote } = stateOf(db);
   const notes = generate ? [note, feedNote].filter(Boolean).join(' ') : 'Add GEMINI_API_KEY to .env.local to see what is said in the videos.';
@@ -144,11 +160,10 @@ export function readVoices(given?: VoicesDeps): VoicesPage {
     waiting: videos.length - read.length,
     ...(notes && { note: notes }),
     days: WINDOW_DAYS,
-    picture: stored ? pictureOf(stored, people) : null,
+    picture: stored ? pictureOf(stored, people, read, removedVideos.all(db)) : null,
     people: people.map((person) => ({
       id: person.id, name: person.name, channel: person.channel, url: channelUrl(person), following: person.following,
-      // Nothing new comes for someone who is not followed, so what was said before stays within reach for longer.
-      videos: (person.following ? videos : earlier).filter(({ personId }) => personId === person.id).map((video) => ({ ...linkOf(video), id: video.id, url: videoUrl(video.id), read: isRead(video) })),
+      videos: shown.filter(({ personId }) => personId === person.id).map((video) => ({ ...linkOf(video), id: video.id, url: videoUrl(video.id), read: isRead(video) })),
     })),
     stocks: stockTalk(read, db),
   };
@@ -162,8 +177,7 @@ export function voicesOnStock(ticker: string, given?: VoicesDeps): PersonOnStock
       .map((opinion) => ({ person: opinion.personId, name: people.find(({ id }) => id === opinion.personId)!.name, opinions: [opinion] }));
   }
   const deps = given ?? voicesDeps();
-  const { live: { db, now } } = deps;
-  const videos = listVideos(db, new Date(now().getTime() - STOCK_DAYS * DAY)).filter(isRead);
+  const videos = videosOf(STOCK_DAYS, deps).filter(isRead);
   return listed(deps).map(({ id, name }) => ({
     person: id, name,
     opinions: videos.filter(({ personId }) => personId === id).flatMap((video) => video.notes.stocks
@@ -199,6 +213,32 @@ function pause(state: State, now: Date, error: unknown): void {
   state.pausedUntil = now.getTime() + RETRY;
 }
 
+const textsOf = ({ macro, companies, stocks }: VideoNotes) => [...macro, ...companies, ...stocks];
+
+/**
+ * Writes the Hebrew of notes that came in English, from the English and without watching the video again. It covers
+ * notes that were stored before this was checked. A video for which it fails is left alone until the next start.
+ */
+async function completeHebrew(deps: VoicesDeps, state: State, generate: Generate): Promise<void> {
+  const { live: { db } } = deps;
+  const people = listed(deps);
+  state.noHebrew ??= new Set();
+  for (const { id, personId, notes } of videosOf(STOCK_DAYS, deps).filter(isRead)) {
+    const said = textsOf(notes);
+    if (state.noHebrew.has(id) || people.every((person) => person.id !== personId) || said.every(({ text }) => hasHebrew(text))) continue;
+    try {
+      const texts = await withHebrew(said.map(({ text }) => text), people, generate);
+      said.forEach((point, i) => { point.text = texts[i]; });
+      saveNotes(db, id, notes);
+      if (texts.some(({ he }) => he === '')) state.noHebrew.add(id);
+    } catch (error) {
+      console.warn('The Hebrew of the notes of a video could not be written:', error);
+      if (isOutage(error) || isKeyProblem(error)) return;
+      state.noHebrew.add(id);
+    }
+  }
+}
+
 /** Watches the videos that wait: first those that were added by hand, which no limit holds back, and then the newest. Returns false when Gemini cannot be asked for now. */
 async function watchWaiting(deps: VoicesDeps, state: State, generate: Generate): Promise<boolean> {
   const { live: { db, now }, rest, videosADay: limit } = deps;
@@ -216,6 +256,7 @@ async function watchWaiting(deps: VoicesDeps, state: State, generate: Generate):
     try {
       saveNotes(db, id, await watchVideo(video, listed(deps).find((person) => person.id === personId)!, generate));
       state.note = undefined;
+      await completeHebrew(deps, state, generate);
     } catch (error) {
       console.warn(`The video "${title}" could not be summarized:`, error);
       if (!isOutage(error)) recordFailure(db, id, now());
@@ -233,7 +274,8 @@ async function updatePicture(deps: VoicesDeps, state: State, generate: Generate)
   const { live: { db, now } } = deps;
   const videos = recentVideos(deps).filter(isRead);
   const key = keyOf(videos);
-  if (videos.length === 0 || getNewsState<StoredPicture>(db, PICTURE)?.key === key) return;
+  const stored = getNewsState<StoredPicture>(db, PICTURE);
+  if (videos.length === 0 || (stored?.key === key && isInHebrew(stored.picture))) return;
   try {
     setNewsState(db, PICTURE, { key, picture: await drawPicture(videos, now(), generate, listed(deps)) } satisfies StoredPicture);
   } catch (error) {
@@ -256,6 +298,7 @@ async function round(deps: VoicesDeps, state: State, force: boolean): Promise<vo
   state.note = undefined;
   // Without the SEC's list no stock can be shown, but the videos can still be summarized.
   await ensureTickers(live).catch((error) => console.warn('No ticker list for the videos:', error));
+  await completeHebrew(deps, state, generate);
   if (await watchWaiting(deps, state, generate)) await updatePicture(deps, state, generate);
 }
 

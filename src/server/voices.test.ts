@@ -1,9 +1,12 @@
 // @vitest-environment node
-import { GeminiError, type Prompt } from '@/src/news/gemini';
+import { GeminiError, NOT_HEBREW, type Prompt } from '@/src/news/gemini';
 import { putCached } from '@/src/store/cache';
 import { openDb } from '@/src/store/db';
+import { getNewsState, setNewsState } from '@/src/store/news';
 import { replaceTickers } from '@/src/store/tickers';
+import { listVideos, saveNotes } from '@/src/store/voices';
 import { PEOPLE } from '@/src/voices/people';
+import type { Picture } from '@/src/voices/types';
 import type { LiveDeps } from './live';
 import { readVoices, startVoices, voicesOnStock, type VoicesDeps } from './voices';
 
@@ -189,4 +192,49 @@ test('the page of a stock shows up to three opinions of each person, also older 
   expect(generate).toHaveBeenCalledTimes(calls);
   wait(60 * 24 * HOUR);
   expect(voicesOnStock('NVDA', deps)).toEqual([]);
+});
+
+test('Hebrew that came in English is written again without watching the video again, also in what is already stored', async () => {
+  const { deps, upload, run, generate, watched, wait } = setup();
+  upload(NEIL, 1);
+  await run();
+  // As it was stored before this was checked.
+  const [{ id, notes }] = listVideos(deps.live.db, new Date(0));
+  notes!.stocks[0].text.he = 'In English';
+  saveNotes(deps.live.db, id, notes!);
+  const { picture } = getNewsState<{ picture: Picture }>(deps.live.db, 'voices:picture')!;
+  setNewsState(deps.live.db, 'voices:picture', { key: 'old', picture });
+
+  const answer = generate.getMockImplementation()!;
+  generate.mockImplementation(async (prompt) => {
+    const { items } = prompt.input as { items?: { number: number }[] };
+    return items ? { items: items.map(({ number }) => ({ number, he: 'תרגום' })) } : answer(prompt);
+  });
+  wait(31);
+  expect((await run()).stocks[0].opinions[0].text.he).toBe('תרגום');
+  expect(watched()).toHaveLength(1);
+  const calls = generate.mock.calls.length;
+  wait(31);
+  await run();
+  expect(generate).toHaveBeenCalledTimes(calls);
+});
+
+test('when no Hebrew can be had, English is not stored as Hebrew, and it is not asked for again and again', async () => {
+  const { upload, run, generate, watched, wait } = setup();
+  upload(NEIL, 1);
+  const answer = generate.getMockImplementation()!;
+  const english = (value: unknown): unknown => JSON.parse(JSON.stringify(value).replaceAll('עברית ', 'English '));
+  generate.mockImplementation(async (prompt) => {
+    const { items } = prompt.input as { items?: { number: number }[] };
+    return items ? { items: items.map(({ number }) => ({ number, he: 'English' })) } : english(await answer(prompt));
+  });
+  const page = await run();
+  expect(page.stocks[0].opinions[0].text).toEqual({ en: '01', he: '' });
+  expect(page).toMatchObject({ picture: null, note: NOT_HEBREW });
+  const translations = () => generate.mock.calls.filter(([{ input }]) => (input as { items?: { text: string }[] }).items?.some((item) => item.text === '01')).length;
+  expect(translations()).toBe(2);
+  wait(31);
+  await run();
+  expect(watched()).toHaveLength(1);
+  expect(translations()).toBe(2);
 });
