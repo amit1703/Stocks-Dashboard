@@ -1,5 +1,6 @@
 import { loadSamplePage, SAMPLE_TICKERS } from '@/fixtures';
 import overrides from '@/data/overrides.json';
+import { LIMIT_REACHED } from '@/src/ai/spending';
 import { stripIsolates } from './bidi';
 import { translateNote } from './notes';
 
@@ -36,6 +37,7 @@ const SERVER_TEXTS = [
   'Data runs from Q4 FY24 to Q3 FY27, with 10 of 20 periods incomplete.',
   'There is not enough history to show this yet.',
   'Add GEMINI_API_KEY to .env.local to see AI summaries and Hebrew headlines.',
+  LIMIT_REACHED,
   'Gemini did not accept the key. Check GEMINI_API_KEY in .env.local.',
   'The credit of the Gemini key is used up. Add credit, or put a free key in GEMINI_API_KEY in .env.local.',
   'Gemini does not offer this model. Check GEMINI_MODEL in .env.local.',

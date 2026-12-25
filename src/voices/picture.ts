@@ -69,7 +69,7 @@ export async function drawPicture(videos: ReadVideo[], now: Date, generate: Gene
     stocks: notes.stocks.map(({ ticker, name, mood, text: { en } }) => ({ ticker, name, mood, text: en })),
   }));
   const answer = answerSchema.parse(await generate({
-    system: SYSTEM, schema: schemaFor(speaking.map(({ id }) => id)),
+    part: 'videos', system: SYSTEM, schema: schemaFor(speaking.map(({ id }) => id)),
     input: { today: now.toISOString().slice(0, 10), people: speaking.map(({ id, name }) => ({ id, ...name })), videos: input },
   }));
 

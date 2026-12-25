@@ -118,7 +118,7 @@ const linkOf = ({ publisher, title, url, publishedAt }: NewsLink): NewsLink => (
 export async function writeSummary({ stories, categories }: SummaryPlan, lang: Lang, generate: Generate): Promise<NonNullable<NewsAi['summary']>['categories']> {
   const ids = Object.keys(categories) as NewsCategory[];
   const ask = async (system: string) => answerSchema.parse(await generate({
-    system,
+    part: 'summary', system,
     input: {
       categories: ids.map((id) => ({ id, about: COVERS[id], stories: categories[id] })),
       stories: stories.map((story, i) => ({ number: i + 1, ...textOf(story), publisher: story.publisher, companies: story.tickers })),

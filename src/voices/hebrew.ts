@@ -28,7 +28,7 @@ export async function withHebrew(texts: Text[], people: Person[], generate: Gene
     const missing = result.flatMap(({ en, he }, i) => (he === '' ? [{ number: i + 1, text: en }] : []));
     if (missing.length === 0) break;
     const { items } = answerSchema.parse(await generate({
-      system, schema: SCHEMA, input: { people: people.map(({ name }) => name), items: missing },
+      part: 'videos', system, schema: SCHEMA, input: { people: people.map(({ name }) => name), items: missing },
     }));
     for (const { number, he } of items) {
       const text = result[number - 1];

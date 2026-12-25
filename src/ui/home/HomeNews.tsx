@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useState, type JSX } from 'react';
+import { LIMIT_REACHED } from '@/src/ai/spending';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import type { NewsAi, NewsFeed, NewsStory } from '@/src/news/types';
+import { AiNote } from '@/src/ui/ai/AiNote';
 import { fetchNewsAi, fetchStoredNews, updateNews } from '@/src/ui/news/newsApi';
 import { Story, untranslatedReason, type Translations } from '@/src/ui/news/Story';
 import { newsPath } from '@/src/ui/shell/paths';
@@ -72,6 +74,7 @@ export function HomeNews({ className }: { className?: string }): JSX.Element {
           {stories.map((story) => <Story key={story.id} story={story} translation={translations[story.id]} untranslated={untranslatedReason(story, lang, ai?.enabled ? ai : null, translating)} brief />)}
         </ul>
       )}
+      {ai?.failed?.headlines === LIMIT_REACHED && <p role="status" className="border-t border-line pt-3 text-sm text-warn"><AiNote note={LIMIT_REACHED} /></p>}
       {stories.some(({ id }) => translations[id]) && <p className="border-t border-line pt-3 text-[13px] text-faint">{t.newsTranslated}</p>}
     </HomePart>
   );

@@ -69,7 +69,7 @@ const hasText = ({ text: { en } }: NotedPoint) => en !== '';
 
 export async function watchVideo(video: Video, person: Person, generate: Generate): Promise<VideoNotes> {
   const answer = answerSchema.parse(await generate({
-    system: systemFor(person), schema, video: videoUrl(video.id),
+    part: 'videos', system: systemFor(person), schema, video: videoUrl(video.id),
     input: { title: video.title, channel: person.channel, published: video.publishedAt.slice(0, 10) },
   }));
   const seen = new Set<string>();

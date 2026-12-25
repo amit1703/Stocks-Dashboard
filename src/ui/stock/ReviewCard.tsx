@@ -4,8 +4,8 @@ import { useEffect, useState, type JSX } from 'react';
 import { periodLabel } from '@/src/i18n/labels';
 import type { Lang } from '@/src/i18n/lang';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
-import { translateNote } from '@/src/i18n/notes';
 import { REVIEW_SECTIONS, type Review } from '@/src/review/types';
+import { AiNote } from '@/src/ui/ai/AiNote';
 import { ASK_BUTTON, askForReading, LEAD_TEXT, Prose, writtenAt } from '@/src/ui/ai/reading';
 import { LABEL } from '@/src/ui/shell/type';
 
@@ -39,7 +39,7 @@ function Reading({ ticker, lang }: { ticker: string; lang: Lang }): JSX.Element 
     setError(null);
     const answer = await askForReading<Review>(urlOf(ticker), lang);
     if ('reading' in answer) setReview(answer.reading);
-    else setError('message' in answer ? translateNote(answer.message, lang) : answer.problem === 'no_gemini_key' ? t.review.noKey : t.review.failed);
+    else setError('message' in answer ? answer.message : answer.problem === 'no_gemini_key' ? t.review.noKey : t.review.failed);
     setAsking(false);
   }
 
@@ -71,7 +71,7 @@ function Reading({ ticker, lang }: { ticker: string; lang: Lang }): JSX.Element 
       ) : (
         <>
           <p className="mt-4 max-w-[60ch] text-muted">{t.review.intro}</p>
-          {error && <p role="alert" className="mt-4 text-sm whitespace-pre-line text-warn">{error}</p>}
+          {error && <p role="alert" className="mt-4 text-sm whitespace-pre-line text-warn"><AiNote note={error} /></p>}
           <button type="button" onClick={ask} disabled={asking} className={ASK_BUTTON}>{asking ? t.review.asking : t.review.ask}</button>
         </>
       )}

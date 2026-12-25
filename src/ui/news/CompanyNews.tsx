@@ -5,10 +5,10 @@ import { isolateLatin } from '@/src/i18n/bidi';
 import { translateFiling } from '@/src/i18n/filings';
 import { dirOf } from '@/src/i18n/lang';
 import { formatDay } from '@/src/i18n/labels';
-import { translateNote } from '@/src/i18n/notes';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import type { CompanyNews as News } from '@/src/news/types';
+import { AiNote } from '@/src/ui/ai/AiNote';
 import { LoadingRows } from '@/src/ui/shell/LoadingRows';
 import { LABEL } from '@/src/ui/shell/type';
 import { fetchCompanyNews } from './newsApi';
@@ -69,7 +69,7 @@ export function CompanyNews({ ticker }: { ticker: string }): JSX.Element {
           })}
         </ul>
       )}
-      {news?.failed && lang === 'he' && !translating && <p className="mt-4 text-sm whitespace-pre-line text-warn">{t.newsTranslateFailed} {translateNote(news.failed, lang)}</p>}
+      {news?.failed && lang === 'he' && !translating && <p className="mt-4 text-sm whitespace-pre-line text-warn">{t.newsTranslateFailed} <AiNote note={news.failed} /></p>}
       {news?.stories.some((story) => translations[story.id]) && <p className="mt-4 text-xs text-muted">{t.companyNews.translated}</p>}
     </section>
   );

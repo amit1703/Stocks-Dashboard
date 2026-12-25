@@ -4,6 +4,7 @@ import { LanguageProvider } from '@/src/i18n/LanguageProvider';
 import { MESSAGES } from '@/src/i18n/messages';
 import { getLang } from '@/src/i18n/server';
 import { startedAt } from '@/src/server/startedAt';
+import { AiCostLink } from '@/src/ui/ai/AiCostLink';
 import { FreshTab } from '@/src/ui/shell/FreshTab';
 import { TopBar } from '@/src/ui/shell/TopBar';
 import './globals.css';
@@ -24,6 +25,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           {process.env.NODE_ENV === 'development' && <FreshTab started={startedAt()} />}
           <TopBar />
           {children}
+          <AiCostLink />
         </LanguageProvider>
       </body>
     </html>

@@ -65,7 +65,7 @@ const properties = { watchFor: { type: 'string', description: 'What would change
 export function opinionPrompt(input: OpinionInput, lang: Lang): Prompt {
   const { avwaps, ...readout } = input.readout;
   return {
-    system: SYSTEM + WRITE_IN[lang],
+    part: 'opinion', system: SYSTEM + WRITE_IN[lang],
     input: {
       ...input,
       readout: {

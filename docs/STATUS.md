@@ -38,8 +38,11 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - After the second look, on December 25, 2026: the home page opens with the greeting as its title, the day under it, and the two indexes with wider lines across from it. In the watchlist, what stands out in a chart is under the name of the stock. The news uses the whole width of the page, with the source and the time beside each headline. The dashed line of a small chart no longer needs the stylesheet for its colour. Opened with live prices and headlines under `next dev`: home in both languages, watchlist, news and interesting charts in English at 1440 px, and home, watchlist and news at 390 px. No AI summary was seen with live data, because there was no key.
 - In the watchlist, every row has the same columns, whatever its texts are. A tab that stayed open while `npm run dev` was stopped and started again used to keep the old stylesheet under the new screens; it now refreshes itself (`FreshTab`). Reproduced and checked in Chromium on December 25, 2026.
 
+- The monthly limit of the AI, on December 25, 2026, under `next dev` with a simulated Gemini, real channels, headlines and prices: the count, the stop at the limit on the investors, news, home and chart screens, and the videos going on after the limit was raised. The summary of the reports was checked only in tests.
+
 ## Not verified
 
+- **How close the estimate of the AI's cost is to Google's bill.** Compare the two after some days of use.
 - **What Gemini writes about a video.** Google accepted the form of the request, but there was no valid key, so no real video was summarized. How well it tells the speakers of a podcast apart, the Hebrew, the time a video takes and the real limits of the free tier are unknown. `npm run voices-check` tries one video.
 - **What the AI says would change a chart, and its Hebrew.** The prompt asks only for that, for no contradiction of the quick look and for no Latin letters, and asks again when some are left. Not tried with the real Gemini since that change.
 - **Gemini's answers.** Summaries and translations are tested only on hand-written answers. With a wrong key, Google's real answer was received and explained on the page. The quality of the Hebrew, the time an answer takes and the limits of the free tier are unknown until a key is added.
