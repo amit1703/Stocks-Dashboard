@@ -32,12 +32,31 @@ test('shows the picture, and every opinion leads to its video and its stock', as
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Investors');
   expect(screen.getByText('2 bullish')).toHaveClass('text-pos');
   expect(screen.getByText('1 mixed')).toHaveClass('text-warn');
-  const stocks = screen.getByRole('region', { name: 'Stocks they talk about' });
-  expect(within(stocks).getByRole('link', { name: /NVDA/ })).toHaveAttribute('href', '/stock/NVDA');
+  const stocks = screen.getByRole('region', { name: 'Who thinks what' });
+  expect(within(stocks).getByRole('link', { name: 'To the page of NVDA' })).toHaveAttribute('href', '/stock/NVDA');
   const credit = within(stocks).getAllByRole('link', { name: 'Watch Sample investor A: Sample video: chip stocks' })[0];
   expect(credit).toHaveAttribute('href', expect.stringContaining('&t=312s'));
   expect(credit).toHaveTextContent('Sample investor A, Dec 21');
   expect(screen.getByText(/Written by AI/)).toBeInTheDocument();
+});
+
+test('the table shows who thinks what, and a row opens to the reasons', async () => {
+  const silent = { id: 'silent', name: { en: 'Silent One', he: 'שקט' }, channel: 'Silent', url: 'https://www.youtube.com/', videos: [] };
+  answers({ ...page, people: [...page.people, silent] });
+  render(<VoicesPanel />);
+  const table = within(await screen.findByRole('table'));
+  // Someone who said nothing has no column.
+  expect(table.getAllByRole('columnheader')).toHaveLength(3);
+  const cells = (name: RegExp) => within(table.getByRole('row', { name })).getAllByRole('cell').map((cell) => cell.textContent);
+  expect(cells(/^The whole market/)).toEqual(['▲Bullish', '◆Mixed', '▲Bullish']);
+  expect(cells(/^NVDA NVIDIA/)).toEqual(['▲Bullish', '◆Mixed', '–Did not say']);
+  expect(table.getByText(/Strong results, but/)).toBeInTheDocument();
+  await userEvent.click(table.getByRole('button', { name: /SNOW/ }));
+  expect(table.getByText(/growth is slowing/)).toBeInTheDocument();
+  expect(table.queryByText(/Strong results, but/)).not.toBeInTheDocument();
+  table.getByRole('button', { name: /SNOW/ }).focus();
+  await userEvent.keyboard('{Enter}');
+  expect(table.queryByText(/growth is slowing/)).not.toBeInTheDocument();
 });
 
 test('what each one said is folded, and opens on the name', async () => {

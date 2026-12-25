@@ -113,7 +113,7 @@ The prompts are in `src/news/summarize.ts` and `src/news/translate.ts`.
 
 ## Investors
 
-`/investors` shows what a few investors say in their YouTube videos of the last 10 days: where they agree and differ, whether each one is bullish or bearish, and what they think of each stock. The same by person is folded, and opens on the person's name. Every opinion names the person and links to the video, for a stock to the moment in it. The screen starts with the people in `src/voices/people.ts`; the others are added on the screen. The screen needs `GEMINI_API_KEY`.
+`/investors` shows what a few investors say in their YouTube videos of the last 10 days: where they agree and differ, and a table of who thinks what: a row for the whole market and one for each stock, with a column for each person. A row opens to the reasons. The same by person is folded, and opens on the person's name. Every opinion names the person and links to the video, for a stock to the moment in it. The screen starts with the people in `src/voices/people.ts`; the others are added on the screen. The screen needs `GEMINI_API_KEY`.
 
 - **It works by itself.** While the dashboard runs, also with no page open, it checks the channels every half hour and summarizes each new video once. The timer starts in `instrumentation.ts`. After a break it catches up on the videos of the last 10 days.
 - **Add a YouTuber** takes a link to a channel, or to any of its videos, and follows the channel. A channel with more than 40 videos a month is added only after you saw what it costs. "Stop following", under the person's name, removes anyone; the summaries stay stored, so following again costs nothing for them.
