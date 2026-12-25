@@ -10,6 +10,7 @@ import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import { translateNote } from '@/src/i18n/notes';
 import { chartAnchor, type View } from '@/src/ui/shell/paths';
+import { cardForView } from './CardChart';
 import { ChangeBadge } from './ChangeBadge';
 
 const CHART_OF: Record<TileId, CardId> = {
@@ -76,7 +77,7 @@ export function MarketTiles({ page, view, href }: { page: CompanyPageData; view:
   const lang = useLang();
   const t = useMessages();
   const { price } = page;
-  const valuation = page[view].cards.find((card) => card.id === 'valuation')!;
+  const valuation = cardForView(page[view].cards.find((card) => card.id === 'valuation')!, view, page.company);
   const hasMultiples = valuation.status !== 'unavailable';
   // Shares and price do not fit together where the multiples are hidden, for example when a US share stands for several ordinary ones.
   const shares = hasMultiples ? page.quarterly.cards.find((card) => card.id === 'shares')?.series[0]?.points.findLast((p) => p.value !== null)?.value : null;

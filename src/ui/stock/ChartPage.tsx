@@ -35,7 +35,7 @@ export function ChartPage({ page, cardId }: { page: CompanyPageData; cardId: Car
   const inOrder = cardsInOrder(cards);
   const index = inOrder.findIndex((c) => c.id === cardId);
   if (index < 0) return null;
-  const card = cardForView(inOrder[index], view);
+  const card = cardForView(inOrder[index], view, page.company);
   const { ticker, currency } = page.company;
   const count = visibleCount(view, range);
   const { what, summary, detail, learnMore, typeNote } = getExplanation(card, periods, page.company, view, lang);

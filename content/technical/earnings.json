@@ -3,9 +3,9 @@
   "what": "The days on which the company published its quarterly results, marked with an E under the candle.",
   "learnMore": {
     "definition": "Four times a year a company publishes its sales and profit. These days often bring the largest moves in the price.",
-    "calculation": "The dates come from the SEC, where a US company files its results on Form 8-K. The app takes the time at which the SEC received that form.",
+    "calculation": "The dates come from the SEC, where a US company files its results on Form 8-K. The site takes the time at which the SEC received that form.",
     "howToRead": "A jump or a fall beside an E is usually the answer of the market to the results. Most companies report after the close, and then the price moves on the next candle and not on the marked one.",
     "watchFor": "A company can also file early figures between two reports, and they get a mark of their own. The marks show only reports of the past, not the date of the next one.",
-    "ourRule": "The app marks each Form 8-K that carries item 2.02, on the day it was filed in New York. A filing on a day without trading is marked on the next session. Companies from outside the US that do not file this form have no marks, and for companies with very many filings only the last year or so is covered."
+    "ourRule": "The site marks each Form 8-K that carries item 2.02, on the day it was filed in New York. A filing on a day without trading is marked on the next session. Companies from outside the US that do not file this form have no marks, and for companies with very many filings only the last year or so is covered."
   }
 }

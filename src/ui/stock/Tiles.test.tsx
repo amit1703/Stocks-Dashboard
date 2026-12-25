@@ -64,6 +64,14 @@ describe('MarketTiles', () => {
   const show = (data: ReturnType<typeof sample>) => render(<MarketTiles page={data} view="quarterly" href="/stock/NVDA/valuation" />);
   const card = (data: ReturnType<typeof sample>, id: string) => data.quarterly.cards.find((c) => c.id === id)!;
 
+  test('a financial company has no multiple of free cash flow', () => {
+    const data = sample();
+    data.company.isFinancial = true;
+    show(data);
+    expect(screen.getByTestId('tile-pe')).toBeInTheDocument();
+    expect(screen.queryByTestId('tile-pfcf')).not.toBeInTheDocument();
+  });
+
   test('shows the value of the company, the range of its price and the multiples', () => {
     const data = sample();
     card(data, 'shares').series[0].points.at(-1)!.value = 2e10;

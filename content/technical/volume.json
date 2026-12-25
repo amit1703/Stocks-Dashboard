@@ -6,6 +6,6 @@
     "calculation": "It is reported by the exchanges and added up for each candle.",
     "howToRead": "A price move on high volume shows that many investors took part. A move on low volume involved fewer of them, and says less.",
     "watchFor": "Volume is best compared with the usual volume of the same stock, not with that of another one. The bar of the current day is low until the market closes, because the day is not finished.",
-    "ourRule": "The app shows one bar for each candle. The bar is green when the candle closed at or above its open, and red when it closed below. The line over the bars is the average of the last 50 candles."
+    "ourRule": "The site shows one bar for each candle. The bar is green when the candle closed at or above its open, and red when it closed below. The line over the bars is the average of the last 50 candles."
   }
 }

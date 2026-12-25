@@ -39,7 +39,7 @@ export function HomeSetups(): JSX.Element {
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-baseline gap-x-3">
                       <Ltr className="text-xl leading-tight font-medium">{name}</Ltr>
-                      <span className="text-sm text-teal">{t.groups[group]}</span>
+                      <span className="text-sm text-teal">{chart.setupNames[group]}</span>
                       {own && <span className="text-sm text-muted">{t.own}</span>}
                     </span>
                     <span className="mt-1 block text-sm leading-relaxed">{t.event(events[0], asOf.complete)}</span>
