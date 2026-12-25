@@ -88,3 +88,7 @@ export async function orderWatchlist(order: string[], deps?: LiveDeps): Promise<
   if (!deps && isFixtureMode()) sampleTickers = inOrder(sampleTickers, order);
   else orderTickers((deps ?? liveDeps()).db, order);
 }
+
+export function listWatchlistTickers(deps?: LiveDeps): string[] {
+  return !deps && isFixtureMode() ? [...sampleTickers] : listTickers((deps ?? liveDeps()).db);
+}

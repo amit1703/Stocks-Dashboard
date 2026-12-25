@@ -2,27 +2,40 @@
 
 import Link from 'next/link';
 import { useEffect, useState, type JSX, type ReactNode } from 'react';
-import { formatChange } from '@/src/contract/format';
+import { formatChange, formatValue } from '@/src/contract/format';
 import { useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import type { CheckedCompany, StrongCompanies as Checked } from '@/src/strength/types';
 import { stockPath } from '@/src/ui/shell/paths';
 import { SetupNeeded } from '@/src/ui/shell/SetupNeeded';
 import { StockRow } from '@/src/ui/shell/StockRow';
+import { useWatchlist, type Watchlist } from '@/src/ui/shell/useWatchlist';
 import { MiniBars } from './MiniBars';
 
-function CompanyItem({ company }: { company: CheckedCompany }): JSX.Element {
+function CompanyItem({ company, watchlist }: { company: CheckedCompany; watchlist: Watchlist }): JSX.Element {
   const t = useMessages().strong;
-  const { ticker, name, period, growth, revenueTrend, reasons, concerns } = company;
+  const { ticker, name, period, growth, revenueTrend, margin, freeCashFlow, netCash, currency, concerns } = company;
+  const figures = [
+    { label: t.margins[margin.metric], value: formatValue(margin.value, 'percent') },
+    { label: t.freeCashFlow, value: formatValue(freeCashFlow, 'currency', currency) },
+    { label: t.netCash, value: formatValue(netCash, 'currency', currency) },
+  ];
   return (
     <StockRow
-      href={stockPath(ticker)} ticker={ticker} name={name}
+      href={stockPath(ticker)} ticker={ticker} name={name} watchlist={watchlist}
       chart={<MiniBars values={revenueTrend} label={t.revenueTrend(period)} />}
       figure={<Ltr className="text-pos">{formatChange(growth, 'pct')}</Ltr>}
       figureNote={<span className="text-muted">{t.growth}</span>}
     >
-      <span className="block">{t.why(reasons)}</span>
-      {concerns.length > 0 && <span className="mt-1 block text-sm text-warn">{t.watch(concerns)}</span>}
+      <span className="grid grid-cols-3 gap-x-4">
+        {figures.map(({ label, value }) => (
+          <span key={label}>
+            <span className="block text-lg leading-tight"><Ltr>{value}</Ltr></span>
+            <span className="block text-xs text-muted">{label}</span>
+          </span>
+        ))}
+      </span>
+      {concerns.length > 0 && <span className="mt-2 block text-sm text-muted">{t.watch(concerns)}</span>}
     </StockRow>
   );
 }
@@ -40,6 +53,7 @@ const frame = 'mx-auto max-w-[1760px] px-5 py-8 pb-24 sm:px-8 sm:py-12 xl:px-12'
 /** Fundamentals without a stock: the large technology and AI companies whose latest results are strong. */
 export function StrongCompanies(): JSX.Element {
   const t = useMessages().strong;
+  const watchlist = useWatchlist();
   const [checked, setChecked] = useState<Checked | null>(null);
   const [problem, setProblem] = useState<'setup' | 'failed' | null>(null);
 
@@ -72,7 +86,7 @@ export function StrongCompanies(): JSX.Element {
           {checked.strong.length === 0 && <p className="mt-10 text-lg">{t.none}</p>}
           {checked.strong.length > 0 && (
             <ul className="-mx-4 mt-10">
-              {checked.strong.map((company) => <CompanyItem key={company.ticker} company={company} />)}
+              {checked.strong.map((company) => <CompanyItem key={company.ticker} company={company} watchlist={watchlist} />)}
             </ul>
           )}
           <div className="mt-12 space-y-2">

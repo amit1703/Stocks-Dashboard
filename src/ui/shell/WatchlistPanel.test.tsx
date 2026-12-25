@@ -1,6 +1,7 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { StockPrice, WatchlistItem } from '@/src/contract/types';
+import { addTicker } from './watchlistApi';
 import { WatchlistPanel } from './WatchlistPanel';
 
 const EMPTY = 'Your watchlist is empty. Search for a company to add it.';
@@ -112,6 +113,15 @@ test('remove deletes the company and takes its row away', async () => {
   await waitFor(() => expect(screen.queryByText('NVIDIA Corp')).not.toBeInTheDocument());
   expect(fetchMock).toHaveBeenLastCalledWith('/api/watchlist?ticker=NVDA', { method: 'DELETE' });
   expect(screen.getByText('Snowflake Inc')).toBeInTheDocument();
+});
+
+test('a company added elsewhere on the page appears', async () => {
+  serve(ITEMS.slice(0, 1));
+  render(<WatchlistPanel />);
+  await screen.findByText('NVIDIA Corp');
+  serve(ITEMS);
+  await act(() => addTicker('SNOW'));
+  expect(await screen.findByText('Snowflake Inc')).toBeInTheDocument();
 });
 
 test('a failed removal keeps the row and says so', async () => {

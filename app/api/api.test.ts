@@ -8,6 +8,7 @@ import { GET as getNewsAi, POST as postNewsAi } from './news/ai/route';
 import { GET as getNews, POST as postNews } from './news/route';
 import { GET as search } from './search/route';
 import { DELETE as remove, GET as list, POST as add, PUT as order } from './watchlist/route';
+import { GET as listTickers } from './watchlist/tickers/route';
 
 vi.mock('@/src/server/company', async (original) => {
   const actual = await original<typeof import('@/src/server/company')>();
@@ -59,6 +60,13 @@ test('GET /api/watchlist?refresh=1 and /api/market return prices', async () => {
   const items = await (await list(new Request(url('/api/watchlist?refresh=1')))).json();
   expect(items[0]).toMatchObject({ ticker: 'NVDA', price: { value: expect.closeTo(212.4) }, nextReport: { estimated: true } });
   expect((await (await getMarket()).json()).map((index: { id: string }) => index.id)).toEqual(['sp500', 'nasdaq']);
+});
+
+test('GET /api/watchlist/tickers gives only the tickers', async () => {
+  await post('{"ticker":"tsm"}');
+  expect(await (await listTickers()).json()).toContain('TSM');
+  await remove(new Request(url('/api/watchlist?ticker=TSM'), { method: 'DELETE' }));
+  expect(await (await listTickers()).json()).not.toContain('TSM');
 });
 
 test('POST /api/watchlist without a ticker is a 400', async () => {

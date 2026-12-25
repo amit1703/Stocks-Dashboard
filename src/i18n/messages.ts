@@ -1,7 +1,7 @@
 import { formatValue } from '@/src/contract/format';
 import type { NewsSourceId } from '@/src/news/types';
 import type { PointFlag } from '@/src/contract/types';
-import type { Concern, Obstacle, Reason } from '@/src/strength/strength';
+import type { Concern, Obstacle } from '@/src/strength/strength';
 import type { SetupEvent, SetupGroup } from '@/src/technical/setups';
 import type { CandleSourceId, Stance, Timeframe, TrendState } from '@/src/technical/types';
 import type { OverlaySwitch } from '@/src/ui/technical/overlays';
@@ -32,6 +32,7 @@ const en = {
   watchlistIntro: 'The companies you follow. Each one opens to its quarterly numbers or to its price chart.',
   watchlistEmpty: 'Your watchlist is empty. Search for a company to add it.',
   watchlistFailed: 'Could not load your watchlist. Reload the page to try again.',
+  watchlistAdd: (ticker: string) => `Add ${ticker} to watchlist`,
   watchlistRemove: (ticker: string) => `Remove ${ticker} from watchlist`,
   watchlistRemoveFailed: (ticker: string) => `Could not remove ${ticker}. Try again.`,
   watchlistUpdateFailed: 'Could not update the watchlist. Try again.',
@@ -140,23 +141,18 @@ const en = {
   // Fundamentals without a stock.
   strong: {
     title: 'Strong tech and AI companies',
-    intro: 'Large technology and AI companies whose latest results show a healthy business, the fastest growing first. The bars and the percentage are revenue. This describes the reports and is not advice. The share price is not part of the check.',
+    intro: 'Large technology and AI companies whose latest results show a healthy business, the fastest growing first. The bars and the percentage are revenue; margin and cash flow are for twelve months. This describes the reports and is not advice. The share price is not part of the check.',
     loading: 'Checking the reports of the large companies. The first time takes a little longer.',
     failed: 'The company data is not available right now. Try again in a moment.',
     none: 'No company passes all the checks right now.',
     growth: 'in a year',
     revenueTrend: (period: string) => `Revenue over the last periods, up to ${period}`,
-    why: (reasons: Reason[]) => sentence(reasons.map((reason) => ({
-      marginUp: 'profitability is improving',
-      marginGood: 'profitability is good',
-      netCash: 'there is more cash than debt',
-      debtCovered: 'debt is modest next to its cash flow',
-    } satisfies Record<Reason, string>)[reason]), ' and '),
-    watch: (concerns: Concern[]) => `Weaker: ${sentence(concerns.map((concern) => ({
-      growsSlower: 'growth is slower than a year ago',
-      marginDown: 'profitability fell from the year before',
-      cashFlowTurned: 'free cash flow was negative in the latest quarter',
-    } satisfies Record<Concern, string>)[concern]), ' and ', false)}`,
+    margins: { operatingMargin: 'Operating margin', netMargin: 'Net margin' },
+    freeCashFlow: 'Free cash flow',
+    netCash: 'Cash minus debt',
+    watch: (concerns: Concern[]) => concerns.map((concern) => ({
+      growsSlower: 'Growth is slowing', marginDown: 'Margin is down', cashFlowTurned: 'Cash flow was negative last quarter',
+    } satisfies Record<Concern, string>)[concern]).join(' · '),
     others: (count: number) => `Checked, but not on the list (${count})`,
     whyNot: (obstacles: Obstacle[]) => sentence(obstacles.map((obstacle) => {
       if (obstacle.kind === 'outdated') return 'the latest figures available are too old';
@@ -328,6 +324,7 @@ const he: Messages = {
   watchlistIntro: 'החברות שבמעקב. ליד כל חברה יש כפתור למספרים שלה לפי רבעונים וכפתור לגרף המחיר.',
   watchlistEmpty: 'רשימת המעקב ריקה. אפשר לחפש חברה ולהוסיף אותה.',
   watchlistFailed: 'לא ניתן היה לטעון את רשימת המעקב. אפשר לרענן את העמוד ולנסות שוב.',
+  watchlistAdd: (ticker) => `הוספת ${ticker} לרשימת המעקב`,
   watchlistRemove: (ticker) => `הסרת ${ticker} מרשימת המעקב`,
   watchlistRemoveFailed: (ticker) => `לא ניתן היה להסיר את ${ticker}. אפשר לנסות שוב.`,
   watchlistUpdateFailed: 'לא ניתן היה לעדכן את רשימת המעקב. אפשר לנסות שוב.',
@@ -435,23 +432,18 @@ const he: Messages = {
 
   strong: {
     title: 'חברות טכנולוגיה ובינה מלאכותית חזקות',
-    intro: 'חברות גדולות שהתוצאות האחרונות שלהן מראות עסק במצב טוב, מהצמיחה המהירה לאיטית. העמודות והאחוז הם של ההכנסות. זה תיאור של הדוחות, ולא המלצה. מחיר המניה לא נכלל בבדיקה.',
+    intro: 'חברות גדולות שהתוצאות האחרונות שלהן מראות עסק במצב טוב, מהצמיחה המהירה לאיטית. העמודות ואחוז הצמיחה הם של ההכנסות, והרווח והתזרים הם של 12 חודשים. זה תיאור של הדוחות, ולא המלצה. מחיר המניה לא נכלל בבדיקה.',
     loading: 'בודק את הדוחות של החברות הגדולות. הבדיקה הראשונה לוקחת קצת יותר זמן.',
     failed: 'נתוני החברות לא זמינים כרגע. אפשר לנסות שוב בעוד רגע.',
     none: 'אין כרגע חברה שעומדת בכל התנאים.',
     growth: 'צמיחה בשנה',
     revenueTrend: (period) => `ההכנסות בתקופות האחרונות, עד ${isolate(period)}`,
-    why: (reasons) => sentence(reasons.map((reason) => ({
-      marginUp: 'הרווחיות משתפרת',
-      marginGood: 'הרווחיות טובה',
-      netCash: 'יש יותר מזומן מחוב',
-      debtCovered: 'החוב סביר ביחס לתזרים',
-    })[reason]), ' ו'),
-    watch: (concerns) => `פחות טוב: ${sentence(concerns.map((concern) => ({
-      growsSlower: 'הצמיחה איטית יותר מאשר לפני שנה',
-      marginDown: 'הרווחיות ירדה לעומת השנה הקודמת',
-      cashFlowTurned: 'התזרים החופשי היה שלילי ברבעון האחרון',
-    })[concern]), ' ו')}`,
+    margins: { operatingMargin: 'שולי רווח תפעולי', netMargin: 'שולי רווח נקי' },
+    freeCashFlow: 'תזרים חופשי',
+    netCash: 'מזומן פחות חוב',
+    watch: (concerns) => concerns.map((concern) => ({
+      growsSlower: 'הצמיחה מאטה', marginDown: 'שולי הרווח ירדו', cashFlowTurned: 'התזרים היה שלילי ברבעון האחרון',
+    })[concern]).join(' · '),
     others: (count) => `נבדקו ולא נכנסו לרשימה (${count})`,
     whyNot: (obstacles) => sentence(obstacles.map((obstacle) => {
       if (obstacle.kind === 'outdated') return 'הנתונים האחרונים שזמינים ישנים מדי';
