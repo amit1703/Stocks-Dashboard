@@ -1,4 +1,4 @@
-export type NewsSourceId = 'sec' | 'finnhub' | 'yahoo' | 'fed' | 'nvidia' | 'trump' | 'marketwatch';
+export type NewsSourceId = 'sec' | 'finnhub' | 'yahoo' | 'fed' | 'nvidia' | 'trump' | 'marketwatch' | 'wsj';
 /** filing: sent to the SEC. official: said by the organisation or person itself. article: written about them. */
 export type NewsKind = 'filing' | 'official' | 'article';
 export type NewsTopic = 'macro' | 'policy' | 'ai';

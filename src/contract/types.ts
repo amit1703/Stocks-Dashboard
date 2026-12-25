@@ -51,6 +51,8 @@ export interface CompanyPageData {
 export interface SearchResult { ticker: string; name: string; }
 /** One line about the market. asOf and change as in StockPrice. */
 export interface MarketIndex { id: 'sp500' | 'nasdaq'; value: number; change: number | null; asOf: string; trend: number[] } // trend: as in WatchlistItem.priceTrend
+/** What the news screen says about the whole market. yearShare: of the closes of the last year, the share that was lower. */
+export interface MarketMood { indexes: MarketIndex[]; vix: { value: number; asOf: string; yearShare: number } | null }
 export interface WatchlistItem {
   ticker: string; name: string;
   price: StockPrice | null;

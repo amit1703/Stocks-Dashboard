@@ -20,6 +20,15 @@ export function topicsOf(text: string): NewsTopic[] {
   return PATTERNS.filter(([, patterns]) => patterns.some((pattern) => pattern.test(text))).map(([topic]) => topic);
 }
 
+// What a title says when it is about the whole market. 'Nasdaq: NVDA' only names the exchange of one stock.
+const MARKET = [
+  /\b(stock markets?|wall street|s&p 500|dow jones|(equity|stock|major) (index(es)?|indices)|fear gauge|santa(?: claus)? rally|bond markets?|treasury yields?|bond yields?|treasurys)\b/i,
+  /\bnasdaq\b(?! ?:)/i,
+  /\b(VIX|Dow)\b/,
+  /(^|[:,] |\b(u\.?s\.?|global|asian|european|tech|chip) )(stocks|equities|futures) (\w+ )?(climb|rise|rose|gain|jump|surge|rall(y|ied)|soar|edge|end|close|fall|fell|drop|slip|slide|sink|tumble|plunge|retreat|swing|waver|steady|mixed|open)(s|ed)?\b/i,
+];
+export const isAboutMarket = (title: string): boolean => MARKET.some((pattern) => pattern.test(title));
+
 const GENERIC = new Set(['the', 'american', 'united', 'general', 'first', 'international', 'advanced', 'applied', 'global', 'national']);
 
 /** Whether a text names the company: its ticker in capitals, or the word its name starts with. */
