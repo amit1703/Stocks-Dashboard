@@ -9,7 +9,11 @@ import { NewsPanel } from './NewsPanel';
 
 const respond = (body: unknown, ok = true) => ({ ok, status: ok ? 200 : 500, json: async () => body }) as Response;
 const off = { enabled: false, summary: null, translations: {}, more: false, note: 'Add GEMINI_API_KEY to .env.local to see AI summaries and Hebrew headlines.' };
-const answer = (aiBody: unknown) => async (url: string) => respond(url.startsWith('/api/news/ai') ? aiBody : sample);
+const mood = {
+  indexes: [{ id: 'sp500', value: 7430.9, change: 0.0071, asOf: '2026-12-24T00:00:00.000Z', trend: [] }],
+  vix: { value: 14.82, asOf: '2026-12-23T00:00:00.000Z', yearShare: 0.12 },
+};
+const answer = (aiBody: unknown) => async (url: string) => respond(url.startsWith('/api/news/ai') ? aiBody : url === '/api/market/mood' ? mood : sample);
 const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(answer(off));
 beforeEach(() => { fetchMock.mockReset().mockImplementation(answer(off)); vi.stubGlobal('fetch', fetchMock); });
 afterEach(() => vi.unstubAllGlobals());
@@ -97,7 +101,7 @@ test('asks again while the server has more to translate, and says that it is tra
   let release = () => {};
   const gate = new Promise<void>((resolve) => { release = resolve; });
   fetchMock.mockImplementation(async (url, init) => {
-    if (!url.startsWith('/api/news/ai')) return respond(sample);
+    if (!url.startsWith('/api/news/ai')) return respond(url === '/api/market/mood' ? mood : sample);
     if (init?.method !== 'POST') return respond({ ...ai.he, translations: {}, more: true });
     if (url.includes('part=headlines')) { await gate; return respond({ ...ai.he, more: left-- > 0 }); }
     return respond({ ...ai.he, translations: {}, more: true });
@@ -122,4 +126,15 @@ test('in Hebrew a story that is not translated reads from the left as a whole, a
   const untranslated = screen.getByText(/FOMC statement/).closest('li')!;
   expect(untranslated).toHaveAttribute('dir', 'ltr');
   expect(untranslated.querySelector('time')).toHaveAttribute('dir', 'rtl');   // a Hebrew date
+});
+
+test("'All' shows the state of the market with the day of each figure, and the other filters do not", async () => {
+  render(<NewsPanel />);
+  const row = await screen.findByRole('region', { name: 'The mood of the market' });
+  expect(row).toHaveTextContent('+0.7%Dec 24');
+  expect(row).toHaveTextContent('14.8Lower than on 88% of days in the past year · Dec 23');
+  expect(within(row).getByRole('link', { name: 'Fear & Greed on CNN' })).toHaveAttribute('href', 'https://edition.cnn.com/markets/fear-and-greed');
+  expect(within(row).getByRole('link', { name: 'Weekly investor survey by AAII' })).toHaveAttribute('href', 'https://www.aaii.com/sentimentsurvey');
+  await userEvent.click(screen.getByRole('button', { name: 'Macro' }));
+  expect(screen.queryByRole('region', { name: 'The mood of the market' })).toBeNull();
 });

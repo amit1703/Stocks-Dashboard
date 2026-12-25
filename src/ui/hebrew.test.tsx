@@ -112,7 +112,7 @@ test('the watchlist is in Hebrew: empty, filled and failed', async () => {
 
 const PUBLISHED = [...news.stories, ...news.filings].flatMap((s) => [s.publisher, s.summary, ...s.tickers, ...(s.publisher === 'SEC' ? [s.title.split(':')[0]] : [s.title]),
   ...s.others.flatMap((o) => [o.publisher, o.title])]).filter(Boolean).concat(news.sources.map((s) => s.name), '(10-Q)', '(6-K)');
-const serveNews = (ai: unknown) => vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(url.startsWith('/api/news/ai') ? ai : news)));
+const serveNews = (ai: unknown) => vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(url.startsWith('/api/news/ai') ? ai : url === '/api/market/mood' ? { indexes: [], vix: null } : news)));
 
 test('the news screen is in Hebrew, and without a key headlines stay as published', async () => {
   serveNews({ enabled: false, summary: null, translations: {}, more: false, note: 'Add GEMINI_API_KEY to .env.local to see AI summaries and Hebrew headlines.' });

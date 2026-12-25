@@ -93,3 +93,62 @@ test('says when it cannot be loaded', async () => {
   render(<VoicesPanel />);
   expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
 });
+
+/** Answers by method and path, and everything else with the page. */
+function serve(routes: Record<string, () => Response>) {
+  const mock = vi.fn(async (url: string, init?: RequestInit) => routes[`${init?.method ?? 'GET'} ${url}`]?.() ?? Response.json(page));
+  vi.stubGlobal('fetch', mock);
+  return mock;
+}
+const more: VoicesPage = { ...page, people: [...page.people, { id: 'UCnew', name: { en: 'New One', he: 'New One' }, channel: 'New One', url: 'https://www.youtube.com/channel/UCnew', videos: [] }] };
+
+test('a pasted channel is added to the screen, and its cost is told', async () => {
+  const mock = serve({ 'POST /api/voices/people': () => Response.json({ name: 'New One', waiting: 2, videosAMonth: 10, page: more }) });
+  render(<LanguageProvider lang="he"><VoicesPanel /></LanguageProvider>);
+  await userEvent.click(await screen.findByRole('button', { name: 'הוספת יוטיובר' }));
+  const field = screen.getByRole('textbox', { name: 'קישור לערוץ יוטיוב' });
+  expect(field).toHaveFocus();
+  await userEvent.type(field, 'https://www.youtube.com/@NewOne{Enter}');
+  expect(await screen.findByText(/2 סרטונים מהימים האחרונים מסוכמים עכשיו.*בערך 10 סרטונים בחודש/)).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'New One' })).toBeInTheDocument();
+  expect(field).toHaveValue('');
+  expect(JSON.parse(String(mock.mock.calls.at(-1)![1]!.body))).toEqual({ link: 'https://www.youtube.com/@NewOne' });
+});
+
+test('a video of someone who is not followed offers to follow them', async () => {
+  let asked = 0;
+  const mock = serve({ 'POST /api/voices/videos': () => (asked++ === 0
+    ? Response.json({ error: 'unknown_channel', name: 'New One' }, { status: 422 }) : Response.json({ name: 'New One', waiting: 1, page: more })) });
+  render(<VoicesPanel />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Add a video' }));
+  await userEvent.type(screen.getByRole('textbox'), 'https://youtu.be/0fmjqAjptKk{Enter}');
+  expect(await screen.findByRole('alert')).toHaveTextContent('The video is by New One');
+  await userEvent.click(screen.getByRole('button', { name: 'Follow New One and add the video' }));
+  expect(await screen.findByText(/The video was added to New One/)).toBeInTheDocument();
+  expect(JSON.parse(String(mock.mock.calls.at(-1)![1]!.body))).toEqual({ link: 'https://youtu.be/0fmjqAjptKk', follow: true });
+});
+
+test('someone can be removed, and the removal undone', async () => {
+  const mock = serve({
+    'DELETE /api/voices/people?id=sample-a': () => Response.json({ ...page, people: page.people.slice(1) }),
+    'POST /api/voices/people': () => Response.json({ name: 'Sample Channel A', waiting: 0, page }),
+  });
+  render(<VoicesPanel />);
+  await userEvent.click(await screen.findByRole('heading', { name: 'Sample investor A' }));
+  await userEvent.click(screen.getAllByRole('button', { name: 'Stop following' })[0]);
+  expect(await screen.findByText('You no longer follow Sample Channel A.')).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Sample investor A' })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(await screen.findByRole('heading', { name: 'Sample investor A' })).toBeInTheDocument();
+  expect(JSON.parse(String(mock.mock.calls.at(-1)![1]!.body))).toEqual({ link: page.people[0].url, sure: true });
+});
+
+test('a video that was added by hand shows its full date, and can be removed', async () => {
+  const [first, ...others] = page.people;
+  const old = { ...first.videos[0], id: 'old', url: 'https://www.youtube.com/watch?v=old', title: 'Old one', publishedAt: '2026-11-20T00:00:00Z', kept: true };
+  const mock = serve({ 'POST /api/voices': () => Response.json({ ...page, people: [{ ...first, videos: [...first.videos, old] }, ...others] }) });
+  render(<VoicesPanel />);
+  expect(await screen.findByText(/Nov 20, 2026 · added by you/)).toBeInTheDocument();
+  await userEvent.click(screen.getByText('Remove'));
+  expect(mock.mock.calls.at(-1)).toMatchObject(['/api/voices/videos?id=old', { method: 'DELETE' }]);
+});

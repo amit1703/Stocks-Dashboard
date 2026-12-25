@@ -35,6 +35,7 @@ The watchlist and everything that was loaded are in `data/app.db`. Styles are re
 | `FINNHUB_API_KEY` | More news about the companies in the watchlist |
 | `GEMINI_API_KEY` | An AI summary for each news category and for the reports of a company, headlines in Hebrew, the AI's note on what would change a chart, and the whole Today screen |
 | `GEMINI_MODEL` | Another Gemini model than the default, `gemini-3.5-flash-lite` |
+| `VIDEOS_A_DAY` | The most videos the Investors screen summarizes in 24 hours. Without it there is no limit; with a free Gemini key use `12` |
 | `TWELVEDATA_API_KEY` | Prices, asked for only when Yahoo Finance does not answer |
 
 ## Screens
@@ -92,12 +93,15 @@ Up to five headlines about the company are at the bottom of this page. They come
 
 The sources are in `src/news/sources.ts`, the words that decide what counts as macro, policy or AI are in `src/news/topics.ts`, and the order of the stories is decided in `src/news/rank.ts`. Stock-picking columns, articles made by a program and crypto sites come after all other stories; the words and sites are at the top of that file. A filing stands beside the news of its day and not above it. Of Trump's posts, those about the economy, trade, technology or a company in your watchlist are shown; the words are in `src/news/posts.ts`.
 
+Under the summary of "All" is one row about the whole market: the last daily move of the S&P 500 and the Nasdaq, and the VIX, compared with its own last year. The prices come from Yahoo Finance by the same rule as all prices, and each figure has its day. The code is in `src/server/market.ts`. CNN's Fear & Greed and AAII's investor survey are only links, because CNN does not allow programs to collect its index and AAII's site refuses them.
+
 ### Summaries and translation
 
 With `GEMINI_API_KEY`, each filter of the news gets a short summary, and on Hebrew pages the headlines and descriptions are translated. Without it the news works as before.
 
 - Every point of a summary links to the stories it is based on. A point without a story, or with a figure that its stories do not contain, is dropped. That catches invented figures, not every mistake, so check the source.
 - The model sees headlines and short descriptions, not whole articles.
+- The summary of "All" is the wide picture of the market. It gets the stories about the market first (`isAboutMarket` in `src/news/topics.ts`), and a point about one followed company never opens it and appears at most once.
 - Results are stored in `data/app.db`. A summary is written again only when its stories change, and a headline is translated once.
 - The titles, descriptions, publishers and dates of public news are sent to Google, with the tickers of your watchlist that each story mentions. On the free tier Google uses what it receives to improve its products; on the paid tier it does not. Articles from Finnhub are not sent, because its terms do not allow it, so they are not in the summary and stay in English.
 - The headlines at the top of the screen are translated first, 10 of them, and the rest follow in batches of 30. Once Hebrew has been used, new headlines are translated when they arrive, also while the page is in English.
@@ -109,13 +113,15 @@ The prompts are in `src/news/summarize.ts` and `src/news/translate.ts`.
 
 ## Investors
 
-`/investors` shows what a few investors say in their YouTube videos of the last 10 days: where they agree and differ, whether each one is bullish or bearish, and what they think of each stock. The same by person is folded, and opens on the person's name. Every opinion names the person and links to the video, for a stock to the moment in it. The people are in `src/voices/people.ts`, and you can edit the list. The screen needs `GEMINI_API_KEY`.
+`/investors` shows what a few investors say in their YouTube videos of the last 10 days: where they agree and differ, whether each one is bullish or bearish, and what they think of each stock. The same by person is folded, and opens on the person's name. Every opinion names the person and links to the video, for a stock to the moment in it. The screen starts with the people in `src/voices/people.ts`; the others are added on the screen. The screen needs `GEMINI_API_KEY`.
 
 - **It works by itself.** While the dashboard runs, also with no page open, it checks the channels every half hour and summarizes each new video once. The timer starts in `instrumentation.ts`. After a break it catches up on the videos of the last 10 days.
+- **Add a YouTuber** takes a link to a channel, or to any of its videos, and follows the channel. A channel with more than 40 videos a month is added only after you saw what it costs. "Stop following", under the person's name, removes anyone; the summaries stay stored, so following again costs nothing for them.
+- **Add a video** takes a link to one video of someone in the list, of any age. It counts in the views of that person, with its full date, until you remove it. A video of someone else offers to follow them first. Reading the links is in `src/voices/link.ts` and `src/voices/lookup.ts`, and needs no key.
 - New videos come from YouTube's own feed of each channel, without a key. Only regular videos are read, no Shorts and no live streams.
 - Gemini gets the public address of the video and watches it itself. Nothing about you or your watchlist is sent. On the free tier Google uses what it receives to improve its products.
-- The free tier allows 8 hours of YouTube video a day. The dashboard sends at most 12 videos in 24 hours, a minute apart, so the first days after a break can take longer. When the limit is reached, the page says so and the work goes on later. When prepaid credit is used up the page says that too; Google does not move such a key to the free tier by itself.
-- On the paid tier, four people with about 45 videos a month cost up to about $2 a month with the default model, by the prices of December 2026.
+- There is no daily limit by default. The free tier of Gemini allows 8 hours of YouTube video a day, so with a free key set `VIDEOS_A_DAY=12` in `.env.local`. Videos are then sent a minute apart, and when the limit is reached the page says so and the work goes on later. When prepaid credit is used up the page says that too; Google does not move such a key to the free tier by itself.
+- On the paid tier, four people with about 45 videos a month cost up to about $2 a month with the default model, by the prices of December 2026. That is about 3 cents for a video of 20 to 30 minutes; one of an hour costs about twice as much.
 - A video that fails is tried again after half an hour, and then less and less often. "Check now" tries at once.
 - The model can misunderstand, or mix up who said what when several people talk. A point of the general picture is dropped when it has no video, or a figure that the notes of its videos do not contain.
 - `npm run voices-check` summarizes the newest video of the first person in the list and prints the result, without storing it.
