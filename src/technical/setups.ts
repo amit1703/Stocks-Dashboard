@@ -97,7 +97,7 @@ function groupOf(event: SetupEvent): SetupGroup {
 export function findSetup(
   daily: Candle[], { settings, marks, complete }: { settings: TechSettings; marks: Mark[]; complete: boolean },
 ): Setup | null {
-  const { chart, levels, readout } = analyzeDaily(daily, { settings, marks, resultsAt: [], complete });
+  const { chart, levels, readout } = analyzeDaily(daily, { settings, marks, complete });
   const { candles, lines } = chart;
   const closes = candles.map((bar) => bar.c);
   const { close } = readout;

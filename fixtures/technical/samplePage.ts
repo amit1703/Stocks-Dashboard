@@ -1,6 +1,6 @@
 import { loadSamplePage } from '@/fixtures';
 import {
-  DEFAULT_SETTINGS, type AnchorKind, type AnchoredVwap, type Candle, type Channel, type Level, type LinePoint, type Opinion,
+  DEFAULT_SETTINGS, type AnchoredVwap, type Candle, type Channel, type Level, type LinePoint, type Opinion,
   type Pivot, type Readout, type TechnicalPageData, type Timeframe, type TrendLine,
 } from '@/src/technical/types';
 import { syntheticDaily } from './synthetic';
@@ -71,12 +71,12 @@ function linesFor(daily: Candle[], candles: Candle[], timeframe: Timeframe): Tec
     cci20: shown(base.map(({ t, v }, i) => ({ t, v: v === null ? null : pct(own[i].c, v) * 40 }))),
     ...(timeframe === '1d'
       ? { sma200d: shown(average(own, 200)), sma200w: shown(average(own, 1000)) }
-      : { vwapSession: average(own, 3) }),
+      : {}),
   };
 }
 
 /** The average of the closes since the anchor. */
-function anchored(candles: Candle[], kind: AnchorKind, anchorT: number): AnchoredVwap {
+function anchored(candles: Candle[], markId: number, anchorT: number): AnchoredVwap {
   let sum = 0;
   let count = 0;
   const points = candles.map(({ t, c }) => {
@@ -85,14 +85,14 @@ function anchored(candles: Candle[], kind: AnchorKind, anchorT: number): Anchore
     count += 1;
     return { t, v: sum / count };
   });
-  return { id: `${kind}-${anchorT}`, kind, anchorT, points, last: points[points.length - 1].v };
+  return { id: `anchor-${markId}`, anchorT, points, last: points[points.length - 1].v, markId };
 }
 
 function anchorsFor(daily: Candle[], candles: Candle[], timeframe: Timeframe): AnchoredVwap[] {
-  const results = daily[daily.length - 25].t;
-  const inRange = candles.find((c) => c.t >= results)!.t;
+  const recent = daily[daily.length - 25].t;
+  const inRange = candles.find((c) => c.t >= recent)!.t;
   const firstOfYear = daily.find((c) => c.t >= Date.UTC(2026, 0, 1) / 1000)!.t;
-  return [...(timeframe === '1d' ? [anchored(candles, 'ytd', firstOfYear)] : []), anchored(candles, 'earnings', inRange)];
+  return [...(timeframe === '1d' ? [anchored(candles, 1, firstOfYear)] : []), anchored(candles, 2, inRange)];
 }
 
 /** The highest high and the lowest low of every 25 bars of the last 250. */
@@ -163,7 +163,7 @@ function readoutOf(daily: Candle[], levels: Level[], channel: Channel): Readout 
     high52w: away(Math.max(...year.map((c) => c.h))), low52w: away(Math.min(...year.map((c) => c.l))),
     nearestSupport: nearest('support'), nearestResistance: nearest('resistance'),
     channelPosition: channel.position,
-    avwaps: anchorsFor(daily, daily, '1d').map(({ kind, anchorT, last }) => ({ kind, anchorT, pctAway: pct(close, last!) })),
+    avwaps: anchorsFor(daily, daily, '1d').map(({ anchorT, last }) => ({ anchorT, pctAway: pct(close, last!) })),
   };
 }
 

@@ -1,0 +1,11 @@
+{
+  "title": "Volume by price",
+  "what": "How many shares changed hands at each price, drawn as bars on the right side of the chart.",
+  "learnMore": {
+    "definition": "The bars under the chart show when shares were traded. These bars show at which prices they were traded, and a longer bar means more shares.",
+    "calculation": "The prices on the screen are divided into 160 equal rows. The volume of each candle is spread evenly over the rows between its low and its high, and each row adds up what it received.",
+    "howToRead": "A long bar marks a price where many shares changed hands, and the stock often slows down when it returns there. Where the bars are short little was traded, and the price has often passed through quickly.",
+    "watchFor": "It is an estimate, because a candle does not say how its volume was divided between its prices. It also changes when you scroll or zoom, since it covers only the candles on the screen.",
+    "ourRule": "The app uses 160 rows and only the candles on the screen. The longest bar takes about a fifth of the width of the chart, its green part comes from candles that closed at or above their open, and its gray part from candles that closed below."
+  }
+}

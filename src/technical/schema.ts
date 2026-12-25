@@ -7,15 +7,14 @@ const nullableNumber = z.number().nullable();
 const time = z.number().int();   // unix seconds
 const timePrice = z.object({ t: time, price: z.number() });
 const trendState = z.enum(['up', 'down', 'sideways']);
-const anchorKind = z.enum(['ytd', 'high52w', 'low52w', 'earnings', 'custom']);
 
 const candle = z.object({ t: time, o: z.number(), h: z.number(), l: z.number(), c: z.number(), v: z.number() });
 const linePoint = z.object({ t: time, v: nullableNumber });
 const pivot = z.object({ i: z.number().int(), t: time, side: z.enum(['high', 'low']), price: z.number() });
 
 const anchoredVwap = z.object({
-  id: z.string(), kind: anchorKind, anchorT: time, points: z.array(linePoint), last: nullableNumber,
-  markId: z.number().int().optional(),
+  id: z.string(), anchorT: time, points: z.array(linePoint), last: nullableNumber,
+  markId: z.number().int(),
 });
 
 const level = z.object({
@@ -49,7 +48,7 @@ const readout = z.object({
   high52w: pricePoint, low52w: pricePoint,
   nearestSupport: nearestLevel, nearestResistance: nearestLevel,
   channelPosition: nullableNumber,
-  avwaps: z.array(z.object({ kind: anchorKind, anchorT: time, pctAway: z.number() })),
+  avwaps: z.array(z.object({ anchorT: time, pctAway: z.number() })),
 });
 
 export const technicalPageDataSchema: z.ZodType<TechnicalPageData> = z.object({

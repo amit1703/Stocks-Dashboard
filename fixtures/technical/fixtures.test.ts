@@ -61,7 +61,7 @@ describe('samplePage', () => {
     expect(daily.pivots.length).toBeGreaterThan(0);
     for (const p of daily.pivots) expect(syntheticDaily()[p.i].t).toBe(p.t);
     const hourly = samplePage('NVDA', '1h');
-    expect(Object.keys(hourly.lines).sort()).toEqual(['cci20', 'ema21', 'ema9', 'volumeAvg50', 'vwapSession']);
+    expect(Object.keys(hourly.lines).sort()).toEqual(['cci20', 'ema21', 'ema9', 'volumeAvg50']);
     expect(hourly).toMatchObject({ trendLines: [], channel: null, pivots: [] });
     expect(hourly.levels).toEqual(daily.levels);
     expect(hourly.readout).toEqual(daily.readout);

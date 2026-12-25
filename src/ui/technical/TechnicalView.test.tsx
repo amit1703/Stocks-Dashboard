@@ -78,13 +78,13 @@ test('a switch and a new page draw on the same chart, and keep the place in it',
   await waitFor(() => expect(pageRequests().at(-1)).toContain('strength=8'));
   expect(library.created).toHaveBeenCalledOnce();
   expect(library.visible).toHaveBeenCalledOnce();
-  expect(JSON.parse(localStorage.getItem('tech.overlays')!)).not.toContain('ema9');
+  expect(JSON.parse(localStorage.getItem('tech.overlays.2')!)).not.toContain('ema9');
   expect(JSON.parse(localStorage.getItem('tech.settings')!)).toEqual({ pivotStrength: 8, channelBars: 120 });
 });
 
 test('a stored setting that is not offered falls back to the default', async () => {
   localStorage.setItem('tech.settings', '{"pivotStrength":4,"channelBars":60}');
-  localStorage.setItem('tech.overlays', 'not json');
+  localStorage.setItem('tech.overlays.2', 'not json');
   render(<TechnicalView ticker="NVDA" timeframe="1d" />);
   await screen.findByTestId('technical-chart');
   expect(pageRequests()).toEqual(['GET /api/technical/NVDA?tf=1d&strength=5&channel=60']);

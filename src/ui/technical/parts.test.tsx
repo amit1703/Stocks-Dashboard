@@ -15,16 +15,16 @@ const page = samplePage('NVDA', '1d');
 beforeEach(() => { vi.mocked(api.addMark).mockResolvedValue({ id: 1, ticker: 'NVDA', kind: 'level', value: 1 }); });
 afterEach(() => vi.resetAllMocks());
 
-test('VWAP has a switch on 1-hour candles and none on daily ones', () => {
-  const { rerender } = render(<OverlaySwitches timeframe="1d" on={DEFAULT_ON} onChange={vi.fn()} />);
-  expect(screen.queryByRole('button', { name: 'VWAP' })).not.toBeInTheDocument();
-  rerender(<OverlaySwitches timeframe="1h" on={DEFAULT_ON} onChange={vi.fn()} />);
-  expect(screen.getByRole('button', { name: 'VWAP' })).toHaveAttribute('aria-pressed', 'true');
+test('Anchored VWAP has a switch only when the owner has started one', () => {
+  const { rerender } = render(<OverlaySwitches timeframe="1d" hasAnchors={false} on={DEFAULT_ON} onChange={vi.fn()} />);
+  expect(screen.queryByRole('button', { name: 'Anchored VWAP' })).not.toBeInTheDocument();
+  rerender(<OverlaySwitches timeframe="1d" hasAnchors on={DEFAULT_ON} onChange={vi.fn()} />);
+  expect(screen.getByRole('button', { name: 'Anchored VWAP' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('a switch removes its overlay, and keeps those of the other timeframes', async () => {
   const onChange = vi.fn();
-  render(<OverlaySwitches timeframe="1h" on={DEFAULT_ON} onChange={onChange} />);
+  render(<OverlaySwitches timeframe="1h" hasAnchors={false} on={DEFAULT_ON} onChange={onChange} />);
   await userEvent.click(screen.getByRole('button', { name: 'EMA 9' }));
   expect(onChange).toHaveBeenCalledExactlyOnceWith(DEFAULT_ON.filter((id) => id !== 'ema9'));
 });
@@ -90,7 +90,7 @@ test('a figure that needs more history says so, and a missing channel or level h
 });
 
 test('two VWAPs of the owner are told apart by where they start', () => {
-  const custom = (anchorT: number) => ({ ...page.anchoredVwaps[0], id: `custom-${anchorT}`, kind: 'custom' as const, anchorT });
+  const custom = (anchorT: number) => ({ ...page.anchoredVwaps[0], id: `custom-${anchorT}`, anchorT });
   const [first, second] = [Date.UTC(2026, 11, 1) / 1000, Date.UTC(2026, 11, 2, 15, 30) / 1000];
   render(<HoverLegend page={{ ...page, anchoredVwaps: [custom(first), custom(second)] }} on={new Set(DEFAULT_ON)} candle={null} />);
   expect(screen.getByText('VWAP from Dec 1, 2026')).toBeInTheDocument();

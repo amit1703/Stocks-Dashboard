@@ -1,7 +1,7 @@
-import { findAnchors, sessionDay, type Anchor } from './anchors';
-import { aggregateFourHour, aggregateWeekly, sessionsOf } from './candles';
+import { anchorsOf, sessionDay, type Anchor } from './anchors';
+import { aggregateFourHour, aggregateWeekly } from './candles';
 import { fitChannel } from './channel';
-import { anchoredVwap, atr, cci, ema, sampleAtBarEnds, sessionVwap, sma, weeklyOnDaily } from './indicators';
+import { anchoredVwap, atr, cci, ema, sampleAtBarEnds, sma, weeklyOnDaily } from './indicators';
 import { findLevels, hideLevels, manualLevel } from './levels';
 import { findPivots } from './pivots';
 import { buildReadout, type DailyLines } from './readout';
@@ -10,7 +10,7 @@ import type { AnchoredVwap, Candle, Level, LinePoint, Mark, Pivot, Readout, Tech
 
 const SHOWN_DAILY = 1260;      // five years
 const PIVOT_LOOKBACK = 500;
-const LAST_BAR_SECONDS = { '1h': 3600, '4h': 4 * 3600 };
+const FOUR_HOURS = 4 * 3600;   // in seconds
 
 type Line = (number | null)[];
 /** The parts of a page that depend on its timeframe. */
@@ -34,16 +34,16 @@ export function levelsOf(daily: Candle[], pivots: Pivot[], range: number | null,
 }
 
 /** An anchor outside the candles is left out. */
-function vwapFrom(candles: Candle[], { id, kind, t, markId }: Anchor): AnchoredVwap | null {
+function vwapFrom(candles: Candle[], { id, t, markId }: Anchor): AnchoredVwap | null {
   const start = t < sessionDay(candles[0].t) ? -1 : candles.findIndex((bar) => bar.t >= t);
   if (start < 0) return null;
   const points = onCandles(candles, anchoredVwap(candles, start));
-  return { id, kind, anchorT: candles[start].t, points, last: points[points.length - 1].v, ...(markId !== undefined && { markId }) };
+  return { id, anchorT: candles[start].t, points, last: points[points.length - 1].v, markId };
 }
 
 /** Everything that is computed on the whole daily history, which must not be empty. */
 export function analyzeDaily(
-  daily: Candle[], { settings, marks, resultsAt, complete }: { settings: TechSettings; marks: Mark[]; resultsAt: string[]; complete: boolean },
+  daily: Candle[], { settings, marks, complete }: { settings: TechSettings; marks: Mark[]; complete: boolean },
 ): DailyAnalysis {
   const closes = closesOf(daily);
   const weekly = aggregateWeekly(daily);
@@ -59,7 +59,7 @@ export function analyzeDaily(
   const pivots = findPivots(daily, settings.pivotStrength, PIVOT_LOOKBACK);
   const levels = levelsOf(daily, pivots, range, marks);
   const channel = fitChannel(daily, settings.channelBars);
-  const anchors = findAnchors(daily, resultsAt, marks);
+  const anchors = anchorsOf(marks);
   // A daily candle is the finest there is here, so an anchor at an hour starts with its day.
   const anchoredVwaps = anchors.map((anchor) => vwapFrom(daily, { ...anchor, t: sessionDay(anchor.t) })).filter((line) => line !== null);
 
@@ -77,30 +77,19 @@ export function analyzeDaily(
   };
 }
 
-/** VWAP of the session at the end of each candle: from 5-minute bars where they cover the session, else from hourly ones. */
-function sessionVwapOn(candles: Candle[], hourly: Candle[], fiveMinute: Candle[], lastBarSeconds: number): Line {
-  // The oldest session can be cut off at its start, and its VWAP would then begin too late.
-  const opens = new Set(sessionsOf(hourly).map(([first]) => first.t));
-  const fine = sessionsOf(fiveMinute).filter(([first]) => opens.has(first.t)).flat();
-  const [precise, coarse] = [fine, hourly].map((bars) => sampleAtBarEnds(candles, bars, sessionVwap(bars), lastBarSeconds));
-  return candles.map((_, i) => precise[i] ?? coarse[i]);
-}
-
-export function intradayChart(timeframe: '4h' | '1h', hourly: Candle[], fiveMinute: Candle[], anchors: Anchor[]): ChartPart {
+export function intradayChart(timeframe: '4h' | '1h', hourly: Candle[], anchors: Anchor[]): ChartPart {
   const candles = timeframe === '1h' ? hourly : aggregateFourHour(hourly);
-  const seconds = LAST_BAR_SECONDS[timeframe];
   const closes = closesOf(candles);
   const line = (values: Line) => onCandles(candles, values);
   const anchoredVwaps = anchors.map((anchor) => vwapFrom(hourly, anchor)).filter((vwap) => vwap !== null)
     .map((vwap) => (timeframe === '1h' ? vwap : {
-      ...vwap, points: line(sampleAtBarEnds(candles, hourly, vwap.points.map((point) => point.v), seconds)),
+      ...vwap, points: line(sampleAtBarEnds(candles, hourly, vwap.points.map((point) => point.v), FOUR_HOURS)),
     }));
   return {
     candles,
     lines: {
       ema21: line(ema(closes, 21)), ema9: line(ema(closes, 9)),
       volumeAvg50: line(sma(volumesOf(candles), 50)), cci20: line(cci(candles, 20)),
-      vwapSession: line(sessionVwapOn(candles, hourly, fiveMinute, seconds)),
     },
     anchoredVwaps, pivots: [], trendLines: [], channel: null,
   };

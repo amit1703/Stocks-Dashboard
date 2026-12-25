@@ -11,15 +11,19 @@ import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import type { Candle, TechnicalPageData, Timeframe } from '@/src/technical/types';
 import { buildChartModel, roomForLine, type ModelPoint, type Pane } from './chartModel';
 import type { OverlaySwitch } from './overlays';
+import { ProfilePrimitive } from './ProfilePrimitive';
 import { formatBarTime, formatTick } from './time';
 import { ZonesPrimitive } from './ZonesPrimitive';
+
+/** Most of the screen, so that the candles are large and the figures above them stay in view. */
+export const CHART_HEIGHT = 'h-[560px] md:h-[clamp(640px,82vh,1000px)]';
 
 const FIRST_VIEW: Record<Timeframe, number> = { '1d': 250, '4h': 120, '1h': 70 };
 /** Narrower than this a candle cannot be read, so a phone starts with fewer of them. */
 const MIN_CANDLE_WIDTH = 3.5;
 const PRICE_SCALE_WIDTH = 60;
-const EMPTY_BARS_AT_END = 4;
-const STRETCH: Record<Pane, number> = { price: 6, volume: 2, cci: 2 };
+const EMPTY_AT_END = 0.16;   // of the bars shown, so that volume by price does not lie under the newest candles
+const STRETCH: Record<Pane, number> = { price: 8, volume: 1.5, cci: 1.5 };
 const TICK_UNITS: Record<TickMarkType, Parameters<typeof formatTick>[1]> = {
   [TickMarkType.Year]: 'year', [TickMarkType.Month]: 'month', [TickMarkType.DayOfMonth]: 'day',
   [TickMarkType.Time]: 'time', [TickMarkType.TimeWithSeconds]: 'time',
@@ -29,6 +33,7 @@ interface Drawn {
   chart: IChartApi;
   candles: ISeriesApi<'Candlestick'>;
   zones: ZonesPrimitive;
+  profile: ProfilePrimitive;
   pivots: ISeriesMarkersPluginApi<Time>;
   /** Everything a switch can remove. */
   series: ISeriesApi<SeriesType>[];
@@ -87,7 +92,9 @@ export function TechnicalChart({ page, on, onCandleClick, onHover }: {
     });
     const zones = new ZonesPrimitive();
     candles.attachPrimitive(zones);
-    drawn.current = { chart, candles, zones, pivots: createSeriesMarkers(candles, []), series: [], priceLines: [] };
+    const profile = new ProfilePrimitive();
+    candles.attachPrimitive(profile);
+    drawn.current = { chart, candles, zones, profile, pivots: createSeriesMarkers(candles, []), series: [], priceLines: [] };
 
     const candleAt = (event: MouseEventParams) => latest.current.candles.get(event.time as number) ?? null;
     chart.subscribeCrosshairMove((event) => latest.current.onHover?.(candleAt(event)));
@@ -106,7 +113,7 @@ export function TechnicalChart({ page, on, onCandleClick, onHover }: {
 
   useEffect(() => {
     if (!drawn.current) return;
-    const { chart, candles, zones, pivots, series, priceLines } = drawn.current;
+    const { chart, candles, zones, profile, pivots, series, priceLines } = drawn.current;
     const styles = getComputedStyle(container.current!);
     const color = (value: string) => value.replace(/var\((--[\w-]+)\)/, (_, name: string) => styles.getPropertyValue(name).trim());
 
@@ -125,8 +132,6 @@ export function TechnicalChart({ page, on, onCandleClick, onHover }: {
     const paneIds: Pane[] = ['price'];
     if (model.volume.length > 0) paneIds.push('volume');
     if (model.lines.some((line) => line.pane === 'cci')) paneIds.push('cci');
-    // On a phone the candles are thin, and thick lines would cover them.
-    const lineWidth = container.current!.clientWidth < 640 ? 1 : 2;
     const withCandles = (original: () => AutoscaleInfo | null): AutoscaleInfo | null => {
       const info = original();
       const view = chart.timeScale().getVisibleLogicalRange();
@@ -149,7 +154,8 @@ export function TechnicalChart({ page, on, onCandleClick, onHover }: {
     }
     for (const line of model.lines) {
       const added = chart.addSeries(LineSeries, {
-        ...quiet, color: color(line.color), lineWidth, crosshairMarkerVisible: false,
+        ...quiet, color: color(line.color), lineWidth: line.width, crosshairMarkerVisible: false,
+        lineStyle: line.dashed ? LineStyle.Dashed : LineStyle.Solid,
         ...(line.pane === 'price' && { autoscaleInfoProvider: withCandles }),
         ...(line.pane === 'volume' && { priceFormat: { type: 'volume' } }),
         ...(line.pane === 'cci' && { priceFormat: { type: 'price', precision: 0, minMove: 1 } }),
@@ -165,7 +171,7 @@ export function TechnicalChart({ page, on, onCandleClick, onHover }: {
       if (line.anchor && line.anchor.anchorT >= page.candles[0].t) {
         createSeriesMarkers(added, [{
           time: line.data[0].time as UTCTimestamp, position: 'aboveBar', shape: 'circle', size: 0.6,
-          color: color(line.color), text: line.anchor.kind === 'custom' ? formatTick(line.anchor.anchorT, 'day', page.timeframe, lang) : t.anchorShort[line.anchor.kind],
+          color: color(line.color), text: formatTick(line.anchor.anchorT, 'day', page.timeframe, lang),
         }]);
       }
       series.push(added);
@@ -180,11 +186,11 @@ export function TechnicalChart({ page, on, onCandleClick, onHover }: {
     }
     for (const line of model.priceLines) {
       priceLines.push(candles.createPriceLine({
-        price: line.price, title: line.title, color: color(line.color), lineWidth: 1, axisLabelVisible: true,
-        lineStyle: line.dashed ? LineStyle.Dashed : LineStyle.Solid,
+        price: line.price, title: line.title, color: color(line.color), lineWidth: 1, axisLabelVisible: true, lineVisible: line.line,
       }));
     }
     zones.setZones(model.zones.map((zone) => ({ ...zone, color: color(zone.color) })));
+    profile.setCandles(model.profile, { up: color('var(--pos)66'), down: color('var(--muted)66') });
     pivots.setMarkers(model.markers.map(({ time, side }) => ({
       time: time as UTCTimestamp, position: side === 'high' ? 'aboveBar' as const : 'belowBar' as const,
       shape: side === 'high' ? 'arrowDown' as const : 'arrowUp' as const, color: color('var(--text)'), size: 0.6,
@@ -197,11 +203,11 @@ export function TechnicalChart({ page, on, onCandleClick, onHover }: {
       const readable = Math.floor((container.current!.clientWidth - PRICE_SCALE_WIDTH) / MIN_CANDLE_WIDTH);
       const last = page.candles.length - 1;
       const bars = Math.min(FIRST_VIEW[page.timeframe], Math.max(readable, 30), page.candles.length);
-      chart.timeScale().setVisibleLogicalRange({ from: last - bars + 1, to: last + EMPTY_BARS_AT_END });
+      chart.timeScale().setVisibleLogicalRange({ from: last - bars + 1, to: last + Math.ceil(bars * EMPTY_AT_END) });
     }
     shown.current = { candles: page.candles, view };
-  }, [model, page, lang, t]);
+  }, [model, page, lang]);
 
   // Time runs left to right in both languages.
-  return <div ref={container} dir="ltr" role="group" aria-label={t.chartLabel(page.ticker)} data-testid="technical-chart" className="h-[420px] md:h-[560px]" />;
+  return <div ref={container} dir="ltr" role="group" aria-label={t.chartLabel(page.ticker)} data-testid="technical-chart" className={CHART_HEIGHT} />;
 }

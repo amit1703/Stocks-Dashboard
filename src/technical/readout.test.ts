@@ -15,7 +15,7 @@ const level = (kind: Level['kind'], price: number): Level =>
 const rising = fromCloses(Array.from({ length: 300 }, (_, i) => 100 + i));
 
 test('distances of lines and VWAPs are the close against them, and those of levels are the level against the close', () => {
-  const vwap: AnchoredVwap = { id: 'ytd', kind: 'ytd', anchorT: 1, points: [], last: 380 };
+  const vwap: AnchoredVwap = { id: 'anchor-1', anchorT: 1, points: [], last: 380, markId: 1 };
   const readout = buildReadout(rising, linesOf(rising), [level('support', 350), level('support', 390), level('resistance', 410), level('resistance', 420)],
     null, [vwap, { ...vwap, last: null }], [], true);
   expect(readout.close).toBe(399);
@@ -24,7 +24,7 @@ test('distances of lines and VWAPs are the close against them, and those of leve
   expect(readout.pctFrom.sma200w).toBeNull();
   expect(readout.nearestSupport).toMatchObject({ price: 390, pctAway: expect.closeTo((390 / 399 - 1) * 100, 6) });
   expect(readout.nearestResistance!.price).toBe(410);
-  expect(readout.avwaps).toEqual([{ kind: 'ytd', anchorT: 1, pctAway: expect.closeTo(5, 6) }]);
+  expect(readout.avwaps).toEqual([{ anchorT: 1, pctAway: expect.closeTo(5, 6) }]);
   expect(readout.trend).toEqual({ short: 'up', medium: null, long: 'up' });
   expect(readout.high52w.price).toBe(399.5);
   expect(readout.low52w.price).toBe(399 - 251 - 0.5);

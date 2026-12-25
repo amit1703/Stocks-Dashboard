@@ -31,13 +31,6 @@ function titleOf(form: string, items: string): string | null {
   return `${events.join('; ') || 'Company event'} (8-K${amended})`;
 }
 
-/** When each set of quarterly results was filed, newest first as the SEC lists them. Foreign companies do not file these. */
-export function parseResultsTimes(json: unknown): string[] {
-  const { recent } = recentSchema.parse(json).filings;
-  return recent.acceptanceDateTime.filter((at, i) =>
-    recent.form[i] === '8-K' && (recent.items[i] ?? '').split(',').includes('2.02') && !Number.isNaN(Date.parse(at)));
-}
-
 /** The filings since a date worth reading, from https://data.sec.gov/submissions/CIK##########.json */
 export function parseFilings(json: unknown, company: { ticker: string; cik: string; name: string }, since: Date): NewsItem[] {
   const { recent } = recentSchema.parse(json).filings;
