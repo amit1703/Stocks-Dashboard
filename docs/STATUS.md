@@ -28,13 +28,13 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 
 - The strong companies on Fundamentals: checked on December 25, 2026 on live SEC figures of all 30 companies, in both languages, at desktop and phone size. 19 passed.
 - The Technical screen: the chart page of a stock with its indicators, levels, trend lines, channel, marks and state in figures. Checked in a browser with real IBM prices from Alpha Vantage's public demo (10 years of daily candles, and 21 sessions of 5-minute bars), at desktop and phone size, in both languages.
+- The interesting charts, on live prices from Yahoo Finance on December 25, 2026, under `npm run dev`: all 171 stocks of `bigStocks.ts` had prices, the first scan took about 12 seconds, and 23 stocks stood out. The charts of six of them were looked at. Breakdowns and unusual volume did not occur that day and were seen only on past prices.
 
 - The Today screen, on December 25, 2026: the feeds of the four channels were read for real, by the timer, with no page open. The screen was opened with sample opinions, in both languages, at desktop and phone size.
 
 ## Not verified
 
 - **What Gemini writes about a video.** Google accepted the form of the request, but there was no valid key, so no real video was summarized. How well it tells the speakers of a podcast apart, the Hebrew, the time a video takes and the real limits of the free tier are unknown. `npm run voices-check` tries one video.
-- **The interesting charts on live prices.** The rules of `setups.ts` were run on real past prices of Apple, Microsoft, Google and IBM (up to 2013, and IBM up to 2026). About one stock in five stands out on a day, and one in forty as a breakout. The list and the charts it opens were looked at with some of those days. The scan of about 170 stocks was timed under `npm run dev` against a stand-in for Yahoo Finance that answers in half a second: the first stocks showed at once and all of them within half a minute. How Yahoo itself takes that many requests is not known, nor whether it knows every ticker of `bigStocks.ts`.
 - **The Hebrew of the AI reading.** The prompt now asks for no Latin letters, and asks again when some are left. Not tried with the real Gemini since that change.
 - **Gemini's answers.** Summaries and translations are tested only on hand-written answers. With a wrong key, Google's real answer was received and explained on the page. The quality of the Hebrew, the time an answer takes and the limits of the free tier are unknown until a key is added.
 - **The AI summary of the reports.** Tested only on hand-written answers, because the Gemini key is on the owner's Mac.
