@@ -65,8 +65,9 @@ export function manualLevel(price: number, lastClose: number, markId: number): L
   };
 }
 
-/** Drops the automatic levels whose zone holds a price the owner has hidden. */
-export function hideLevels(levels: Level[], hiddenPrices: number[]): Level[] {
-  return levels.filter((level) =>
-    level.origin === 'manual' || !hiddenPrices.some((price) => price >= level.low && price <= level.high));
+/** Sets apart the automatic levels whose zone holds a price the owner has hidden. */
+export function hideLevels(levels: Level[], hiddenPrices: number[]): { shown: Level[]; hidden: Level[] } {
+  const isHidden = (level: Level) =>
+    level.origin === 'auto' && hiddenPrices.some((price) => price >= level.low && price <= level.high);
+  return { shown: levels.filter((level) => !isHidden(level)), hidden: levels.filter(isHidden) };
 }

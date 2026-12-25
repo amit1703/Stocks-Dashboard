@@ -61,7 +61,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - **Technical: Anchored VWAP** on the daily chart is computed from daily candles, so it differs slightly from one made of minute bars.
 - **Technical: no pre-market or after-hours prices**, and prices are not adjusted for dividends.
 - **Technical: volume by price** is an estimate: a candle's volume is spread evenly between its low and its high.
-- **Technical: a candle** can be chosen with a mouse or touch, not with the keyboard.
+- **Technical: a candle** can be chosen, and a line on the chart hidden, with a mouse or touch, not with the keyboard. The buttons above the chart and the list of levels work with the keyboard.
 - **Technical: old prices** that were stored during a session are shown with their date, and the page also says that the session is still open.
 - **Technical: the AI reading** is written once a day and once more after the close, so asking again in between gives the same text.
 

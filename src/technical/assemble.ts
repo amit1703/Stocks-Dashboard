@@ -16,20 +16,22 @@ type Line = (number | null)[];
 /** The parts of a page that depend on its timeframe. */
 export type ChartPart = Pick<TechnicalPageData, 'candles' | 'lines' | 'anchoredVwaps' | 'pivots' | 'trendLines' | 'channel'>;
 /** What daily candles say, whatever the timeframe of the page. */
-export interface DailyAnalysis { chart: ChartPart; levels: Level[]; readout: Readout; anchors: Anchor[]; }
+export interface DailyAnalysis { chart: ChartPart; levels: Level[]; hiddenLevels: Level[]; readout: Readout; anchors: Anchor[]; }
 
 const closesOf = (candles: Candle[]) => candles.map((bar) => bar.c);
 const volumesOf = (candles: Candle[]) => candles.map((bar) => bar.v);
 const onCandles = (candles: Candle[], line: Line): LinePoint[] => candles.map(({ t }, i) => ({ t, v: line[i] }));
 
-function levelsOf(daily: Candle[], pivots: Pivot[], range: number | null, marks: Mark[]): Level[] {
+function levelsOf(daily: Candle[], pivots: Pivot[], range: number | null, marks: Mark[]): { levels: Level[]; hiddenLevels: Level[] } {
   const lastClose = daily[daily.length - 1].c;
   const values = (kind: Mark['kind']) => marks.filter((mark) => mark.kind === kind);
   const automatic = range === null ? [] : findLevels(pivots, { lastClose, atr: range, lastIndex: daily.length - 1 });
-  return [
-    ...hideLevels(automatic, values('hiddenLevel').map((mark) => mark.value)),
+  const { shown, hidden } = hideLevels(automatic, values('hiddenLevel').map((mark) => mark.value));
+  const levels = [
+    ...shown,
     ...values('level').map((mark) => manualLevel(mark.value, lastClose, mark.id)),
   ].sort((a, b) => b.price - a.price);
+  return { levels, hiddenLevels: hidden };
 }
 
 /** An anchor outside the candles is left out. */
@@ -56,7 +58,7 @@ export function analyzeDaily(
   };
   const range = atr(daily, 14)[daily.length - 1];
   const pivots = findPivots(daily, settings.pivotStrength, PIVOT_LOOKBACK);
-  const levels = levelsOf(daily, pivots, range, marks);
+  const { levels, hiddenLevels } = levelsOf(daily, pivots, range, marks);
   const channel = fitChannel(daily, settings.channelBars);
   const anchors = anchorsOf(marks);
   // A daily candle is the finest there is here, so an anchor at an hour starts with its day.
@@ -64,7 +66,7 @@ export function analyzeDaily(
 
   const tail = <T>(items: T[]) => items.slice(-SHOWN_DAILY);
   return {
-    levels, anchors,
+    levels, hiddenLevels, anchors,
     readout: buildReadout(daily, lines, levels, channel, anchoredVwaps, pivots, complete),
     chart: {
       candles: tail(daily),

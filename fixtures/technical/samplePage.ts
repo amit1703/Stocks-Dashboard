@@ -180,7 +180,7 @@ export function samplePage(ticker: string, timeframe: Timeframe): TechnicalPageD
   return {
     ticker: ticker.toUpperCase(), name: loadSamplePage(ticker)?.company.name ?? ticker.toUpperCase(), currency: 'USD', timeframe,
     candles, lines: linesFor(daily, candles, timeframe), anchoredVwaps: anchorsFor(daily, candles, timeframe),
-    levels, pivots: isDaily ? pivots : [],
+    levels, hiddenLevels: [], pivots: isDaily ? pivots : [],
     trendLines: isDaily ? [trendLineOf(daily)] : [], channel: isDaily ? channel : null,
     readout: readoutOf(daily, levels, channel),
     settings: { ...DEFAULT_SETTINGS }, asOf: { t: candles[candles.length - 1].t, complete: true },

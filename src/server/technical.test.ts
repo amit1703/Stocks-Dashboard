@@ -127,6 +127,7 @@ test('marks: an anchor, a level, and a hidden level', async () => {
 
   const daily = await page();
   expect(daily.levels.map((l) => l.id)).not.toContain(hidden.id);
+  expect(daily.hiddenLevels.map((l) => l.id)).toEqual([hidden.id]);
   expect(daily.levels.at(-1)).toMatchObject({ price: 1.5, origin: 'manual', kind: 'support', markId: level.id });
   const custom = (p: TechnicalPageData) => p.anchoredVwaps[0];
   expect(custom(daily)).toMatchObject({ anchorT: DAILY.at(-1)!.t, markId: anchor.id, last: expect.any(Number) });
