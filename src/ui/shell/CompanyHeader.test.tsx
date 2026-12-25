@@ -7,7 +7,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 test('shows the company, its price with the date, and the latest quarter', async () => {
   const page = loadSamplePage('NVDA')!;
-  page.price = { value: 212.4, currency: 'USD', asOf: '2026-12-23T21:00:00.000Z', source: 'finnhub' };
+  page.price = { ...page.price!, value: 212.4, asOf: '2026-12-23T00:00:00.000Z' };
   render(<CompanyHeader page={page} />);
   expect(screen.getByRole('heading', { name: 'NVDA NVIDIA Corp' })).toBeInTheDocument();
   expect(screen.getByText('$212.40')).toBeInTheDocument();

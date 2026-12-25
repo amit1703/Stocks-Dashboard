@@ -76,7 +76,7 @@ test('AMD: exactly one quarter with a loss, and valuation waits for a price', ()
   const { quarterly } = load('AMD');
   expect(values(quarterly, 'earnings', 'netIncome').filter((v) => v! < 0)).toHaveLength(1);
   expect(card(quarterly, 'valuation')).toMatchObject({
-    status: 'unavailable', note: 'Add a Finnhub API key to see valuation.' });
+    status: 'unavailable', note: 'The share price is not available right now.' });
 });
 
 test('SNOW: inventory not reported, a loss in every quarter', () => {

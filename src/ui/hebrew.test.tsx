@@ -90,8 +90,8 @@ test('the watchlist is in Hebrew: empty, filled and failed', async () => {
   await screen.findByText(/רשימת המעקב ריקה/);
   expectHebrew();
   unmount();
-  serve([{ ticker: 'NVDA', name: 'NVIDIA Corp', price: 212.4, priceAsOf: '2026-12-23T21:00:00.000Z', revenueGrowthYoY: 1.03,
-    period: 'Q3 FY27', revenue: 115.8e9, currency: 'USD', revenueTrend: [1, 2, 3] }]);
+  serve([{ ticker: 'NVDA', name: 'NVIDIA Corp', priceTrend: [1, 2, 3], revenueGrowthYoY: 1.03, nextReport: { date: '2027-02-24', estimated: true },
+    price: { value: 212.4, currency: 'USD', asOf: '2026-12-23T00:00:00.000Z', change: 0.01, high52w: 220, low52w: 90, source: 'yahoo' } }]);
   const filled = hebrew(<WatchlistPanel />);
   await screen.findByRole('link', { name: 'טכני NVDA' });
   expectHebrew(['NVDA', 'NVIDIA Corp']);

@@ -14,7 +14,7 @@ const LOADED_AT_ONCE = 4;
 async function pageOf(ticker: string, deps: LiveDeps): Promise<CompanyPageData> {
   const stored = getCachedAnyAge<CompanyPageData>(deps.db, 'page', ticker);
   if (stored && deps.now().getTime() - Date.parse(stored.fetchedAt) <= MAX_AGE_MS) return stored.body;
-  return getCompanyPage(ticker, deps);   // which falls back to stored figures by itself
+  return getCompanyPage(ticker, deps, { resultsOnly: true });   // which falls back to stored figures by itself
 }
 
 function summarize(checked: CheckedCompany[], failed: string[]): StrongCompanies {

@@ -1,12 +1,16 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { WatchlistItem } from '@/src/contract/types';
+import type { StockPrice, WatchlistItem } from '@/src/contract/types';
+import { addTicker } from './watchlistApi';
 import { WatchlistPanel } from './WatchlistPanel';
 
 const EMPTY = 'Your watchlist is empty. Search for a company to add it.';
+const price = (value: number, change: number, day = '24'): StockPrice =>
+  ({ value, change, currency: 'USD', asOf: `2026-12-${day}T00:00:00.000Z`, high52w: 300, low52w: 50, source: 'yahoo' });
 const ITEMS: WatchlistItem[] = [
-  { ticker: 'NVDA', name: 'NVIDIA Corp', price: 212.4, priceAsOf: '2026-12-23T21:00:00.000Z', revenueGrowthYoY: 1.03 },
-  { ticker: 'SNOW', name: 'Snowflake Inc', price: null, revenueGrowthYoY: -0.05 },
+  { ticker: 'NVDA', name: 'NVIDIA Corp', price: price(212.4, -0.012), priceTrend: [200, 215, 212.4], revenueGrowthYoY: 1.03, nextReport: { date: '2027-02-24', estimated: true } },
+  { ticker: 'SNOW', name: 'Snowflake Inc', price: null, priceTrend: [], revenueGrowthYoY: -0.05, nextReport: null },
+  { ticker: 'AMD', name: 'Advanced Micro Devices', price: price(241.1, 0.034, '23'), priceTrend: [230, 241.1], revenueGrowthYoY: null, nextReport: { date: '2027-02-02', estimated: false } },
 ];
 const fetchMock = vi.fn();
 
@@ -14,7 +18,7 @@ function serve(items: WatchlistItem[], deleteStatus = 204) {
   fetchMock.mockReset().mockImplementation(async (_url: string, init?: RequestInit) =>
     init?.method === 'DELETE' ? new Response(null, { status: deleteStatus }) : Response.json(items));
 }
-beforeEach(() => vi.stubGlobal('fetch', fetchMock));
+beforeEach(() => { localStorage.clear(); vi.stubGlobal('fetch', fetchMock); });
 afterEach(() => vi.unstubAllGlobals());
 
 test('an empty list shows the empty state', async () => {
@@ -23,19 +27,83 @@ test('an empty list shows the empty state', async () => {
   expect(await screen.findByText(EMPTY)).toBeInTheDocument();
 });
 
-test('a row shows ticker, name, price and coloured growth, and links to both screens of the stock', async () => {
+const row = (name: string) => screen.getByText(name).closest('li')!;
+const order = () => screen.getAllByRole('listitem').map((li) => within(li).getByText(/^[A-Z]{3,4}$/).textContent);
+
+test('a row shows price, daily change, price line, growth and next report, and links to both screens', async () => {
   serve(ITEMS);
   render(<WatchlistPanel />);
-  const nvda = (await screen.findByText('NVIDIA Corp')).closest('li')!;
-  expect(within(nvda).getByRole('link', { name: /NVIDIA Corp/ })).toHaveAttribute('href', '/stock/NVDA');
-  expect(within(nvda).getByRole('link', { name: 'Fundamentals NVDA' })).toHaveAttribute('href', '/stock/NVDA');
-  expect(within(nvda).getByRole('link', { name: 'Technical NVDA' })).toHaveAttribute('href', '/technical/NVDA');
-  expect(within(nvda).getByText('$212.40')).toBeInTheDocument();
-  expect(within(nvda).getByText('Dec 23')).toBeInTheDocument();
-  expect(within(nvda).getByText('+103.0%')).toHaveClass('text-pos');
-  const snow = screen.getByText('Snowflake Inc').closest('li')!;
-  expect(within(snow).getByText('—')).toBeInTheDocument();
-  expect(within(snow).getByText('-5.0%')).toHaveClass('text-neg');
+  await screen.findByText('NVIDIA Corp');
+  const nvda = within(row('NVIDIA Corp'));
+  expect(nvda.getByRole('link', { name: /NVIDIA Corp/ })).toHaveAttribute('href', '/stock/NVDA');
+  expect(nvda.getByRole('link', { name: 'Fundamentals NVDA' })).toHaveAttribute('href', '/stock/NVDA');
+  expect(nvda.getByRole('link', { name: 'Technical NVDA' })).toHaveAttribute('href', '/technical/NVDA');
+  expect(nvda.getByText('$212.40')).toBeInTheDocument();
+  expect(nvda.getByText('-1.2%')).toHaveClass('text-neg');
+  expect(nvda.getByRole('img', { name: 'Price over the last three months' })).toBeInTheDocument();
+  expect(nvda.getByText('Revenue +103.0% in a year')).toBeInTheDocument();
+  expect(nvda.getByText('Next report around Feb 24')).toBeInTheDocument();
+  expect(within(row('Advanced Micro Devices')).getByText('+3.4%')).toHaveClass('text-pos');
+  expect(within(row('Advanced Micro Devices')).getByText('Next report Feb 2')).toBeInTheDocument();
+  const snow = within(row('Snowflake Inc'));
+  expect(snow.getByText('—')).toBeInTheDocument();
+  expect(snow.queryByText(/Next report/)).toBeNull();
+});
+
+test('the day of the prices stands once above the list, and in a row only where it is older', async () => {
+  serve(ITEMS);
+  render(<WatchlistPanel />);
+  expect(await screen.findByText('Prices from Dec 24.')).toBeInTheDocument();
+  expect(within(row('Advanced Micro Devices')).getByText('from Dec 23')).toBeInTheDocument();
+  expect(within(row('NVIDIA Corp')).queryByText(/^from /)).toBeNull();
+});
+
+test('the stored list shows at once, and the new prices replace it', async () => {
+  let answer: (response: Response) => void = () => {};
+  serve(ITEMS);
+  fetchMock.mockImplementation((url: string) => (url.includes('refresh=1')
+    ? new Promise<Response>((resolve) => { answer = resolve; }) : Promise.resolve(Response.json(ITEMS))));
+  render(<WatchlistPanel />);
+  expect(await screen.findByText('$212.40')).toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveTextContent('Updating prices…');
+  answer(Response.json([{ ...ITEMS[0], price: price(220, 0.02) }]));
+  expect(await screen.findByText('$220.00')).toBeInTheDocument();
+  expect(screen.queryByText('Updating prices…')).toBeNull();
+});
+
+test('when the update fails the stored list stays, and says so', async () => {
+  fetchMock.mockReset().mockImplementation(async (url: string) => (url.includes('refresh=1') ? new Response(null, { status: 500 }) : Response.json(ITEMS)));
+  render(<WatchlistPanel />);
+  expect(await screen.findByText('The prices could not be updated.')).toBeInTheDocument();
+  expect(screen.getByText('$212.40')).toBeInTheDocument();
+});
+
+test('sorts by daily change and by next report, with the unknown last, and remembers it', async () => {
+  serve(ITEMS);
+  const { unmount } = render(<WatchlistPanel />);
+  await screen.findByText('NVIDIA Corp');
+  expect(order()).toEqual(['NVDA', 'SNOW', 'AMD']);
+  await userEvent.click(screen.getByRole('button', { name: 'Next report' }));
+  expect(order()).toEqual(['AMD', 'NVDA', 'SNOW']);
+  await userEvent.click(screen.getByRole('button', { name: 'Daily change' }));
+  expect(order()).toEqual(['AMD', 'NVDA', 'SNOW']);
+  expect(screen.queryByRole('button', { name: 'Change order' })).toBeNull();
+  unmount();
+  render(<WatchlistPanel />);
+  await screen.findByText('NVIDIA Corp');
+  expect(order()).toEqual(['AMD', 'NVDA', 'SNOW']);
+});
+
+test('my order can be changed, and is saved', async () => {
+  serve(ITEMS);
+  render(<WatchlistPanel />);
+  await screen.findByText('NVIDIA Corp');
+  expect(screen.queryByRole('button', { name: 'Move AMD up' })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Change order' }));
+  expect(screen.getByRole('button', { name: 'Move NVDA up' })).toBeDisabled();
+  await userEvent.click(screen.getByRole('button', { name: 'Move AMD up' }));
+  expect(order()).toEqual(['NVDA', 'AMD', 'SNOW']);
+  expect(fetchMock).toHaveBeenLastCalledWith('/api/watchlist', expect.objectContaining({ method: 'PUT', body: '{"tickers":["NVDA","AMD","SNOW"]}' }));
 });
 
 test('remove deletes the company and takes its row away', async () => {
@@ -45,6 +113,15 @@ test('remove deletes the company and takes its row away', async () => {
   await waitFor(() => expect(screen.queryByText('NVIDIA Corp')).not.toBeInTheDocument());
   expect(fetchMock).toHaveBeenLastCalledWith('/api/watchlist?ticker=NVDA', { method: 'DELETE' });
   expect(screen.getByText('Snowflake Inc')).toBeInTheDocument();
+});
+
+test('a company added elsewhere on the page appears', async () => {
+  serve(ITEMS.slice(0, 1));
+  render(<WatchlistPanel />);
+  await screen.findByText('NVIDIA Corp');
+  serve(ITEMS);
+  await act(() => addTicker('SNOW'));
+  expect(await screen.findByText('Snowflake Inc')).toBeInTheDocument();
 });
 
 test('a failed removal keeps the row and says so', async () => {

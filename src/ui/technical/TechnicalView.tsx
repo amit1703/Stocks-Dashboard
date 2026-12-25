@@ -9,6 +9,7 @@ import { Ltr } from '@/src/i18n/Ltr';
 import { earningsCandles } from '@/src/technical/earnings';
 import type { Candle, Mark, TechnicalPageData, Timeframe } from '@/src/technical/types';
 import { Notices } from '@/src/ui/shell/Notices';
+import { StockScreens } from '@/src/ui/shell/StockScreens';
 import { WatchlistButton } from '@/src/ui/shell/WatchlistButton';
 import { CandleMenu, type ClickedCandle } from './CandleMenu';
 import { CandleFigures, LineFigures } from './CandleFigures';
@@ -97,6 +98,7 @@ export function TechnicalView({ ticker, timeframe, children }: {
             {ticker}{' '}
             {page && <span className="text-base font-normal tracking-normal text-muted max-sm:hidden"><Ltr>{page.name}</Ltr></span>}
           </h1>
+          <StockScreens ticker={ticker} current="technical" />
           {page && readout && (
             <div className="flex flex-wrap items-baseline gap-x-2.5">
               <span className="text-xl font-semibold"><Ltr>{formatValue(readout.close, 'perShare', page.currency)}</Ltr></span>

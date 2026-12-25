@@ -1,13 +1,12 @@
-import type { RawFact, PriceQuote, PriceSource, StatementSource } from '@/src/sources/types';
-import type { SearchResult, SourceId } from '@/src/contract/types';
+import type { RawFact, StatementSource } from '@/src/sources/types';
+import type { SearchResult, SourceId, StockPrice } from '@/src/contract/types';
 import { createAlphaVantageSource, fetchAlphaVantageJson } from '@/src/sources/alphavantage';
-import { createFinnhubPriceSource } from '@/src/sources/finnhub';
+import { fetchReportCalendar, type ReportCalendar } from '@/src/sources/alphavantage/calendar';
 import { createManualSource } from '@/src/sources/manual';
 import { pausing } from '@/src/sources/pausing';
-import { createSecSource, fetchSecJson, isSecNotFound } from '@/src/sources/sec';
+import { createSecSource, fetchSecJson } from '@/src/sources/sec';
 import { createTwelveDataCandleSource } from '@/src/sources/twelvedata';
 import { createYahooCandleSource } from '@/src/sources/yahoo';
-import { parseResultsTimes } from '@/src/news/filings';
 import { countCallsToday, getCachedAnyAge, putCached, recordCall } from '@/src/store/cache';
 import { openDb, type Database } from '@/src/store/db';
 import { getOverride } from '@/src/store/overrides';
@@ -15,6 +14,9 @@ import { findTicker, parseSecTickers, replaceTickers, searchTickers, type Ticker
 import type { CompanyPageData } from '@/src/contract/types';
 import type { CandleSource } from '@/src/technical/types';
 import { assemblePage, isForeignFiler } from './assemble';
+import { cached, DAY, HOUR, inLine, once, withPatience } from './cached';
+import { candlesOf, priceOf } from './prices';
+import { loadCompanyRecord, loadReportCalendar, storedNextReport } from './reports';
 
 export interface LiveDeps {
   db: Database;
@@ -23,7 +25,7 @@ export interface LiveDeps {
   hasSecContact: boolean;
   manual: StatementSource;
   alphaVantage: StatementSource | null;   // null without a key
-  price: PriceSource | null;              // null without a key
+  reportCalendar: (() => Promise<ReportCalendar>) | null;   // null without an Alpha Vantage key
   candleSources: CandleSource[];          // in the order in which they are asked
   now: () => Date;
 }
@@ -41,7 +43,7 @@ export const isFixtureMode = () => process.env.DATA_MODE === 'fixtures';
 function createDeps(): LiveDeps {
   const db = openDb();
   const now = () => new Date();
-  const { ALPHAVANTAGE_API_KEY: avKey, FINNHUB_API_KEY: finnhubKey, TWELVEDATA_API_KEY: twelveDataKey, SEC_CONTACT } = process.env;
+  const { ALPHAVANTAGE_API_KEY: avKey, TWELVEDATA_API_KEY: twelveDataKey, SEC_CONTACT } = process.env;
   return {
     db, fetchSecJson,
     hasSecContact: Boolean(SEC_CONTACT),
@@ -51,7 +53,10 @@ function createDeps(): LiveDeps {
       recordCall(db, 'alphavantage');
       return fetchAlphaVantageJson(url);
     }) : null,
-    price: finnhubKey ? createFinnhubPriceSource(finnhubKey) : null,
+    reportCalendar: avKey ? () => {
+      recordCall(db, 'alphavantage');
+      return fetchReportCalendar(avKey);
+    } : null,
     candleSources: [createYahooCandleSource(), ...(twelveDataKey ? [createTwelveDataCandleSource(twelveDataKey)] : [])]
       .map((source) => pausing(source, now)),
     now,
@@ -62,57 +67,13 @@ function createDeps(): LiveDeps {
 const shared = globalThis as { __liveDeps?: LiveDeps };
 export const liveDeps = (): LiveDeps => (shared.__liveDeps ??= createDeps());
 
-const MINUTE = 60 * 1000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
 const MAX_ALPHA_VANTAGE_CALLS = 22; // of 25 a day; one company takes 3
+const CALENDAR_PATIENCE = 4000;     // milliseconds
 const DATE = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
 export const formatDay = (iso: string) => DATE.format(new Date(iso));
 
-// ---- shared work ---------------------------------------------------------------------------------
-
-const running = new WeakMap<Database, Map<string, Promise<unknown>>>();
-
-/** Requests that arrive while the same work is running wait for its result instead of starting it again. */
-export function once<T>(db: Database, key: string, work: () => Promise<T>): Promise<T> {
-  const tasks = running.get(db) ?? new Map<string, Promise<unknown>>();
-  running.set(db, tasks);
-  const existing = tasks.get(key) as Promise<T> | undefined;
-  if (existing) return existing;
-  const task = work().finally(() => tasks.delete(key));
-  tasks.set(key, task);
-  return task;
-}
-
-const lastInLine = new WeakMap<Database, Promise<unknown>>();
-
-/** One company at a time, so that the daily limit is checked after the calls of the one before are counted. */
-function inLine<T>(db: Database, work: () => Promise<T>): Promise<T> {
-  const task = (lastInLine.get(db) ?? Promise.resolve()).then(work, work);
-  lastInLine.set(db, task);
-  return task;
-}
-
-const isEmptyList = (body: unknown) => Array.isArray(body) && body.length === 0;
-
-interface Loaded<T> { body: T; fetchedAt: string; error?: unknown }
-
-/** The stored copy while it is fresh, else a new one, else the stored copy whatever its age with the error. */
-async function cached<T>({ db, now }: LiveDeps, source: string, key: string, maxAge: number, load: () => Promise<T>): Promise<Loaded<T>> {
-  const stored = getCachedAnyAge<T>(db, source, key);
-  if (stored && now().getTime() - Date.parse(stored.fetchedAt) <= maxAge) return stored;
-  try {
-    const body = await load();
-    if (stored && isEmptyList(body) && !isEmptyList(stored.body)) throw new Error(`${source} no longer has figures for ${key}`);
-    putCached(db, source, key, body, now());
-    return { body, fetchedAt: now().toISOString() };
-  } catch (error) {
-    if (stored) return { ...stored, error };
-    throw error;
-  }
-}
-
-const unavailable = (deps: LiveDeps, cause: unknown) =>
+/** Nothing stored and no answer, with the reason when it is known. */
+export const unavailable = (deps: LiveDeps, cause: unknown) =>
   new UpstreamUnavailableError(deps.hasSecContact ? 'upstream_unavailable' : 'sec_contact_missing', cause);
 
 // ---- tickers -------------------------------------------------------------------------------------
@@ -140,32 +101,6 @@ export async function searchLive(q: string, deps: LiveDeps): Promise<SearchResul
 }
 
 // ---- company page --------------------------------------------------------------------------------
-
-async function loadSic({ cik }: TickerRow, deps: LiveDeps): Promise<string | undefined> {
-  try {
-    const { body } = await cached(deps, 'sec-sic', cik, DAY, async () => {
-      const json = await deps.fetchSecJson(`https://data.sec.gov/submissions/CIK${cik}.json`) as { sic?: string } | null;
-      return json?.sic ?? null;
-    });
-    return body ?? undefined;
-  } catch (error) {
-    // Only the wording of some explanations depends on it.
-    if (!isSecNotFound(error)) console.warn(`No industry code for CIK ${cik}:`, error);
-    return undefined;
-  }
-}
-
-/** When the company filed its quarterly results, newest first. Empty when it files none. */
-export async function loadResultsTimes({ cik }: TickerRow, deps: LiveDeps): Promise<string[]> {
-  try {
-    const { body } = await once(deps.db, `sec-results/${cik}`, () => cached(deps, 'sec-results', cik, 12 * HOUR, async () =>
-      parseResultsTimes(await deps.fetchSecJson(`https://data.sec.gov/submissions/CIK${cik}.json`))));
-    return body;
-  } catch (error) {
-    if (isSecNotFound(error)) return [];
-    throw unavailable(deps, error);
-  }
-}
 
 interface ForeignQuarters { facts: RawFact[]; source: SourceId | null; stale?: string; hint?: string }
 
@@ -202,48 +137,48 @@ async function loadForeignQuarters(row: TickerRow, deps: LiveDeps): Promise<Fore
 // Preferred shares, warrants and units share the filings of the company, but their price says nothing about its value.
 const NOT_COMMON = /-(P[A-Z]?|WTA?|WS|UN?|RI?)$/;
 
-async function loadQuote(row: TickerRow, deps: LiveDeps): Promise<{ quote: PriceQuote | null; stale?: string; note?: string }> {
-  const { price } = deps;
-  if (!price) return { quote: null };
-  if (NOT_COMMON.test(row.ticker)) return { quote: null, note: 'Valuation is shown only for common shares.' };
-  const note = 'The share price is not available right now.';
+async function loadPrice(row: TickerRow, deps: LiveDeps): Promise<{ price: StockPrice | null; stale?: string }> {
   try {
-    const { body, error } = await cached(deps, 'finnhub', row.ticker, 15 * MINUTE,
-      () => price.fetchQuote(row.ticker.replace('-', '.'))); // BRK-B at the SEC is BRK.B elsewhere
-    if (error === undefined || !body) return { quote: body, note };
-    return { quote: body, stale: `The share price could not be updated. It is from ${formatDay(body.asOf)}.` };
+    const candles = await candlesOf(deps, row.ticker, '1d');
+    if (!candles) return { price: null };
+    const price = priceOf(candles);
+    return { price, ...(candles.stale && { stale: `The share price could not be updated. It is from ${formatDay(price.asOf)}.` }) };
   } catch (error) {
     console.warn(`No price for ${row.ticker}:`, error);
-    return { quote: null, note };
+    return { price: null };
   }
 }
 
-async function buildPage(row: TickerRow, deps: LiveDeps): Promise<CompanyPageData> {
-  const [sec, sic, price] = await Promise.all([
+async function buildPage(row: TickerRow, deps: LiveDeps, resultsOnly: boolean): Promise<CompanyPageData> {
+  const [sec, record, { price, stale: stalePrice }] = await Promise.all([
     cached(deps, 'sec-facts', row.cik, DAY, () => createSecSource(deps.fetchSecJson).fetchFacts(row))
       .catch((error) => { throw unavailable(deps, error); }),
-    loadSic(row, deps),
-    loadQuote(row, deps),
+    loadCompanyRecord(row, deps),
+    resultsOnly ? { price: null, stale: undefined } : loadPrice(row, deps),
+    resultsOnly ? undefined : withPatience(loadReportCalendar(deps), CALENDAR_PATIENCE),
   ]);
   const foreign: ForeignQuarters = isForeignFiler(sec.body) ? await loadForeignQuarters(row, deps) : { facts: [], source: null };
   const stale = [
     sec.error !== undefined && `The SEC could not be reached. These figures were last updated on ${formatDay(sec.fetchedAt)}.`,
-    foreign.stale, price.stale,
+    foreign.stale, stalePrice,
   ].filter(Boolean).join(' ');
 
   const page = assemblePage({
-    ticker: row.ticker, name: row.name, cik: row.cik, sic,
+    ticker: row.ticker, name: row.name, cik: row.cik, sic: record.sic ?? undefined,
     secFacts: sec.body, foreignQuarterFacts: foreign.facts, foreignSource: foreign.source,
-    quote: price.quote, override: getOverride(row.ticker), now: new Date(sec.fetchedAt),
-    staleNotice: stale || undefined, priceNote: price.note, quarterlyHint: foreign.hint,
+    quote: price, nextReport: storedNextReport(row, deps), override: getOverride(row.ticker), now: new Date(sec.fetchedAt),
+    staleNotice: stale || undefined, noMultiples: NOT_COMMON.test(row.ticker) ? 'Valuation is shown only for common shares.' : undefined, quarterlyHint: foreign.hint,
   });
   putCached(deps.db, 'page', row.ticker, page, deps.now()); // read by the watchlist
   return page;
 }
 
-/** The page of a company, or null when the SEC does not list the ticker. */
-export async function loadLivePage(ticker: string, deps: LiveDeps): Promise<CompanyPageData | null> {
+/**
+ * The page of a company, or null when the SEC does not list the ticker. resultsOnly leaves out the price and the
+ * request for the report calendar, for a check of many companies at once.
+ */
+export async function loadLivePage(ticker: string, deps: LiveDeps, resultsOnly = false): Promise<CompanyPageData | null> {
   await ensureTickers(deps);
   const row = findTicker(deps.db, ticker) ?? findTicker(deps.db, ticker.replaceAll('.', '-'));
-  return row && once(deps.db, `page/${row.ticker}`, () => buildPage(row, deps));
+  return row && once(deps.db, `${resultsOnly ? 'results' : 'page'}/${row.ticker}`, () => buildPage(row, deps, resultsOnly));
 }

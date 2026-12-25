@@ -22,6 +22,19 @@ export async function fetchWatchlist(): Promise<WatchlistItem[]> {
   return (await send(URL)).json();
 }
 
+/** The same list, after the server loaded the prices and report dates that are too old. */
+export async function refreshWatchlist(): Promise<WatchlistItem[]> {
+  return (await send(`${URL}?refresh=1`)).json();
+}
+
+export async function saveOrder(tickers: string[]): Promise<void> {
+  await send(URL, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tickers }),
+  });
+}
+
 /** Only which stocks are listed, without their figures. */
 export async function fetchTickers(): Promise<string[]> {
   return (await send(`${URL}/tickers`)).json();

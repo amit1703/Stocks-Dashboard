@@ -12,7 +12,7 @@ export interface ViewOptions {
   price: number | null;
   currency: string;
   sourceLabel: string;
-  /** Why there is no price, when it is not a missing key. */
+  /** Why there is no price, when the reason is known. */
   priceNote?: string;
   /** Metrics the source never provides, with the sentence to show instead of "Not reported". */
   notProvided?: Partial<Record<MetricId, string>>;
@@ -82,7 +82,7 @@ function availability(id: CardId, series: Series[], periods: Period[], isAnnual:
 
 function valuationAvailability(series: Series[], { currency, price, priceNote }: ViewOptions): Availability {
   if (currency !== 'USD') return { status: 'unavailable', note: 'Valuation is hidden for companies that do not report in US dollars.' };
-  if (price === null) return { status: 'unavailable', note: priceNote ?? 'Add a Finnhub API key to see valuation.' };
+  if (price === null) return { status: 'unavailable', note: priceNote ?? 'The share price is not available right now.' };
   if (series.every(isEmpty)) return { status: 'unavailable', note: 'Valuation needs four quarters of results.' };
   return { status: 'ok' }; // a single point is all there is
 }

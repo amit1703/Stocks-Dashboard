@@ -1,0 +1,64 @@
+import Link from 'next/link';
+import type { JSX } from 'react';
+import { isolateLatin } from '@/src/i18n/bidi';
+import { translateFiling } from '@/src/i18n/filings';
+import type { Lang } from '@/src/i18n/lang';
+import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
+import { Ltr } from '@/src/i18n/Ltr';
+import type { NewsAi, NewsLink, NewsStory } from '@/src/news/types';
+import { stockPath } from '@/src/ui/shell/paths';
+
+const TIME = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const DAY: Record<Lang, Intl.DateTimeFormat> = {
+  en: new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }),
+  he: new Intl.DateTimeFormat('he-IL', { month: 'short', day: 'numeric' }),
+};
+
+/** The time of today, and with the day before that. */
+export function when(iso: string, lang: Lang, now = new Date()): string {
+  const date = new Date(iso);
+  return date.toDateString() === now.toDateString() ? TIME.format(date) : `${DAY[lang].format(date)}, ${TIME.format(date)}`;
+}
+
+const isFiling = (link: NewsLink) => link.publisher === 'SEC';
+
+const external = { target: '_blank', rel: 'noopener noreferrer' };
+
+export type Translations = NewsAi['translations'];
+
+export function Story({ story, translation }: { story: NewsStory; translation?: Translations[string] }): JSX.Element {
+  const lang = useLang();
+  const t = useMessages();
+  const translated = translation !== undefined || (lang === 'he' && isFiling(story));
+  const summary = translation ? isolateLatin(translation.summary) : story.summary;
+  const dir = translated ? 'rtl' : 'ltr';
+  return (
+    <li className="py-4">
+      {/* A headline without a translation stays in English as published, so it keeps its own direction on a Hebrew page. */}
+      <a
+        href={story.url} {...external} dir={dir} title={translation && story.title}
+        className="line-clamp-3 text-lg leading-snug font-medium hover:underline rtl:text-right"
+      >
+        {translation ? isolateLatin(translation.title) : isFiling(story) ? translateFiling(story.title, lang) : story.title}
+      </a>
+      {summary && <p dir={dir} className="mt-1 line-clamp-2 text-sm text-muted rtl:text-right">{summary}</p>}
+      <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+        {story.tickers.map((ticker) => (
+          <Link key={ticker} href={stockPath(ticker)} className="font-medium text-text hover:underline">{ticker}</Link>
+        ))}
+        <Ltr>{story.publisher}</Ltr>
+        <time dateTime={story.publishedAt}>{when(story.publishedAt, lang)}</time>
+      </p>
+      {story.others.length > 0 && (
+        <details className="mt-1 text-sm text-muted">
+          <summary className="cursor-pointer hover:text-text">{t.newsAlsoIn(story.others.length)}</summary>
+          <ul className="mt-1 space-y-1 ps-4">
+            {story.others.map((other) => (
+              <li key={other.url}><a href={other.url} {...external} className="hover:underline"><Ltr>{other.publisher}: {other.title}</Ltr></a></li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </li>
+  );
+}

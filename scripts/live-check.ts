@@ -15,7 +15,8 @@ function describe(page: CompanyPageData): string {
     `${page.company.ticker}: ${page.quarterly.periods.length} quarters, ${page.annual.periods.length} years`,
     `latest ${view.periods.at(-1)?.key ?? 'none'}`,
     `revenue ${revenue == null ? 'missing' : `${(revenue / 1e6).toLocaleString('en-US')}M ${page.company.currency}`}`,
-    `price ${page.price?.value ?? 'none'}`,
+    `price ${page.price?.value.toFixed(2) ?? 'none'}`,
+    `next report ${page.nextReport ? `${page.nextReport.date}${page.nextReport.estimated ? ' (estimated)' : ''}` : 'unknown'}`,
     `ok ${cards('ok').length}`,
     ...['partial', 'notReported', 'unavailable'].map((s) => `${s} [${cards(s).join(' ')}]`),
     ...page.notices.map((n) => `${n.level}: ${n.text}`),
@@ -47,7 +48,7 @@ async function main() {
   const { getCompanyPage } = await import('../src/server/company');
   const { liveDeps } = await import('../src/server/live');
   const deps = liveDeps();
-  if (!deps.price) console.log('Share prices: skipped: no key');
+  if (!deps.reportCalendar) console.log('Calendar of the next reports: skipped: no Alpha Vantage key. Days are estimated.');
 
   for (const ticker of TICKERS) {
     try {

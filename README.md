@@ -29,15 +29,23 @@ After a change to `.env.local`, stop it and start it again.
 | Variable | What it is for |
 | --- | --- |
 | `SEC_CONTACT` | A name and email address, sent to the SEC with every request as it requires. The only setting that is needed |
-| `ALPHAVANTAGE_API_KEY` | Quarterly figures of foreign companies. Nebius works without it |
-| `FINNHUB_API_KEY` | Current share price, used by the valuation card, and more news about the companies in the watchlist |
+| `ALPHAVANTAGE_API_KEY` | Quarterly figures of foreign companies, and the days of the next reports. Nebius's quarters work without it |
+| `FINNHUB_API_KEY` | More news about the companies in the watchlist |
 | `GEMINI_API_KEY` | An AI summary for each news category, headlines in Hebrew, and the AI reading on the Technical screen |
 | `GEMINI_MODEL` | Another Gemini model than the default, `gemini-3.5-flash-lite` |
-| `TWELVEDATA_API_KEY` | Price history for the Technical screen, asked for only when Yahoo Finance does not answer |
+| `TWELVEDATA_API_KEY` | Prices, asked for only when Yahoo Finance does not answer |
 
 ## Screens
 
-The menu has Watchlist, Fundamentals, Technical and Glossary. The watchlist is the home page, and each company in it has a button to its Fundamentals and one to its Technical screen. In the menu, Fundamentals and Technical lead to the other screen of the stock that is open. From any other page, Fundamentals opens the strong companies and Technical opens the interesting charts.
+The menu has Watchlist, Fundamentals, Technical, News and Glossary, and each always leads to the same place: Fundamentals to the strong companies and Technical to the interesting charts. The watchlist is the home page, under one line on how the S&P 500 and the Nasdaq moved. On the page of a stock, two buttons beside its name move between its fundamentals and its chart.
+
+## Watchlist and prices
+
+The whole site has one price for a stock: the last close of its daily candles, from Yahoo Finance, which is the latest price while the market is open. The watchlist shows what is stored at once, and then loads prices that are too old, by the same rule as the Technical screen: at most every 15 minutes while the US market is open, and every 12 hours otherwise. The code is in `src/server/prices.ts`.
+
+The list can be sorted by your own order, by daily change or by the next report. "Change order" moves companies up and down in your own order.
+
+The day of the next report comes from Alpha Vantage's calendar, one request a day for all companies. For a company that is not in it, or without a key, the day is estimated from the results the company published a year ago, by its SEC filings, and is shown as "around". Foreign companies have no such filings, so without a key they have no day. The code is in `src/server/reports.ts`.
 
 ## Fundamentals
 
@@ -49,7 +57,7 @@ In both opening lists and in the search results, a check marks the stocks of you
 
 ## News
 
-The home page shows the first news beside the watchlist, and `/news` shows all of it: filings and articles about the companies in it, and news about the economy, politics and AI. It updates when you open the page, at most once every 30 minutes, and when you press Refresh. It needs no key.
+The home page shows the summary and five headlines, and `/news` shows everything: filings and articles about the companies in it, and news about the economy, politics and AI. It updates when you open the page, at most once every 30 minutes, and when you press Refresh. It needs no key.
 
 The sources are in `src/news/sources.ts`, the words that decide what counts as macro, policy or AI are in `src/news/topics.ts`, and the order of the stories is decided in `src/news/rank.ts`.
 
