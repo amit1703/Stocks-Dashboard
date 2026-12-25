@@ -7,6 +7,7 @@ import StockNotFound from '@/app/stock/[ticker]/not-found';
 import { SetupNeeded } from '@/src/ui/shell/SetupNeeded';
 import { StockView } from '@/app/stock/[ticker]/StockView';
 import { loadSamplePage, SAMPLE_TICKERS } from '@/fixtures';
+import { assessStrength } from '@/src/strength/strength';
 import { getGlossary } from '@/src/explain/terms';
 import { stripIsolates } from '@/src/i18n/bidi';
 import { LanguageProvider } from '@/src/i18n/LanguageProvider';
@@ -49,7 +50,7 @@ function expectHebrew(allowed: string[] = []) {
 
 test.each(SAMPLE_TICKERS)('%s: the stock page has no English left, in both views', async (ticker) => {
   const page = loadSamplePage(ticker)!;
-  hebrew(<><CompanyHeader page={page} /><Notices notices={page.notices} /><StockView page={page} /></>);
+  hebrew(<><CompanyHeader page={page} /><Notices notices={page.notices} /><StockView page={page} strength={assessStrength(page, new Date('2026-12-24T12:00:00.000Z'))} /></>);
   await screen.findByRole('button', { name: 'הוספה למעקב' });
   expectHebrew([ticker, page.company.name]);
   await userEvent.click(screen.getByRole('button', { name: 'שנתי' }));

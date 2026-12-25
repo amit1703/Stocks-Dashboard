@@ -9,6 +9,7 @@ import { StrongCompanies } from './StrongCompanies';
 const NVDA: CheckedCompany = {
   ticker: 'NVDA', name: 'NVIDIA', period: 'Q3 FY27', revenueTrend: [1, null, 3], growth: 1.032,
   margin: { metric: 'operatingMargin', value: 0.661 }, freeCashFlow: 148.7e9, cash: 60e9, netCash: 21.1e9, currency: 'USD', concerns: [], obstacles: [],
+  checks: { growth: 'passed', margin: 'passed', cashFlow: 'passed', debt: 'passed' },
 };
 const META: CheckedCompany = { ...NVDA, ticker: 'META', name: 'Meta', growth: 0.261, netCash: -1.2e9,
   margin: { metric: 'netMargin', value: 0.3 }, concerns: ['growsSlower', 'marginDown', 'cashFlowTurned'] };

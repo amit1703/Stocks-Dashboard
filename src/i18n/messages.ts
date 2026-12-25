@@ -1,8 +1,7 @@
 import { formatValue } from '@/src/contract/format';
 import type { NewsSourceId } from '@/src/news/types';
 import type { PointFlag } from '@/src/contract/types';
-import type { ResultsState } from '@/src/review/types';
-import type { Concern, Obstacle } from '@/src/strength/strength';
+import { FAIR_MARGIN, GOOD_MARGIN, type Check, type CheckResult, type Concern, type Obstacle, type Strength } from '@/src/strength/strength';
 import type { ShortTerm, VolumeState, YearPlace } from '@/src/technical/outlook';
 import type { SetupEvent, SetupGroup } from '@/src/technical/setups';
 import { STRONG_VOLUME, type CandleSourceId, type Channel, type Level, type Timeframe, type TrendLine, type TrendState } from '@/src/technical/types';
@@ -119,15 +118,48 @@ const en = {
   moreCharts: (names: string[]) => (names.length === 1 ? `1 more chart: ${names[0]}` : `${names.length} more charts: ${names.join(', ')}`),
   fewerCharts: 'Show fewer charts',
   resultsOf: (period: string) => `Results of ${period}`,
-  market: { title: 'At the current price', cap: 'Market cap', range52w: '52-week range', nextReport: 'Next report', estimated: 'estimated date' },
+  market: { title: 'At the current price', cap: 'Market cap', range52w: '52-week range' },
   changeToday: 'Daily change',
   companyNews: { title: 'Latest news', loading: 'Loading headlines…', none: 'No news about this company from the last few weeks.', failed: 'The headlines could not be loaded.', translated: 'Headlines translated by AI.' },
+  // The fixed rules of src/strength/strength.ts, for one stock.
+  checks: {
+    title: 'Checks of the latest reports',
+    passed: (count: number, all: number) => `Passes ${count} of ${all}`,
+    names: { growth: 'Growth', margin: 'Profitability', cashFlow: 'Cash flow', debt: 'Debt' } satisfies Record<Check, string>,
+    results: { passed: 'Passes', failed: 'Does not pass', missing: 'Not checked', notApplicable: 'Not relevant' } satisfies Record<CheckResult, string>,
+    outdated: 'The latest figures available are too old for the checks.',
+    /** Why a check ended as it did. */
+    reason: (check: Check, { checks, growth, margin, freeCashFlow, netCash }: Strength): string => {
+      const result = checks[check];
+      if (result === 'notApplicable') return 'This figure does not describe a financial company well.';
+      switch (check) {
+        case 'growth':
+          if (result === 'missing') return 'There is no figure for revenue growth.';
+          return result === 'passed' ? 'Revenue grew at least 10% in a year.' : growth! < 0 ? 'Revenue fell from a year ago.' : 'Revenue grew less than 10% in a year.';
+        case 'margin': {
+          if (result === 'missing') return 'There is no figure for profit over twelve months.';
+          const profit = margin.metric === 'operatingMargin' ? 'Operating profit' : 'Net profit';
+          if (margin.value! < 0) return 'The company lost money over twelve months.';
+          if (margin.value! < FAIR_MARGIN) return `${profit} is less than 10% of revenue.`;
+          if (margin.value! >= GOOD_MARGIN) return `${profit} is at least 20% of revenue.`;
+          return `${profit} is between 10% and 20% of revenue, ${result === 'passed' ? 'and improving' : 'without clear improvement'}.`;
+        }
+        case 'cashFlow':
+          if (result === 'missing') return 'There is no figure for free cash flow over twelve months.';
+          return result === 'passed' ? 'Free cash flow was positive over twelve months.' : 'Free cash flow was not positive over twelve months.';
+        case 'debt':
+          if (result === 'missing') return freeCashFlow !== null && netCash !== null ? 'There is no positive free cash flow to measure the debt against.' : 'A figure needed to check the debt is missing.';
+          if (netCash === null) return 'No debt was found in the reports.';
+          if (netCash >= 0) return 'The company has at least as much cash as debt.';
+          return `Three years of free cash flow would ${result === 'passed' ? '' : 'not '}repay the debt that cash does not cover.`;
+      }
+    },
+  },
   review: {
     title: 'AI summary',
-    intro: 'An AI reads the figures of the latest reports on this page and says in plain words what they show. It sees no news and no share price.',
+    intro: 'An AI reads the figures of the latest reports on this page and says in plain words what they show, and what is behind the checks at the top. It sees no news and no share price.',
     ask: 'Summarize the reports with AI',
     asking: 'Reading the reports…',
-    states: { strong: 'Strong results', mixed: 'Mixed results', weak: 'Weak results' } satisfies Record<ResultsState, string>,
     watchFor: 'What to check in the next report',
     writtenBy: (model: string, period: string, time: string) => `Written by ${model} from the results of ${period}, ${time}. Not advice. It stays until there are new results.`,
     noKey: 'Add GEMINI_API_KEY to .env.local to get a summary.',
@@ -608,15 +640,46 @@ const he: Messages = {
   moreCharts: (names) => (names.length === 1 ? `עוד גרף אחד: ${names[0]}` : `עוד ${names.length} גרפים: ${names.join(', ')}`),
   fewerCharts: 'להציג פחות גרפים',
   resultsOf: (period) => `התוצאות של ${period}`,
-  market: { title: 'לפי המחיר הנוכחי', cap: 'שווי שוק', range52w: 'טווח 52 שבועות', nextReport: 'הדוח הבא', estimated: 'תאריך משוער' },
+  market: { title: 'לפי המחיר הנוכחי', cap: 'שווי שוק', range52w: 'טווח 52 שבועות' },
   changeToday: 'שינוי יומי',
   companyNews: { title: 'חדשות אחרונות', loading: 'טוען כותרות…', none: 'אין חדשות על החברה מהשבועות האחרונים.', failed: 'לא ניתן היה לטעון את הכותרות.', translated: 'הכותרות תורגמו על ידי AI.' },
+  checks: {
+    title: 'הבדיקות של הדוחות האחרונים',
+    passed: (count, all) => `עברה ${count} מתוך ${all}`,
+    names: { growth: 'צמיחה', margin: 'רווחיות', cashFlow: 'תזרים', debt: 'חוב' },
+    results: { passed: 'עברה', failed: 'לא עברה', missing: 'לא נבדק', notApplicable: 'לא רלוונטי' },
+    outdated: 'הנתונים האחרונים שזמינים ישנים מדי לבדיקות.',
+    reason: (check, { checks, growth, margin, freeCashFlow, netCash }) => {
+      const result = checks[check];
+      if (result === 'notApplicable') return 'הנתון הזה לא מתאר היטב חברה פיננסית.';
+      switch (check) {
+        case 'growth':
+          if (result === 'missing') return 'אין נתון על צמיחת ההכנסות.';
+          return result === 'passed' ? 'ההכנסות גדלו ב-10% לפחות בשנה.' : growth! < 0 ? 'ההכנסות ירדו לעומת אשתקד.' : 'ההכנסות גדלו בפחות מ-10% בשנה.';
+        case 'margin': {
+          if (result === 'missing') return 'אין נתון על הרווח ב-12 החודשים האחרונים.';
+          const profit = margin.metric === 'operatingMargin' ? 'הרווח התפעולי' : 'הרווח הנקי';
+          if (margin.value! < 0) return 'החברה הפסידה כסף ב-12 החודשים האחרונים.';
+          if (margin.value! < FAIR_MARGIN) return `${profit} הוא פחות מ-10% מההכנסות.`;
+          if (margin.value! >= GOOD_MARGIN) return `${profit} הוא 20% מההכנסות לפחות.`;
+          return `${profit} הוא בין 10% ל-20% מההכנסות, ${result === 'passed' ? 'ובשיפור' : 'בלי שיפור ברור'}.`;
+        }
+        case 'cashFlow':
+          if (result === 'missing') return 'אין נתון על התזרים החופשי ב-12 החודשים האחרונים.';
+          return result === 'passed' ? 'התזרים החופשי ב-12 החודשים האחרונים חיובי.' : 'התזרים החופשי ב-12 החודשים האחרונים לא חיובי.';
+        case 'debt':
+          if (result === 'missing') return freeCashFlow !== null && netCash !== null ? 'אין תזרים חופשי חיובי שאפשר להשוות אליו את החוב.' : 'חסר נתון שצריך כדי לבדוק את החוב.';
+          if (netCash === null) return 'לא נמצא חוב בדוחות.';
+          if (netCash >= 0) return 'המזומן של החברה מכסה את כל החוב.';
+          return `שלוש שנים של תזרים חופשי ${result === 'passed' ? '' : 'לא '}מספיקות לכסות את החוב שהמזומן לא מכסה.`;
+      }
+    },
+  },
   review: {
     title: isolateLatin('סיכום של AI'),
-    intro: isolateLatin('AI קורא את המספרים של הדוחות האחרונים שבעמוד הזה ואומר במילים פשוטות מה רואים בהם. הוא לא רואה חדשות ולא את מחיר המניה.'),
+    intro: isolateLatin('AI קורא את המספרים של הדוחות האחרונים שבעמוד הזה ומסביר במילים פשוטות מה רואים בהם, ומה עומד מאחורי הבדיקות שבראש העמוד. הוא לא רואה חדשות ולא את מחיר המניה.'),
     ask: isolateLatin('לסכם את הדוחות עם AI'),
     asking: 'קורא את הדוחות…',
-    states: { strong: 'תוצאות חזקות', mixed: 'תוצאות מעורבות', weak: 'תוצאות חלשות' },
     watchFor: 'מה לבדוק בדוח הבא',
     writtenBy: (model, period, time) => `נכתב על ידי ${isolate(model)} לפי התוצאות של ${period} (${time}). לא המלצה. הסיכום נשמר עד שיהיו תוצאות חדשות.`,
     noKey: `כדי לקבל סיכום צריך להוסיף מפתח לקובץ ההגדרות.${settingLine('GEMINI_API_KEY')}`,

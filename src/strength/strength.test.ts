@@ -77,6 +77,24 @@ test('a lower margin and a negative last quarter are named on a company that sti
     .toMatchObject({ obstacles: [], concerns: ['marginDown', 'cashFlowTurned'] });
 });
 
+test('every check has a result, also when a figure is missing', () => {
+  expect(check().checks).toEqual({ growth: 'passed', margin: 'passed', cashFlow: 'passed', debt: 'passed' });
+  expect(check({ revenueGrowthYoY: null, operatingMargin: 0.05, freeCashFlow: -1, totalDebt: 40 }).checks)
+    .toEqual({ growth: 'missing', margin: 'failed', cashFlow: 'failed', debt: 'passed' });
+});
+
+test('a debt that cannot be measured is missing, and does not keep a company off the list twice', () => {
+  expect(check({ freeCashFlow: -1, totalDebt: 500 })).toMatchObject({ checks: { debt: 'missing' }, obstacles: failed('cashFlow') });
+  expect(check({ cashAndInvestments: null })).toMatchObject({ checks: { debt: 'missing' }, obstacles: [] });
+});
+
+test('the cash flow and the debt of a financial company are not relevant, and do not count against it', () => {
+  const lender = company({ operatingMargin: null, freeCashFlow: null, cashAndInvestments: null, totalDebt: null });
+  lender.company.isFinancial = true;
+  expect(assessStrength(lender, NOW)).toMatchObject({
+    checks: { growth: 'passed', margin: 'passed', cashFlow: 'notApplicable', debt: 'notApplicable' }, obstacles: [] });
+});
+
 test('figures that are too old are not judged', () => {
   expect(assessStrength(loadSamplePage('TSM')!, NOW)).toMatchObject({ obstacles: [{ kind: 'outdated' }] });
 });

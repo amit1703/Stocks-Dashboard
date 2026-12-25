@@ -5,12 +5,14 @@ import type { CompanyPageData, Period, Series } from '@/src/contract/types';
 import { stripIsolates } from '@/src/i18n/bidi';
 import { calendarLabel, metricLabel, periodLabel } from '@/src/i18n/labels';
 import type { Lang } from '@/src/i18n/lang';
+import { MESSAGES } from '@/src/i18n/messages';
 import { translateNote } from '@/src/i18n/notes';
 import { GeminiError, type Generate, type Prompt } from '@/src/news/gemini';
 import { getOverride } from '@/src/store/overrides';
-import { RESULTS_STATES, REVIEW_SECTIONS, type Review, type ReviewSection } from './types';
+import { assessStrength, CHECKS } from '@/src/strength/strength';
+import { REVIEW_SECTIONS, type Review, type ReviewSection } from './types';
 
-export const REVIEW_VERSION = 2; // raise it when the prompt changes, to write the reviews again
+export const REVIEW_VERSION = 3; // raise it when the prompt changes, to write the reviews again
 
 const HISTORY = 8; // periods the model sees
 // Not valuation: it moves with the price every day, and a review stays until there are new results.
@@ -31,6 +33,8 @@ export interface ReviewInput {
   latest: string;          // 'Q3 FY27 (Aug–Oct 2026)'
   periods: string[];       // of every history, oldest first
   figures: Partial<Record<ReviewSection, Figure[]>>;
+  /** The results of the fixed checks, as the page shows them. Left out when the figures are too old to be checked. */
+  checks?: { name: string; result: string; reason: string }[];
   notes: string[];
 }
 
@@ -62,8 +66,15 @@ function figureOf(series: Series, currency: string, lang: Lang): Figure | null {
 const viewOf = (page: CompanyPageData) => (page.quarterly.periods.length > 0 ? page.quarterly : page.annual);
 const latestOf = (page: CompanyPageData): Period | undefined => viewOf(page).periods.at(-1);
 
+function checksOf(page: CompanyPageData, lang: Lang, now: Date): ReviewInput['checks'] {
+  const strength = assessStrength(page, now);
+  if (!strength || strength.obstacles.some(({ kind }) => kind === 'outdated')) return undefined;
+  const { names, results, reason } = MESSAGES[lang].checks;
+  return CHECKS.map((id) => ({ name: names[id], result: results[strength.checks[id]], reason: stripIsolates(reason(id, strength)) }));
+}
+
 /** Quarters, or years for a company without them. Null for a company without results. */
-export function reviewInput(page: CompanyPageData, lang: Lang): ReviewInput | null {
+export function reviewInput(page: CompanyPageData, lang: Lang, now: Date): ReviewInput | null {
   const { company } = page;
   const { cards, periods } = viewOf(page);
   const latest = latestOf(page);
@@ -78,10 +89,12 @@ export function reviewInput(page: CompanyPageData, lang: Lang): ReviewInput | nu
     if (list.length > 0) figures[section] = list;
   }
   if (!latest || Object.keys(figures).length === 0) return null;
+  const checks = checksOf(page, lang, now);
   return {
     latest: `${periodLabel(latest.label, lang)} (${calendarLabel(latest.calendarLabel, lang)})`,
     periods: periods.slice(-HISTORY).map(({ label }) => periodLabel(label, lang)),
     figures,
+    ...(checks && { checks }),
     notes: (getOverride(company.ticker).notes ?? []).map((note) => stripIsolates(translateNote(note, lang))),
   };
 }
@@ -92,8 +105,8 @@ The input is JSON: figures from the company's reports, oldest period first, with
 - Use only these figures. Copy each figure exactly as it is written in the input, with its unit, and never calculate, round or estimate one. Write every other number in words.
 - Do not give reasons, products, events or comparisons with other companies that are not in the input. A missing figure is not a bad sign.
 - Do not tell the reader to buy, sell or hold, do not say whether the stock is cheap or expensive, and do not predict.
-- state is about the business only, never about the stock: "strong" when growth, profit and cash mostly look good, "weak" when they mostly look bad, and "mixed" when good and bad stand side by side, such as fast growth with losses.
-- Every other field is one to three short sentences with at most three figures.`;
+- checks, when given, are the results of fixed rules that the reader already sees above your text. Explain what in the figures is behind them. Never contradict them, do not repeat their list, and give no rating of your own, such as calling the results strong, mixed or weak.
+- Every field is one to three short sentences with at most three figures.`;
 const WRITE_IN: Record<Lang, string> = {
   en: 'Write in English. Call it the company.',
   // Hebrew runs right to left, and Latin words inside it make a sentence hard to follow.
@@ -111,8 +124,7 @@ const field = (description: string) => ({ type: 'string', description });
 
 export function reviewPrompt(input: ReviewInput, lang: Lang): Prompt {
   const properties = {
-    state: { type: 'string', enum: RESULTS_STATES },
-    summary: field('The state of the business in one or two sentences'),
+    summary: field(input.checks ? 'What in the figures explains the results of the checks as a whole, in one or two sentences' : 'What the figures show as a whole, in one or two sentences'),
     ...Object.fromEntries(REVIEW_SECTIONS.filter((id) => input.figures[id]).map((id) => [id, field(DESCRIPTIONS[id])])),
     watchFor: field('What in these figures is worth checking in the next report'),
   };
@@ -130,10 +142,10 @@ const answerSchema = z.record(z.string(), z.string());
  * Asks the model once, and once more when a part has a figure that is not in the input, or Latin letters inside
  * Hebrew. A part whose figures are wrong both times is left out. Throws GeminiError, whose message can be shown.
  */
-export async function writeReview(generate: Generate, input: ReviewInput, lang: Lang): Promise<Pick<Review, 'state' | 'summary' | 'sections' | 'watchFor'>> {
+export async function writeReview(generate: Generate, input: ReviewInput, lang: Lang): Promise<Pick<Review, 'summary' | 'sections' | 'watchFor'>> {
   const prompt = reviewPrompt(input, lang);
   const known = new Set(figuresIn(JSON.stringify(input)));
-  const fields = (prompt.schema as { required: string[] }).required.filter((id) => id !== 'state');
+  const fields = (prompt.schema as { required: string[] }).required;
   const isTrue = (text: string) => figuresIn(text).every((figure) => known.has(figure));
   const isClean = (text: string) => isTrue(text) && !(lang === 'he' && /[A-Za-z]/.test(text));
   const read = (value: unknown) => {
@@ -157,7 +169,6 @@ export async function writeReview(generate: Generate, input: ReviewInput, lang: 
   const summary = best('summary');
   if (!summary) throw new GeminiError('Gemini gave no usable answer.');
   return {
-    state: answers.flatMap((answer) => RESULTS_STATES.find((state) => state === answer.state) ?? [])[0] ?? null,
     summary, watchFor: best('watchFor'),
     sections: Object.fromEntries(REVIEW_SECTIONS.filter((id) => input.figures[id]).flatMap((id) => {
       const text = best(id);

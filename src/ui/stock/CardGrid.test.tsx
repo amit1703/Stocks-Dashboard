@@ -148,7 +148,7 @@ test('a card with several series has a legend, a card with one does not', () => 
 
 test('a card opens with one plain sentence, without figures', () => {
   show(sample('NVDA'));
-  expect(screen.getByTestId('card-margins')).toHaveTextContent('Gross margin rose from a year ago, but fell from last quarter.');
+  expect(screen.getByTestId('card-margins')).toHaveTextContent('Gross margin rose from a year ago and barely changed from last quarter.');
   expect(screen.getByTestId('card-cashDebt')).toHaveTextContent('The company has more cash than debt.');
 });
 
@@ -168,7 +168,8 @@ test('the legend gives the latest number only of what the tiles do not have', ()
     return formatValue(series.points.at(-1)!.value, series.unit, 'USD');
   };
   const legend = (card: string) => within(screen.getByTestId(`card-${card}`)).getAllByRole('listitem').map((item) => item.textContent);
-  expect(legend('margins')).toEqual(['Gross margin', 'Operating margin', `Net margin${latest('margins', 'netMargin')}`]);
+  expect(legend('margins')).toEqual(['Gross margin', 'Operating margin', 'Net margin']);
+  expect(legend('revenueGrowth')).toEqual(['Revenue growth YoY', 'Revenue growth QoQ']);
   expect(legend('capex')[0]).toBe(`Capex${latest('capex', 'capex')}`);
   expect(legend('shares')).toEqual([`Diluted shares${latest('shares', 'sharesDiluted')}`]);
 });

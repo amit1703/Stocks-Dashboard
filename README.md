@@ -63,7 +63,7 @@ The day of the next report comes from Alpha Vantage's calendar, one request a da
 
 ## Fundamentals
 
-`/stock` checks a fixed list of 30 large technology and AI companies and shows the ones with strong results: growing revenue, good or improving margins, positive free cash flow and reasonable debt. The companies that did not pass are folded under the list, with the reason. The list is in `src/strength/techCompanies.ts`, and the limits are constants at the top of `src/strength/strength.ts`. After changing a limit, update the sentence `strong.rules` in `src/i18n/messages.ts`.
+`/stock` checks a fixed list of 30 large technology and AI companies and shows the ones with strong results: growing revenue, good or improving margins, positive free cash flow and reasonable debt. The companies that did not pass are folded under the list, with the reason. The list is in `src/strength/techCompanies.ts`, and the limits are constants at the top of `src/strength/strength.ts`. After changing a limit, update the sentence `strong.rules` and the reasons in `checks` in `src/i18n/messages.ts`.
 
 The figures come from the same company pages as `/stock/NVDA`, at most four companies at a time, and a company is loaded again only when its stored page is more than three days old. TSM reports to the SEC only once a year, so it is on the list only with an Alpha Vantage key, and takes 3 of its 25 daily requests once a week.
 
@@ -71,16 +71,16 @@ In both opening lists and in the search results, a check marks the stocks of you
 
 ### The page of a stock
 
-A bank, broker or lender shows only the figures that fit one; the rule is in `src/server/companyType.ts`.
+`/stock/NVDA` opens with the price and the next report, and with the four checks of the strong companies (growth, profitability, cash flow and debt), for every stock and without AI. They come from `src/strength/strength.ts`, so there is one rule for both screens; their wording is `checks` in `src/i18n/messages.ts`. Under them are the market cap, 52-week range and valuation multiples, then the figures of the latest period, which lead to their charts. Then come the AI summary, what the investors said, and the charts of each question (growth, profitability, cash, balance sheet), two in a row. On a phone each question opens with one chart, and a button opens the others. Which charts belong together, and which comes first, is decided by the order in `src/ui/stock/groups.ts`.
 
-`/stock/NVDA` opens with the market cap, 52-week range, next report and valuation multiples, and under them the figures of the latest period, which lead to their charts. Under them are the charts of each question (growth, profitability, cash, balance sheet), two in a row. On a phone each question opens with one chart, and a button opens the others. Which charts belong together, and which comes first, is decided by the order in `src/ui/stock/groups.ts`.
+A bank, broker or lender shows only the figures that fit one, and its cash flow and debt are not checked; the rule is in `src/server/companyType.ts`.
 
-The sentence above a chart says where the company stands without repeating the figures. The rules are in `src/explain/sentences.ts`, and the wording is in `src/explain/phrases.ts`.
+The sentence above a chart says where the company stands without repeating the figures. A small change reads as almost none: under a tenth for growth rates, and under one point for margins. The rules are in `src/explain/sentences.ts`, and the wording is in `src/explain/phrases.ts`.
 
-Under the charts, a button asks Gemini for a summary of the latest reports: whether the results are strong, mixed or weak, then growth, profitability, cash, balance sheet, and what to check next.
+Above the charts, a button asks Gemini for a summary of the latest reports: what is behind the results of the four checks, then growth, profitability, cash, balance sheet, and what to check next. It gives no rating of its own, so it cannot disagree with the checks.
 
 - It is written only when you press the button, and is stored until the figures change, so opening the page again costs nothing.
-- The model gets the figures of the last eight quarters as the page shows them. It gets no company name, price or news. Valuation is left out, because it changes every day.
+- The model gets the figures of the last eight quarters and the results of the checks, as the page shows them. It gets no company name, price or news. Valuation is left out, because it changes every day.
 - A figure that is not in what the model got makes the server ask once more, and a part that is still wrong is left out. Latin letters in a Hebrew answer also make it ask once more. This catches invented figures, not a real figure under the wrong name, so each heading leads to its charts.
 - The prompt is in `src/review/review.ts`; raise `REVIEW_VERSION` with it.
 
@@ -120,7 +120,7 @@ The prompts are in `src/news/summarize.ts` and `src/news/translate.ts`.
 - The model can misunderstand, or mix up who said what when several people talk. A point of the general picture is dropped when it has no video, or a figure that the notes of its videos do not contain.
 - `npm run voices-check` summarizes the newest video of the first person in the list and prints the result, without storing it.
 
-On the page of a stock, under the charts, is what these people said about it in the last 60 days. It comes from the stored summaries, so it costs nothing, and it is missing when nobody spoke about the stock.
+On the page of a stock, above the charts, is what these people said about it in the last 60 days. It comes from the stored summaries, so it costs nothing, and it is missing when nobody spoke about the stock.
 
 The prompts are in `src/voices/watch.ts` and `src/voices/picture.ts`, and the limits are constants at the top of `src/server/voices.ts`.
 

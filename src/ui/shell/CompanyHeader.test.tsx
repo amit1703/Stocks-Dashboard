@@ -16,6 +16,17 @@ test('shows the company, and its price with the date', async () => {
   expect(await screen.findByRole('button', { name: 'Add to watchlist' })).toBeEnabled();
 });
 
+test('names the next report beside the price, and says when the day is an estimate', async () => {
+  const page = { ...loadSamplePage('NVDA')!, nextReport: { date: '2027-02-24', estimated: true } };
+  const { rerender } = render(<CompanyHeader page={page} />);
+  expect(screen.getByText('Next report around Feb 24')).toBeInTheDocument();
+  rerender(<CompanyHeader page={{ ...page, price: null, nextReport: { date: '2027-02-24', estimated: false } }} />);
+  expect(screen.getByText('Next report Feb 24')).toBeInTheDocument();
+  rerender(<CompanyHeader page={{ ...page, nextReport: null }} />);
+  expect(screen.queryByText(/Next report/)).toBeNull();
+  await screen.findByRole('button', { name: 'Add to watchlist' });
+});
+
 test('a missing price shows as missing', async () => {
   render(<CompanyHeader page={{ ...loadSamplePage('NVDA')!, price: null }} />);
   expect(screen.getByText('Price not available')).toBeInTheDocument();

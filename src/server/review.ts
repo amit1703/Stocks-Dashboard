@@ -18,7 +18,7 @@ interface Asked { page: CompanyPageData; input: ReviewInput; key: string; figure
 /** The figures decide whether a stored review still holds: new results, or a corrected figure, change them. */
 async function ask(ticker: string, lang: Lang, { live }: ReadingDeps): Promise<Asked> {
   const page = await getCompanyPage(ticker, live);
-  const input = reviewInput(page, lang);
+  const input = reviewInput(page, lang, live.now());
   if (!input) throw new CompanyNotFoundError(ticker);
   return {
     page, input, key: `${page.company.ticker}/${lang}`,

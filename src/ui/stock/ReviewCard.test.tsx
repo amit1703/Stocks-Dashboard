@@ -47,9 +47,3 @@ test('says why there is no summary, and can be asked again', async () => {
   await userEvent.click(button());
   expect(await screen.findByText(review.summary)).toBeInTheDocument();
 });
-
-test.each([['strong', 'Strong results', 'text-pos'], ['mixed', 'Mixed results', 'text-warn'], ['weak', 'Weak results', 'text-neg']])('%s results have their colour', async (state, label, colour) => {
-  answer({ ...review, state });
-  show();
-  expect(await screen.findByText(label)).toHaveClass(colour);
-});

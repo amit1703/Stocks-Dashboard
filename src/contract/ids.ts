@@ -9,7 +9,7 @@ export type MetricId = BaseMetricId | typeof DERIVED_METRICS[number];
 export const CARD_IDS = ['revenue','revenueGrowth','margins','earnings','freeCashFlow','capex',
   'rnd','sbc','cashDebt','shares','inventory','valuation'] as const;      // display order
 export type CardId = typeof CARD_IDS[number];
-export const TILE_IDS = ['revenue','revenueGrowthYoY','grossMargin','operatingMargin',
+export const TILE_IDS = ['revenue','grossMargin','operatingMargin','netMargin',
   'freeCashFlow','epsDiluted'] as const;                                   // display order
 export type TileId = typeof TILE_IDS[number];
 export type Unit = 'currency' | 'percent' | 'perShare' | 'shares' | 'ratio';

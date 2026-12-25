@@ -4,8 +4,10 @@ import type { Lang } from '@/src/i18n/lang';
 import { PHRASES, type Direction, type Pace, type View } from './phrases';
 
 const STREAK = 8;
-const FLAT = { pct: 0.005, pp: 0.001 }; // a smaller change reads as flat
+const FLAT = 0.005;                     // a smaller change of an amount reads as flat
+const FLAT_POINTS = { least: 0.001, most: 0.01 }; // and of a percentage: a tenth of it, within these limits
 const SAME_PACE = 0.01;                 // growth rates this close to each other read as equal
+const SMALL_PART = 0.1;                 // and so do those that differ by less than this part of the larger one
 const EVEN = 0.05;                      // cash and debt this close to each other read as equal
 
 export function lastReportedIndex(series: Series): number {
@@ -21,6 +23,13 @@ export function indexBefore(periods: Period[], from: number, steps: number): num
 const directionOf = (change: number | null, flat: number): Direction | null =>
   (change === null ? null : Math.abs(change) < flat ? 'flat' : change > 0 ? 'up' : 'down');
 
+/** The smallest change of a series that counts as a move. */
+const flatFor = ({ changeUnit }: Series, value: number): number => (changeUnit === 'pct' ? FLAT
+  : Math.max(FLAT_POINTS.least, Math.min(FLAT_POINTS.most, Math.abs(value) * SMALL_PART)));
+
+const isSamePace = (a: number, b: number): boolean =>
+  Math.abs(a - b) <= Math.max(SAME_PACE, Math.max(Math.abs(a), Math.abs(b)) * SMALL_PART);
+
 /** Whether the change of the last year may come from a stock split that the figures are not adjusted for. */
 function mayBeSplit({ points }: Series, last: number, view: View): boolean {
   return points.slice(Math.max(0, last - (view === 'annual' ? 1 : 4) + 1), last + 1).some((p) => p.flags?.includes('possibleSplit'));
@@ -33,18 +42,19 @@ export function describeMove(series: Series, periods: Period[], view: View, lang
   const phrases = PHRASES[lang];
   if (mayBeSplit(series, last, view)) return phrases.possibleSplit;
 
-  const { metric, changeUnit, points } = series;
+  const { metric, points } = series;
   const { value, yoy, qoq } = points[last];
   if (metric === 'netIncome' || metric === 'freeCashFlow') {
     const yearAgo = points[indexBefore(periods, last, view === 'annual' ? 1 : 4)]?.value ?? null;
     if (value! < 0) {
       // Against a year with a profit there is no loss to compare with.
-      return phrases.negative(metric, yearAgo === null || yearAgo >= 0 ? null : directionOf(value! / yearAgo - 1, FLAT.pct), view);
+      return phrases.negative(metric, yearAgo === null || yearAgo >= 0 ? null : directionOf(value! / yearAgo - 1, FLAT), view);
     }
     if (yearAgo !== null && yearAgo < 0) return phrases.turnedPositive(metric, view);
   }
-  const sinceYear = directionOf(yoy, FLAT[changeUnit]);
-  const sinceQuarter = view === 'annual' ? null : directionOf(qoq, FLAT[changeUnit]);
+  const flat = flatFor(series, value!);
+  const sinceYear = directionOf(yoy, flat);
+  const sinceQuarter = view === 'annual' ? null : directionOf(qoq, flat);
   return sinceYear === null && sinceQuarter === null ? null : phrases.moved(metric, sinceYear, sinceQuarter, view);
 }
 
@@ -55,7 +65,7 @@ export function describeStreak(series: Series, periods: Period[], view: View, la
   const recent = Array.from({ length: STREAK }, (_, i) => series.points[indexBefore(periods, last, i)])
     .filter((p) => p && p.yoy !== null && !p.flags?.includes('possibleSplit'));
   return recent.length < STREAK ? null
-    : PHRASES[lang].streak(series.metric, recent.filter((p) => p.yoy! >= FLAT[series.changeUnit]).length);
+    : PHRASES[lang].streak(series.metric, recent.filter((p) => p.yoy! >= FLAT).length);
 }
 
 /** The latest values of two series of a card, when both have one for the same period. */
@@ -78,15 +88,14 @@ export function describeCashAgainstDebt(card: CardData, lang: Lang = 'en'): stri
 export function describeInventoryAgainstRevenue(card: CardData, lang: Lang = 'en'): string | null {
   const pair = latestPair(card, 'inventoryGrowthYoY', 'revenueGrowthYoY');
   if (!pair || pair[0] <= 0) return null;
-  const difference = pair[0] - pair[1];
-  if (Math.abs(difference) <= SAME_PACE) return PHRASES[lang].inventoryAgainstRevenue.same;
-  if (difference < 0) return PHRASES[lang].inventoryAgainstRevenue.slower;
+  if (isSamePace(pair[0], pair[1])) return PHRASES[lang].inventoryAgainstRevenue.same;
+  if (pair[0] < pair[1]) return PHRASES[lang].inventoryAgainstRevenue.slower;
   return pair[1] > 0 ? PHRASES[lang].inventoryAgainstRevenue.faster : null; // revenue is not growing at all
 }
 
 function paceOf(latest: number, previous: number): Pace {
   const difference = latest - previous;
-  if (Math.abs(difference) <= SAME_PACE) return latest < 0 ? 'declineSteady' : 'steady';
+  if (isSamePace(latest, previous)) return latest < 0 ? 'declineSteady' : 'steady';
   if (latest < 0) {
     if (previous >= 0) return 'startedToShrink';
     return difference > 0 ? 'declineEasing' : 'declineSteeper';

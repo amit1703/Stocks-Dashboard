@@ -42,7 +42,8 @@ describe('describeMove', () => {
 
   test('compares with a year ago and with last quarter, without figures', () => {
     expect(move('revenue', [[1e9, 1.032, 0.204]])).toBe('Revenue rose from a year ago and from last quarter.');
-    expect(move('grossMargin', [[0.734, 0.014, -0.002]])).toBe('Gross margin rose from a year ago, but fell from last quarter.');
+    expect(move('grossMargin', [[0.734, 0.014, -0.002]])).toBe('Gross margin rose from a year ago and barely changed from last quarter.');
+    expect(move('netMargin', [[0.028, 0.008, -0.002]])).toBe('Net margin rose from a year ago and barely changed from last quarter.');
     expect(move('sharesDiluted', [[3e8, -0.012, 0.0004]])).toBe('Diluted shares fell from a year ago and barely changed from last quarter.');
     expect(move('revenue', [[1e9, 0.0049, 0.1]])).toBe('Revenue barely changed from a year ago, but rose from last quarter.');
   });
@@ -110,15 +111,16 @@ describe('sentences that compare two series', () => {
 
   test.each([
     [1, 0.5, 'Inventory is growing faster than revenue.'], [0.2, 0.5, 'Inventory is growing more slowly than revenue.'],
-    [0.5, 0.505, 'Inventory and revenue are growing at about the same pace.'], [-0.1, 0.5, null], [0.1, -0.2, null], [null, 0.5, null],
+    [1.008, 1.032, 'Inventory and revenue are growing at about the same pace.'], [0.5, 0.505, 'Inventory and revenue are growing at about the same pace.'], [-0.1, 0.5, null], [0.1, -0.2, null], [null, 0.5, null],
   ])('inventory growth %s against revenue growth %s', (inventory, revenue, text) => {
     expect(describeInventoryAgainstRevenue(card('inventory', [['inventoryGrowthYoY', inventory], ['revenueGrowthYoY', revenue]]))).toBe(text);
   });
 });
 
 test.each([
-  [0.3, 0.2, 'Growth is speeding up.'], [0.2, 0.3, 'Growth is slowing down.'], [0.2, 0.205, 'Growth is steady.'],
-  [-0.1, -0.2, 'The decline is easing.'], [-0.2, -0.1, 'The decline is getting steeper.'], [-0.2, -0.205, 'The decline is steady.'],
+  [0.3, 0.2, 'Growth is speeding up.'], [0.2, 0.3, 'Growth is slowing down.'], [0.2, 0.205, 'Growth is almost unchanged.'],
+  [1.032, 1.059, 'Growth is almost unchanged.'], [0.18, 0.21, 'Growth is slowing down.'],
+  [-0.1, -0.2, 'The decline is easing.'], [-0.2, -0.1, 'The decline is getting steeper.'], [-0.2, -0.205, 'The decline is almost unchanged.'],
   [0.1, -0.1, 'Revenue is growing again.'], [-0.1, 0.1, 'Revenue has started to shrink.'], [0.1, null, null],
 ])('pace of growth %s after %s: %s', (latest, previous, text) => {
   expect(describePace(latest, previous)).toBe(text);
