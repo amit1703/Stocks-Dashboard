@@ -37,7 +37,7 @@ export function StockView({ page, strength, review, voices, news }: {
       <div className="space-y-7 lg:col-span-2">
         {strength && <StrengthChecks strength={strength} />}
         <MarketTiles page={page} view={view} href={chartPath(page.company.ticker, 'valuation', view, range)} />
-        <Tiles tiles={tiles} periods={periods} currency={page.company.currency} />
+        <Tiles tiles={tiles} periods={periods} currency={page.company.currency} isFinancial={page.company.isFinancial} />
       </div>
       <GroupNav
         label={t.chartGroups} sections={sections}

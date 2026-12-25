@@ -1,11 +1,12 @@
 import { BASE_METRICS, type BaseMetricId } from '@/src/contract/ids';
 import type { RawFact } from '../types';
 import { CONTINUING_CONCEPTS, SEC_CONCEPTS, totalDebt } from './concepts';
-import { findSplits, type FoundSplit } from './splits';
+import { findSplits, findUnclearRestatement, type FoundSplit } from './splits';
 
 export interface SecFact { start?: string; end: string; val: number; form: string; filed: string; derived?: true; splitDate?: string }
-/** `derived`: found by subtraction. `splitAdjusted`: put on the share basis of a later filing, whose date is then in `filed`. */
-export interface ParsedFact extends RawFact { derived?: true; splitAdjusted?: true }
+/** `derived`: found by subtraction. `splitAdjusted`: put on the share basis of a later filing, whose date is then in `filed`.
+ * `unclearBasis`: filed before share counts were restated in a way that is not a known split. */
+export interface ParsedFact extends RawFact { derived?: true; splitAdjusted?: true; unclearBasis?: true }
 type Units = Record<string, SecFact[]>;
 type Facts = Record<string, Record<string, { units: Units }>>;
 
@@ -134,7 +135,9 @@ export function parseCompanyFacts(json: unknown): ParsedFact[] {
   const isForeign = isForeignFiler(facts);
   const mainConcept = (metric: BaseMetricId, unit: string) =>
     SEC_CONCEPTS[metric].map((concept) => factsOf(facts, concept, unit)).find((list) => list.length > 0) ?? [];
-  const splits = findSplits(mainConcept('sharesDiluted', 'shares'), mainConcept('epsDiluted', `${currency}/shares`));
+  const shareCounts = mainConcept('sharesDiluted', 'shares');
+  const splits = findSplits(shareCounts, mainConcept('epsDiluted', `${currency}/shares`));
+  const restatedOn = findUnclearRestatement(onLatestBasis(shareCounts, splits, false));
 
   return BASE_METRICS.flatMap((metric): ParsedFact[] => {
     const unit = metric === 'sharesDiluted' ? 'shares' : metric === 'epsDiluted' ? `${currency}/shares` : currency;
@@ -160,6 +163,7 @@ export function parseCompanyFacts(json: unknown): ParsedFact[] {
       source: 'sec',
       ...(fact.derived && { derived: true }),
       ...(fact.splitDate && { splitAdjusted: true }),
+      ...(metric === 'sharesDiluted' && restatedOn !== null && fact.filed < restatedOn && { unclearBasis: true }),
     }));
   });
 }

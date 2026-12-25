@@ -36,10 +36,25 @@ const SCHEMA = `
   );
 `;
 
+// Raise it when figures that are already stored have to be made again, and say below which.
+const VERSION = 1;
+
+/** Forgets stored figures that an older version worked out differently. They are loaded again when they are needed. */
+function forgetOutdatedFigures(db: Database): void {
+  const version = db.pragma('user_version', { simple: true }) as number;
+  if (version >= VERSION) return;
+  db.transaction(() => {
+    // 1: the revenue of banks, brokers and lenders, and warnings about stock splits that never were.
+    db.exec(`DELETE FROM cache WHERE source = 'sec-facts' OR (source = 'page' AND body LIKE '%possibleSplit%')`);
+    db.pragma(`user_version = ${VERSION}`);
+  })();
+}
+
 export function openDb(path = 'data/app.db'): Database {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new BetterSqlite3(path);
   db.pragma('journal_mode = WAL');
   db.exec(SCHEMA);
+  forgetOutdatedFigures(db);
   return db;
 }

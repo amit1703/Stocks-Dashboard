@@ -19,14 +19,20 @@ export function adjustFactsForSplits(facts: RawFact[], splits: Split[]): MetricF
 
 const MAX_CHANGE = 1.4;
 
-/** Flags the periods where the share count jumps by more than 40%, in either direction. */
+/**
+ * Flags the periods where the share count jumps by more than 40%, in either direction, and a split may be the reason.
+ * After a split a company restates its earlier share counts in its SEC filings. So a jump between two counts from
+ * the SEC on the same basis is new shares, as in a listing or a merger. Other sources give no such evidence.
+ */
 export function flagPossibleSplits(table: PeriodTable): PeriodTable {
   const jumps = new Set<number>();
-  let previous: number | null = null;
+  let previous: PeriodValue | null = null;
   table.values.sharesDiluted?.forEach((cell, i) => {
     if (!cell || cell.value <= 0) return;
-    if (previous !== null && Math.max(cell.value / previous, previous / cell.value) > MAX_CHANGE) jumps.add(i);
-    previous = cell.value;
+    const isJump = previous !== null && Math.max(cell.value / previous.value, previous.value / cell.value) > MAX_CHANGE;
+    const isSameBasis = cell.source === 'sec' && previous?.source === 'sec' && cell.unclearBasis === previous.unclearBasis;
+    if (isJump && !isSameBasis) jumps.add(i);
+    previous = cell;
   });
   if (jumps.size === 0) return table;
 

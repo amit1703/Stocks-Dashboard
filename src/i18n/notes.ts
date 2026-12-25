@@ -49,6 +49,12 @@ const RULES: Rule[] = [
     'אין נתונים רבעוניים לחברה הזאת, כי היא מדווחת ל-SEC רק פעם בשנה.'],
   ['Quarterly data is hidden because it is in another currency than the annual reports.',
     'הנתונים הרבעוניים מוסתרים, כי הם במטבע אחר מהדוחות השנתיים.'],
+  ['This is a financial company, so only the figures that fit one are shown. Gross and operating margin, free cash flow, '
+    + 'and cash against debt are left out, because interest and customer money are part of its business.',
+    'זו חברה פיננסית, ולכן מוצגים רק הנתונים שמתאימים לה. שולי רווח גולמי ותפעולי, תזרים חופשי ומזומן מול חוב לא מוצגים, '
+    + 'כי ריבית וכספי לקוחות הם חלק מהעסק שלה.'],
+  ['Not shown for a financial company.', 'לא מוצג בחברה פיננסית.'],
+  ['Gross and operating margin do not fit a financial company.', 'שולי רווח גולמי ותפעולי לא מתאימים לחברה פיננסית.'],
   ['Some share figures may not be adjusted for a stock split.', 'ייתכן שחלק מנתוני המניות לא הותאמו לפיצול מניות.'],
   [`The latest figures available for this company are for the period that ended on ${DATE}\\. It may have published newer reports.`,
     (d) => `הנתונים האחרונים שיש לחברה הזאת הם לתקופה שהסתיימה ב-${hebrewDate(d)}. ייתכן שהיא פרסמה מאז דוחות חדשים יותר.`],

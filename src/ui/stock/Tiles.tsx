@@ -31,9 +31,13 @@ const LABEL = 'text-xs text-muted sm:text-sm';
 const VALUE = 'text-xl font-semibold leading-tight sm:text-[1.75rem] [font-variant-numeric:proportional-nums]';
 
 /** The figures of the latest period. This is the one place on the page that states them; each leads to its chart. */
-export function Tiles({ tiles, periods, currency }: { tiles: Tile[]; periods: Period[]; currency: string }): JSX.Element {
+export function Tiles({ tiles: all, periods, currency, isFinancial = false }: {
+  tiles: Tile[]; periods: Period[]; currency: string; isFinancial?: boolean;
+}): JSX.Element {
   const lang = useLang();
   const t = useMessages();
+  // A financial company has no gross margin or free cash flow, and a dash would look like a figure that is late.
+  const tiles = isFinancial ? all.filter((tile) => tile.value !== null) : all;
   const latest = periods.find((p) => p.key === tiles[0]?.period);
   const isAnnual = latest?.fiscalQuarter === null;
   return (

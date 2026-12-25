@@ -85,6 +85,13 @@ describe('choosing between facts', () => {
     expect(facts.map((f) => f.value)).toEqual([100]);
   });
 
+  test('the total revenue of a lender is net of interest expense, and its contracts are only fees (SoFi)', () => {
+    const q = { start: '2026-07-01', end: '2026-09-30', filed: '2026-11-05' };
+    const facts = parseCompanyFacts(company({
+      RevenueFromContractWithCustomerExcludingAssessedTax: [{ ...q, val: 163 }], RevenuesNetOfInterestExpense: [{ ...q, val: 1385 }] }));
+    expect(facts.map((f) => f.value)).toEqual([1385]);
+  });
+
   test('a second concept does not fill a quarter that the first one gives by subtraction', () => {
     const filed = '2025-08-01';
     const facts = parseCompanyFacts(company({
@@ -172,6 +179,14 @@ describe('choosing between facts', () => {
 
     test('they are not adjusted again by the overrides file', () => {
       expect(adjustFactsForSplits(facts, [{ date: '2026-07-01', ratio: 4 }]).map((f) => f.value)).toEqual(facts.map((f) => f.value));
+    });
+
+    test('share counts from before a restatement of an unknown ratio are marked', () => {
+      const restated = parseCompanyFacts(company({ WeightedAverageNumberOfDilutedSharesOutstanding: { shares: [
+        q('2025-06-30', '2025-08-01', 100_000), q('2025-06-30', '2026-08-01', 1000), // 1 for 100
+        q('2026-03-31', '2026-05-01', 100_000), q('2026-06-30', '2026-08-01', 1000)] } }));
+      expect(restated.filter((f) => f.unclearBasis).map((f) => f.end)).toEqual(['2026-03-31']);
+      expect(facts.some((f) => f.unclearBasis)).toBe(false); // the 4-for-1 split is known
     });
 
     test('a corrected share count is not a split', () => {

@@ -88,6 +88,13 @@ test('a debt that cannot be measured is missing, and does not keep a company off
   expect(check({ cashAndInvestments: null })).toMatchObject({ checks: { debt: 'missing' }, obstacles: [] });
 });
 
+test('the cash flow and the debt of a financial company are not relevant, and do not count against it', () => {
+  const lender = company({ operatingMargin: null, freeCashFlow: null, cashAndInvestments: null, totalDebt: null });
+  lender.company.isFinancial = true;
+  expect(assessStrength(lender, NOW)).toMatchObject({
+    checks: { growth: 'passed', margin: 'passed', cashFlow: 'notApplicable', debt: 'notApplicable' }, obstacles: [] });
+});
+
 test('figures that are too old are not judged', () => {
   expect(assessStrength(loadSamplePage('TSM')!, NOW)).toMatchObject({ obstacles: [{ kind: 'outdated' }] });
 });

@@ -22,6 +22,8 @@ Open <http://localhost:3000>. From a phone on the same Wi-Fi, open `http://<mac-
 
 After a change to `.env.local`, stop it and start it again.
 
+The watchlist and everything that was loaded are in `data/app.db`. Styles are read only from `app/` and `src/` (see the top of `app/globals.css`), so that writing to this file does not rebuild the open pages. Keep class names in these two folders.
+
 ## Settings
 
 `.env.local` stays on your computer and is never committed.
@@ -68,6 +70,8 @@ In both opening lists and in the search results, a check marks the stocks of you
 ### The page of a stock
 
 `/stock/NVDA` opens with the price and the next report, and with the four checks of the strong companies (growth, profitability, cash flow and debt), for every stock and without AI. They come from `src/strength/strength.ts`, so there is one rule for both screens; their wording is `checks` in `src/i18n/messages.ts`. Under them are the market cap, 52-week range and valuation multiples, then the figures of the latest period, which lead to their charts. Then come the AI summary, what the investors said, and the charts of each question (growth, profitability, cash, balance sheet), two in a row. On a phone each question opens with one chart, and a button opens the others. Which charts belong together, and which comes first, is decided by the order in `src/ui/stock/groups.ts`.
+
+A bank, broker or lender shows only the figures that fit one, and its cash flow and debt are not checked; the rule is in `src/server/companyType.ts`.
 
 The sentence above a chart says where the company stands without repeating the figures. A small change reads as almost none: under a tenth for growth rates, and under one point for margins. The rules are in `src/explain/sentences.ts`, and the wording is in `src/explain/phrases.ts`.
 

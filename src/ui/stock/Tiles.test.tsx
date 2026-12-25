@@ -35,6 +35,15 @@ test('a missing change shows a dash', () => {
   expect(screen.getByText('—')).toBeInTheDocument();
 });
 
+test('a financial company has no tile without a figure', () => {
+  const some = tiles.map((tile) => (tile.id === 'grossMargin' ? { ...tile, value: null } : tile));
+  const { rerender } = render(<Tiles tiles={some} periods={periods} currency="USD" />);
+  expect(screen.getByTestId('tile-grossMargin')).toBeInTheDocument();
+  rerender(<Tiles tiles={some} periods={periods} currency="USD" isFinancial />);
+  expect(screen.queryByTestId('tile-grossMargin')).not.toBeInTheDocument();
+  expect(screen.getByTestId('tile-revenue')).toBeInTheDocument();
+});
+
 test('the annual view has no QoQ', () => {
   render(<Tiles tiles={page.annual.tiles} periods={page.annual.periods} currency="USD" />);
   expect(screen.queryByText('QoQ')).not.toBeInTheDocument();

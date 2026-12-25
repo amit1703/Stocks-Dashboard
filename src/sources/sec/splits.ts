@@ -32,6 +32,17 @@ function restatements(list: SecFact[], ratioOf: (before: number, after: number) 
   });
 }
 
+const MIN_UNKNOWN_CHANGE = 1.4;
+
+/**
+ * The first filing after the latest restatement of share counts by more than 40% that is not one of the splits found,
+ * such as a reverse split of 1 for 100. Takes share counts that are already on the basis of the splits found.
+ */
+export function findUnclearRestatement(shareCounts: SecFact[]): string | null {
+  const isUnclear = (before: number, after: number) => (Math.max(before / after, after / before) > MIN_UNKNOWN_CHANGE ? after / before : null);
+  return restatements(shareCounts, isUnclear).map(({ to }) => to).sort().at(-1) ?? null;
+}
+
 /** EPS is rounded to cents, so only figures large enough to show the ratio count. */
 const epsRatio = (before: number, after: number) => (Math.min(before, after) < 0.5 ? null : splitRatio(after, before));
 

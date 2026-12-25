@@ -5,7 +5,8 @@ import type { BaseMetricId } from '@/src/contract/ids';
  * is used. Taxonomy `us-gaap` unless prefixed. Total debt is a sum of several concepts, see DEBT.
  */
 export const SEC_CONCEPTS: Record<BaseMetricId, string[]> = {
-  revenue: ['Revenues', 'RevenueFromContractWithCustomerExcludingAssessedTax', 'SalesRevenueNet',
+  // Banks, brokers and lenders give their total as revenue net of interest expense. Their revenue from contracts is only the fees.
+  revenue: ['RevenuesNetOfInterestExpense', 'Revenues', 'RevenueFromContractWithCustomerExcludingAssessedTax', 'SalesRevenueNet',
     'RevenueFromContractWithCustomerIncludingAssessedTax', 'ifrs-full:Revenue'],
   costOfRevenue: ['CostOfRevenue', 'CostOfGoodsAndServicesSold', 'CostOfGoodsSold', 'ifrs-full:CostOfSales'],
   grossProfit: ['GrossProfit', 'ifrs-full:GrossProfit'],

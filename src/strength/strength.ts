@@ -12,6 +12,9 @@ const MAX_YEARS_OF_DEBT = 3;       // free cash flow needed to repay the debt th
 const MARGIN_MOVED = 0.02;         // against the twelve months before
 const GROWTH_SLOWER = 0.10;        // against the growth of a year earlier
 
+/** Money that moves through a bank or a broker is not free cash, and its deposits and loans are its business. */
+const NOT_FOR_FINANCIALS: readonly Check[] = ['cashFlow', 'debt'];
+
 const TREND_PERIODS = 12;
 
 export const CHECKS = ['growth', 'margin', 'cashFlow', 'debt'] as const;
@@ -86,7 +89,10 @@ export function assessStrength(page: CompanyPageData, now: Date): Strength | nul
     // A company that reports no debt is not held back by it.
     debt: debt === null ? true : netCash === null ? null : netCash >= 0 || (freeCashFlow === null || freeCashFlow <= 0 ? null : -netCash <= MAX_YEARS_OF_DEBT * freeCashFlow),
   };
-  const resultOf = (check: Check): CheckResult => (passes[check] === null ? 'missing' : passes[check] ? 'passed' : 'failed');
+  const resultOf = (check: Check): CheckResult => {
+    if (page.company.isFinancial && NOT_FOR_FINANCIALS.includes(check)) return 'notApplicable';
+    return passes[check] === null ? 'missing' : passes[check] ? 'passed' : 'failed';
+  };
   const checks = Object.fromEntries(CHECKS.map((check) => [check, resultOf(check)])) as Record<Check, CheckResult>;
   const obstacles: Obstacle[] = isOutdated(latest, now) ? [{ kind: 'outdated' }]
     : CHECKS.flatMap((check): Obstacle[] => {
