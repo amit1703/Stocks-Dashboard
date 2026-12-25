@@ -1,6 +1,6 @@
 import type { LineId, Timeframe } from '@/src/technical/types';
 
-export const OVERLAY_IDS = ['sma200d', 'sma200w', 'ema21', 'ema9', 'levels', 'volumeProfile', 'volume', 'cci20', 'trendLines', 'channel', 'pivots', 'anchoredVwap'] as const;
+export const OVERLAY_IDS = ['sma200d', 'sma200w', 'ema21', 'ema9', 'levels', 'volumeProfile', 'volume', 'cci20', 'earnings', 'trendLines', 'channel', 'pivots', 'anchoredVwap'] as const;
 export type OverlaySwitch = typeof OVERLAY_IDS[number];
 
 const UP_AND_DOWN = 'linear-gradient(90deg, var(--candle-up) 50%, var(--candle-down) 50%)';
@@ -15,6 +15,7 @@ export const OVERLAY_COLORS: Record<OverlaySwitch, string> = {
   volumeProfile: 'linear-gradient(90deg, var(--muted) 50%, var(--candle-up) 50%)',
   volume: UP_AND_DOWN,
   cci20: '#f7d038',
+  earnings: '#5b9dff',
   trendLines: 'var(--text)',
   channel: 'var(--muted)',
   pivots: 'var(--text)',

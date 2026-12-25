@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
-import { samplePage } from '@/fixtures/technical/samplePage';
+import { sampleEarnings, samplePage } from '@/fixtures/technical/samplePage';
 import { stripIsolates } from '@/src/i18n/bidi';
 import { LanguageProvider } from '@/src/i18n/LanguageProvider';
 import type { Lang } from '@/src/i18n/lang';
@@ -54,6 +54,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     requests.push(`${init?.method ?? 'GET'} ${url}${init?.body ? ` ${init.body}` : ''}`);
     if (!url.startsWith('/api/technical')) return Response.json([]);
+    if (url.includes('/earnings')) return Response.json(sampleEarnings());
     if (url.includes('/marks')) return Response.json(init?.method === 'POST' ? { id: 1 } : []);
     if (url.includes('ZZZZ')) return Response.json({}, { status: 404 });
     const timeframe = new URL(url, 'http://localhost').searchParams.get('tf') as Timeframe;
@@ -63,6 +64,8 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const inLanguage = (lang: Lang, ui: ReactElement) => <LanguageProvider lang={lang}>{ui}</LanguageProvider>;
+const openLayers = () => userEvent.click(screen.getByRole('button', { name: /^Layers/ }));
+const storedLayers = () => JSON.parse(localStorage.getItem('tech.overlays.3')!) as string[];
 const pageRequests = () => requests.filter((r) => r.includes('?tf='));
 
 test('shows the stock, the warning about its prices, the chart and the figures', async () => {
@@ -79,22 +82,33 @@ test('shows the stock, the warning about its prices, the chart and the figures',
 test('a switch and a new page draw on the same chart, and keep the place in it', async () => {
   render(<TechnicalView ticker="NVDA" timeframe="1d" />);
   await screen.findByTestId('technical-chart');
+  await openLayers();
   await userEvent.click(screen.getByRole('button', { name: 'EMA 9' }));
   await userEvent.click(screen.getByRole('button', { name: 'Fewer' }));
   await waitFor(() => expect(pageRequests().at(-1)).toContain('strength=8'));
   expect(library.created).toHaveBeenCalledOnce();
   expect(library.visible).toHaveBeenCalledOnce();
-  expect(JSON.parse(localStorage.getItem('tech.overlays.2')!)).not.toContain('ema9');
+  expect(JSON.parse(localStorage.getItem('tech.overlays.3')!)).not.toContain('ema9');
   expect(JSON.parse(localStorage.getItem('tech.settings')!)).toEqual({ pivotStrength: 8, channelBars: 120 });
 });
 
 test('a stored setting that is not offered falls back to the default', async () => {
   localStorage.setItem('tech.settings', '{"pivotStrength":4,"channelBars":60}');
-  localStorage.setItem('tech.overlays.2', 'not json');
+  localStorage.setItem('tech.overlays.3', 'not json');
   render(<TechnicalView ticker="NVDA" timeframe="1d" />);
   await screen.findByTestId('technical-chart');
   expect(pageRequests()).toEqual(['GET /api/technical/NVDA?tf=1d&strength=5&channel=60']);
+  await openLayers();
   expect(screen.getByRole('button', { name: 'EMA 9' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('choices made before there were earnings marks are kept, with the marks on', async () => {
+  localStorage.setItem('tech.overlays.2', '["ema21","levels"]');
+  render(<TechnicalView ticker="NVDA" timeframe="1d" />);
+  await screen.findByTestId('technical-chart');
+  await openLayers();
+  const pressed = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed');
+  expect(['EMA 21', 'Support and resistance', 'Earnings reports', 'EMA 9'].map(pressed)).toEqual(['true', 'true', 'true', 'false']);
 });
 
 test('a clicked candle can start a VWAP, and the page is loaded again', async () => {
@@ -115,10 +129,10 @@ test('a click on a line hides it, and it can be brought back', async () => {
   const line = library.series.findLast(({ options }) => options.color === '#a66bff')!.api;
   act(() => library.listeners.click!({ time: t, point: { x: 10, y: 10 }, paneIndex: 0, hoveredInfo: { sourceKind: 'series', series: line } }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'EMA 9' })).toHaveAttribute('aria-pressed', 'false');
+  expect(storedLayers()).not.toContain('ema9');
   expect(screen.getByText('EMA 9 is hidden')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Bring back' }));
-  expect(screen.getByRole('button', { name: 'EMA 9' })).toHaveAttribute('aria-pressed', 'true');
+  expect(storedLayers()).toContain('ema9');
   expect(screen.queryByRole('button', { name: 'Bring back' })).not.toBeInTheDocument();
 });
 
@@ -175,6 +189,7 @@ test.each(['1d', '4h', '1h'] as const)('%s: in Hebrew no English is left, and th
   render(inLanguage('he', <TechnicalView ticker="NVDA" timeframe={timeframe} />));
   expect(await screen.findByTestId('technical-chart')).toHaveAttribute('dir', 'ltr');
   await screen.findByRole('button', { name: 'הוספה למעקב' });
+  await userEvent.click(screen.getByRole('button', { name: /^שכבות/ }));
   const allowed = /NVDA|NVIDIA Corp|Anchored|VWAP|EMA|CCI|[RS]\d|\d[KMBx]\b/g;
   const texts = [...document.body.querySelectorAll('*')].flatMap((element) => [
     ...[...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent!),
