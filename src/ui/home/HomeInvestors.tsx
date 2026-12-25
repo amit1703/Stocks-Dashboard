@@ -5,7 +5,8 @@ import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Credit, MOOD_COLOR, Said, type Names } from '@/src/ui/voices/parts';
 import { fetchStoredVoices } from '@/src/ui/voices/useVoices';
 import type { Picture, Point, VoicesPage } from '@/src/voices/types';
-import { HomePart, LABEL, PartNote } from './HomePart';
+import { LABEL } from '@/src/ui/shell/type';
+import { HomePart, PartNote } from './HomePart';
 
 interface Line extends Point { kind: 'agree' | 'disagree' | null }
 

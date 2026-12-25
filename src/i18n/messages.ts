@@ -86,7 +86,14 @@ const en = {
 
   watchlist: 'Watchlist',
   watchlistShort: 'Watchlist',   // under an icon, in the bar of a phone
-  watchlistIntro: 'The companies you follow. Each one opens to its quarterly numbers or to its price chart.',
+  /** The title of the watchlist screen, in pieces, because the words for up and down are coloured. today: false when the last trading day is over. */
+  watchlistTitle: (count: number, up: number, down: number, today: boolean): Piece[] => [
+    { text: count === 1 ? '1 stock in your watchlist.' : `${count} stocks in your watchlist.` },
+    ...(up + down > 0 ? [{ text: ' ' }] : []),
+    ...(up > 0 ? [{ text: `${up} rose`, tone: 'up' as const }] : []), ...(up > 0 && down > 0 ? [{ text: ' and ' }] : []),
+    ...(down > 0 ? [{ text: `${down} fell`, tone: 'down' as const }] : []),
+    ...(up + down > 0 ? [{ text: today ? ' today.' : ' on the last trading day.' }] : []),
+  ],
   watchlistEmpty: 'Your watchlist is empty. Search for a company to add it.',
   watchlistFailed: 'Could not load your watchlist. Reload the page to try again.',
   watchlistAdd: (ticker: string) => `Add ${ticker} to watchlist`,
@@ -610,7 +617,13 @@ const he: Messages = {
 
   watchlist: 'רשימת מעקב',
   watchlistShort: 'מעקב',
-  watchlistIntro: 'החברות שבמעקב. ליד כל חברה יש כפתור למספרים שלה לפי רבעונים וכפתור לגרף המחיר.',
+  watchlistTitle: (count, up, down, today) => [
+    { text: count === 1 ? 'מניה אחת במעקב.' : `${count} מניות במעקב.` },
+    ...(up + down > 0 ? [{ text: ' ' }] : []),
+    ...(up > 0 ? [{ text: up === 1 ? 'אחת עלתה' : `${up} עלו`, tone: 'up' as const }] : []), ...(up > 0 && down > 0 ? [{ text: down === 1 ? ' ו' : ' ו-' }] : []),
+    ...(down > 0 ? [{ text: down === 1 ? 'אחת ירדה' : `${down} ירדו`, tone: 'down' as const }] : []),
+    ...(up + down > 0 ? [{ text: today ? ' היום.' : ' ביום המסחר האחרון.' }] : []),
+  ],
   watchlistEmpty: 'רשימת המעקב ריקה. אפשר לחפש חברה ולהוסיף אותה.',
   watchlistFailed: 'לא ניתן היה לטעון את רשימת המעקב. אפשר לרענן את העמוד ולנסות שוב.',
   watchlistAdd: (ticker) => `הוספת ${ticker} לרשימת המעקב`,

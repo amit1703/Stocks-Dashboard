@@ -4,7 +4,9 @@ import { useState, type JSX } from 'react';
 import type { WatchlistItem } from '@/src/contract/types';
 import { formatDay } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
+import { isOfToday, movesOf } from '@/src/ui/home/today';
 import { useStored } from '@/src/ui/technical/useStored';
+import { LABEL, Sentence, TITLE } from './type';
 import { Segmented } from './ViewControls';
 import { useOwnSetups } from './useOwnSetups';
 import { newestPriceDay, useWatchlistItems } from './useWatchlistItems';
@@ -56,42 +58,51 @@ export function WatchlistPanel(): JSX.Element {
   const pricesDay = newestPriceDay(items ?? []);
   const shown = sorted(items ?? [], sort ?? 'mine');
   const canOrder = sort === 'mine' && shown.length > 1;
+  const moves = movesOf(items ?? []);
+  const up = moves.filter(({ price }) => price!.change! > 0).length;
 
   return (
     <section aria-labelledby="watchlist-heading">
-      <h1 id="watchlist-heading" className="text-5xl font-semibold tracking-tight sm:text-6xl">{t.watchlist}</h1>
-      <p className="mt-3 max-w-[60ch] text-muted">{t.watchlistIntro}</p>
+      {/* The name of the screen is small, and the largest words say what happened in the list. */}
+      <p className={`flex min-h-5 flex-wrap gap-x-1.5 ${LABEL}`}>
+        {items && items.length > 0 && (
+          <>
+            <span>{t.watchlist}</span>
+            <span role="status" className="font-normal tracking-normal">
+              <span aria-hidden="true">· </span>{updating ? t.watchlistUpdating : pricesDay && t.watchlistPrices(formatDay(pricesDay, lang))}
+            </span>
+          </>
+        )}
+      </p>
+      {/* Hidden while the list is on its way, so that one title does not replace another before the eyes. */}
+      <h1 id="watchlist-heading" className={`mt-2.5 max-w-[22em] ${TITLE} lg:text-[48px] ${items || error ? '' : 'invisible'}`}>
+        {items && items.length > 0 ? <Sentence pieces={t.watchlistTitle(items.length, up, moves.length - up, isOfToday(items))} /> : t.watchlist}
+      </h1>
+      {error && <p role="alert" className="mt-6 text-warn">{error}</p>}
+      {items?.length === 0 && <p className="mt-6 text-lg text-muted">{t.watchlistEmpty}</p>}
       {shown.length > 1 && (
-        <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 md:mt-12">
           <Segmented label={t.sortBy} options={SORTS.map((value) => ({ value, label: t.sorts[value] }))} value={sort ?? 'mine'} onChange={setSort} />
           {canOrder && (
-            <button type="button" onClick={() => setOrdering(!ordering)} className="cursor-pointer py-2 text-sm text-muted underline hover:text-text">
+            <button type="button" onClick={() => setOrdering(!ordering)} className="cursor-pointer py-2 text-sm text-muted hover:text-text">
               {ordering ? t.orderDone : t.changeOrder}
             </button>
           )}
         </div>
       )}
-      <div className="mt-4">
-        {items && items.length > 0 && (
-          <p role="status" className="min-h-5 text-sm text-muted">{updating ? t.watchlistUpdating : pricesDay && t.watchlistPrices(formatDay(pricesDay, lang))}</p>
-        )}
-        {error && <p role="alert" className="py-4 text-warn">{error}</p>}
-        {!items && !error && <p className="py-6 text-muted">{t.loading}</p>}
-        {items?.length === 0 && <p className="py-6 text-lg">{t.watchlistEmpty}</p>}
-        {shown.length > 0 && (
-          <ul className={`-mx-4 mt-2 ${canOrder && ordering ? '' : 'gap-x-12 xl:grid xl:grid-cols-2'}`}>
-            {shown.map((item, i) => (
-              <WatchlistRow
-                key={item.ticker} item={item} setup={setups[item.ticker]} pricesDay={pricesDay} onRemove={() => remove(item.ticker)}
-                move={canOrder && ordering ? {
-                  up: i > 0 ? () => swap(i, i - 1) : undefined,
-                  down: i < shown.length - 1 ? () => swap(i, i + 1) : undefined,
-                } : undefined}
-              />
-            ))}
-          </ul>
-        )}
-      </div>
+      {shown.length > 0 && (
+        <ul className={`border-b border-line ${shown.length > 1 ? 'mt-3' : 'mt-8 md:mt-12'}`}>
+          {shown.map((item, i) => (
+            <WatchlistRow
+              key={item.ticker} item={item} setup={setups[item.ticker]} pricesDay={pricesDay} onRemove={() => remove(item.ticker)}
+              move={canOrder && ordering ? {
+                up: i > 0 ? () => swap(i, i - 1) : undefined,
+                down: i < shown.length - 1 ? () => swap(i, i + 1) : undefined,
+              } : undefined}
+            />
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

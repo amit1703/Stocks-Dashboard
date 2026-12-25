@@ -7,15 +7,10 @@ import { formatDay, formatToday } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import { Sparkline, toneOf } from '@/src/ui/shell/Sparkline';
-import { aboutToday, timeOfDay, type Piece } from './today';
+import { Sentence, TITLE } from '@/src/ui/shell/type';
+import { aboutToday, timeOfDay } from './today';
 
 const VALUE = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const TONES = { up: 'font-medium text-pos', down: 'font-medium text-neg', name: 'font-medium text-text' };
-
-/** A sentence about the day. Only what went up or down, or a name, stands out in it. */
-const Sentence = ({ pieces }: { pieces: Piece[] }): JSX.Element => (
-  <>{pieces.map(({ text, tone }, i) => (tone ? <bdi key={i} className={TONES[tone]}>{text}</bdi> : text))}</>
-);
 
 /** How a large index moved on the last trading day, on one line. */
 function Index({ index: { id, value, change, trend } }: { index: MarketIndex }): JSX.Element {
@@ -59,7 +54,7 @@ export function Welcome({ items, ready = true }: { items: WatchlistItem[]; ready
         <p className="text-sm text-muted md:text-[15px]">
           {formatToday(now ?? new Date(0), lang)}{main && <><span aria-hidden="true"> · </span>{greeting}</>}
         </p>
-        <h1 className="mt-2.5 max-w-[20em] text-[31px] leading-[1.16] font-light tracking-[-0.015em] text-balance sm:text-[40px] md:mt-3.5 lg:text-[56px]">
+        <h1 className={`mt-2.5 max-w-[20em] ${TITLE} md:mt-3.5 lg:text-[56px]`}>
           {main ? <Sentence pieces={main} /> : greeting}
         </h1>
         {rest.length > 0 && (

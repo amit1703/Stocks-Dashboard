@@ -16,7 +16,8 @@ export function Segmented<T extends string | number>({ label, options, value, on
   label: string; options: Option<T>[]; value: T; onChange: (value: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-full bg-panel p-1">
+    // Words in a row, and the chosen one is the bright one: no frame, so that a row of choices is as quiet as a line of text.
+    <div role="group" aria-label={label} className="inline-flex flex-wrap gap-x-5">
       {options.map((option) => (
         <button
           key={option.value}
@@ -24,7 +25,7 @@ export function Segmented<T extends string | number>({ label, options, value, on
           aria-pressed={option.value === value}
           disabled={option.disabled}
           onClick={() => onChange(option.value)}
-          className="cursor-pointer rounded-full px-3.5 py-1 text-sm text-muted hover:text-text disabled:cursor-default disabled:opacity-50 aria-pressed:bg-panel-border aria-pressed:text-text"
+          className="cursor-pointer py-2 text-sm text-muted hover:text-text disabled:cursor-default disabled:opacity-50 aria-pressed:font-semibold aria-pressed:text-text"
         >
           {option.label}
         </button>

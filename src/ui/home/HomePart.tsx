@@ -1,9 +1,7 @@
 import Link from 'next/link';
 import type { JSX, ReactNode } from 'react';
 import { Icon } from '@/src/ui/shell/icons';
-
-/** A small title over a part of a page: it names the part and leaves the size to what is in it. */
-export const LABEL = 'text-[13px] font-semibold tracking-[0.05em] text-muted';
+import { LABEL } from '@/src/ui/shell/type';
 
 /** A row of a part: a thin line above it, and a soft surface under the pointer. */
 export const ROW = '-mx-3 flex gap-x-4 rounded-xl px-3 py-3.5 hover:bg-panel';
