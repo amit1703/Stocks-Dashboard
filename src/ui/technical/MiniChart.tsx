@@ -15,7 +15,7 @@ export function MiniChart({ closes, guide, label }: { closes: number[]; guide: (
   const points = (line: (number | null)[]) => line.flatMap((value, i) => (value === null ? [] : `${x(i).toFixed(1)},${y(value).toFixed(1)}`)).join(' ');
   const shared = { fill: 'none', vectorEffect: 'non-scaling-stroke', strokeLinejoin: 'round' } as const;
   return (
-    <svg role="img" aria-label={label} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className="block h-28 w-full">
+    <svg role="img" aria-label={label} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className="block size-full">
       {guide && <polyline points={points(guide)} {...shared} stroke="var(--muted)" strokeWidth={1.5} strokeDasharray="5 4" />}
       <polyline points={points(closes)} {...shared} stroke="#338ced" strokeWidth={2} />
     </svg>
