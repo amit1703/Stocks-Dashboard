@@ -2,14 +2,12 @@
 
 import { useEffect, useState, type JSX } from 'react';
 import { formatChange } from '@/src/contract/format';
-import type { MarketIndex, WatchlistItem } from '@/src/contract/types';
+import type { MarketIndex } from '@/src/contract/types';
 import { formatDay, formatToday } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
-import { LoadingTitle } from '@/src/ui/shell/LoadingRows';
 import { Sparkline, toneOf } from '@/src/ui/shell/Sparkline';
-import { Sentence, TITLE } from '@/src/ui/shell/type';
-import { aboutToday, timeOfDay } from './today';
+import { timeOfDay } from './today';
 
 const VALUE = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
@@ -28,11 +26,10 @@ function Index({ index: { id, value, change, trend } }: { index: MarketIndex }):
 }
 
 /**
- * The top of the home page. The largest words are what happened in the watchlist, and the greeting stands above them
- * with the day. Without anything to say about the watchlist, the greeting is the title. Under them: the next report, and
- * the market on one line. ready: false while the watchlist is on its way, so that one title does not replace another.
+ * The top of the home page: the day and the greeting on one small line, and the market on one line under it.
+ * Nothing here is large and nothing is said about the watchlist, so that the lists themselves start high on the screen.
  */
-export function Welcome({ items, ready = true }: { items: WatchlistItem[]; ready?: boolean }): JSX.Element {
+export function Welcome(): JSX.Element {
   const lang = useLang();
   const t = useMessages();
   const [now, setNow] = useState<Date | null>(null);   // the server does not know the reader's clock
@@ -47,27 +44,13 @@ export function Welcome({ items, ready = true }: { items: WatchlistItem[]; ready
     return () => { active = false; };
   }, []);
 
-  const greeting = t.home.greetings[timeOfDay(now?.getHours() ?? 12)];
-  const [main, ...rest] = now ? aboutToday(items, t.home, lang, now.getTime()) : [];
   return (
     <div>
-      <div className="relative">
-        {!(now && ready) && <LoadingTitle label />}
-        <div className={now && ready ? '' : 'invisible'}>
-          <p className="text-sm text-muted md:text-[15px]">
-            {formatToday(now ?? new Date(0), lang)}{main && <><span aria-hidden="true"> · </span>{greeting}</>}
-          </p>
-          <h1 className={`mt-2.5 max-w-[20em] ${TITLE} md:mt-3.5 lg:text-[56px]`}>
-            {main ? <Sentence pieces={main} /> : greeting}
-          </h1>
-          {rest.length > 0 && (
-            <p className="mt-3 text-[17px] text-muted md:mt-4 md:text-[21px]">
-              {rest.map((pieces, i) => <span key={i}>{i > 0 && ' '}<Sentence pieces={pieces} /></span>)}
-            </p>
-          )}
-        </div>
-      </div>
-      <section aria-label={t.marketTitle} className="mt-6 flex min-h-7 flex-wrap items-center gap-x-6 gap-y-3.5 md:mt-10 md:gap-x-12">
+      {/* It holds its place, hidden, until the page knows the clock of the reader. */}
+      <h1 className={`text-sm text-muted md:text-[15px] ${now ? '' : 'invisible'}`}>
+        {formatToday(now ?? new Date(0), lang)}<span aria-hidden="true"> · </span>{t.home.greetings[timeOfDay(now?.getHours() ?? 12)]}
+      </h1>
+      <section aria-label={t.marketTitle} className="mt-4.5 flex min-h-7 flex-wrap items-center gap-x-6 gap-y-3.5 md:mt-7 md:gap-x-12">
         {indexes?.length === 0 && <p className="text-muted">{t.marketFailed}</p>}
         {indexes && indexes.length > 0 && (
           <>

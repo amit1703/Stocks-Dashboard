@@ -1,6 +1,6 @@
 import { loadSamplePage } from '@/fixtures';
 import type { CardId } from '@/src/contract/ids';
-import { axisTicks, formatTick, stackScales, toChartRows, visibleCount } from './chartData';
+import { axisTicks, formatTick, sharedTicks, toChartRows, visibleCount } from './chartData';
 
 const nvda = loadSamplePage('NVDA')!.quarterly;
 const card = (id: CardId) => nvda.cards.find((c) => c.id === id)!;
@@ -54,12 +54,27 @@ describe('axisTicks', () => {
   });
 });
 
-test('stackScales keeps the lower scale in a strip under the upper one', () => {
-  const { domain, toPlot } = stackScales([-50, 0, 50, 100], [-0.2, 0, 0.2, 0.4]);
-  expect(domain[1]).toBe(100);
-  expect(toPlot(-0.2)).toBeCloseTo(domain[0]);
-  expect(toPlot(0.4)).toBeLessThan(-50);
-  expect(toPlot(0.4)).toBeGreaterThan(toPlot(0));
+describe('sharedTicks', () => {
+  test('two scales in one plot have the same number of steps, both from zero, and each covers its values', () => {
+    const { left, right } = sharedTicks([10e9, 65e9, null], [0.4, 2.7]);
+    expect(right).toHaveLength(left.length);
+    expect([left[0], right[0]]).toEqual([0, 0]);
+    expect(left.at(-1)).toBeGreaterThanOrEqual(65e9);
+    expect(right.at(-1)).toBeGreaterThanOrEqual(2.7);
+  });
+
+  test('a line that goes under zero over bars that do not: zero is on the same grid line of both', () => {
+    const { left, right } = sharedTicks([20, 73], [-0.2, 2.6]);
+    expect(right).toHaveLength(left.length);
+    expect(right[0]).toBeLessThanOrEqual(-0.2);
+    expect(right.indexOf(0)).toBeGreaterThan(0);
+    expect(left.indexOf(0)).toBe(right.indexOf(0));
+  });
+
+  test('a scale without figures leaves the other as it would be alone', () => {
+    expect(sharedTicks([10, 73], [null]).left).toEqual(axisTicks([10, 73]));
+    expect(sharedTicks([-300, 900], []).left).toEqual(axisTicks([-300, 900]));
+  });
 });
 
 test('formatTick drops an empty decimal part', () => {

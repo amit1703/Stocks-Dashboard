@@ -129,6 +129,27 @@ test('a line with a gap has a point on every figure, and its note names the meas
   expect(card).toHaveTextContent('No figure was published for Diluted EPS in Q4 FY24, Q4 FY25.');
 });
 
+test('a measure on another scale is a line over the bars, and the two scales share their grid lines', () => {
+  show(sample('NVDA'));
+  const card = screen.getByTestId('card-earnings');
+  const [left, right] = [...card.querySelectorAll('.recharts-yAxis-tick-labels')].map((axis) => [...axis.querySelectorAll('.recharts-cartesian-axis-tick-value')]);
+  expect(left[0]).toHaveTextContent('$0');
+  expect(right[0]).toHaveTextContent('$0.00');
+  expect(right.map((tick) => tick.getAttribute('y'))).toEqual(left.map((tick) => tick.getAttribute('y')));
+  // Over the bars, and not in a strip under them: the last point of the line stands above the zero line.
+  const last = [...card.querySelectorAll('.recharts-line-dots circle')].at(-1)!;
+  expect(Number(last.getAttribute('cy'))).toBeLessThan(Number(left[0].getAttribute('y')));
+});
+
+test('a tick under zero that is there only for the other scale has no label', () => {
+  show(sample('NVDA'));
+  const [left, right] = [...screen.getByTestId('card-inventory').querySelectorAll('.recharts-yAxis-tick-labels')]
+    .map((axis) => [...axis.querySelectorAll('.recharts-cartesian-axis-tick-value')].map((tick) => tick.textContent));
+  // Growth went under zero, and inventory cannot.
+  expect(right[0]).toBe('-100%');
+  expect(left.slice(0, 2)).toEqual(['', '$0']);
+});
+
 test('a possible unadjusted split is marked on the chart and named under it', () => {
   const page = sample('NVDA');
   const shares = page.quarterly.cards.find((c) => c.id === 'shares')!;

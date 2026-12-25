@@ -25,12 +25,10 @@ export function LoadingRows({ rows = 3, className = '' }: { rows?: number; class
 /**
  * Grey bars in the place of the largest words of a screen while they are on their way. It lies over the top of the
  * element around it, which holds the words themselves, hidden, so that nothing moves when they arrive.
- * label: also a small bar for the small line that stands above the words.
  */
-export function LoadingTitle({ label = false }: { label?: boolean }): JSX.Element {
+export function LoadingTitle(): JSX.Element {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0">
-      {label && <span className="skeleton mt-0.5 mb-3.5 block h-3.5 w-36" />}
       <span className="skeleton block h-8 w-[min(34rem,85%)] sm:h-10 lg:h-12" />
     </div>
   );

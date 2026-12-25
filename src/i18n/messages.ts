@@ -5,10 +5,10 @@ import { FAIR_MARGIN, GOOD_MARGIN, type Check, type CheckResult, type Concern, t
 import type { ShortTerm, VolumeState, YearPlace } from '@/src/technical/outlook';
 import type { SetupEvent, SetupGroup } from '@/src/technical/setups';
 import { STRONG_VOLUME, type CandleSourceId, type Channel, type Level, type Timeframe, type TrendLine, type TrendState } from '@/src/technical/types';
+import type { Piece } from '@/src/ui/shell/type';
 import type { KeyLineRole } from '@/src/ui/technical/chartModel';
 import type { OverlaySwitch } from '@/src/ui/technical/overlays';
 import type { AddError, Mood } from '@/src/voices/types';
-import type { Piece } from '@/src/ui/home/today';
 import { isolate, isolateLatin, settingLine } from './bidi';
 import { periodLabel } from './labels';
 import type { Lang } from './lang';
@@ -60,15 +60,6 @@ const en = {
   home: {
     menu: 'Home',
     greetings: { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening' },
-    /** Lines about the day, in pieces, because the words for up and down are coloured. today: false when the last trading day is over. */
-    listMoved: (up: number, down: number, today: boolean): Piece[] => [
-      { text: 'In your watchlist ' },
-      ...(up > 0 ? [{ text: `${up} rose`, tone: 'up' as const }] : []), ...(up > 0 && down > 0 ? [{ text: ' and ' }] : []),
-      ...(down > 0 ? [{ text: `${down} fell`, tone: 'down' as const }] : []), { text: today ? ' today.' : ' on the last trading day.' },
-    ],
-    nextReport: (company: string, when: string): Piece[] => [
-      { text: 'Next report: ' }, { text: company, tone: 'name' }, { text: `, ${when}.` },
-    ],
     movers: (today: boolean): string => (today ? 'Your watchlist today' : 'Your watchlist'),
     moversMore: 'Watchlist',
     noMovers: 'No prices yet for the companies in your watchlist.',
@@ -89,14 +80,6 @@ const en = {
 
   watchlist: 'Watchlist',
   watchlistShort: 'Watchlist',   // under an icon, in the bar of a phone
-  /** The title of the watchlist screen, in pieces, because the words for up and down are coloured. today: false when the last trading day is over. */
-  watchlistTitle: (count: number, up: number, down: number, today: boolean): Piece[] => [
-    { text: count === 1 ? '1 stock in your watchlist.' : `${count} stocks in your watchlist.` },
-    ...(up + down > 0 ? [{ text: ' ' }] : []),
-    ...(up > 0 ? [{ text: `${up} rose`, tone: 'up' as const }] : []), ...(up > 0 && down > 0 ? [{ text: ' and ' }] : []),
-    ...(down > 0 ? [{ text: `${down} fell`, tone: 'down' as const }] : []),
-    ...(up + down > 0 ? [{ text: today ? ' today.' : ' on the last trading day.' }] : []),
-  ],
   watchlistEmpty: 'Your watchlist is empty. Search for a company to add it.',
   watchlistFailed: 'Could not load your watchlist. Reload the page to try again.',
   watchlistAdd: (ticker: string) => `Add ${ticker} to watchlist`,
@@ -659,14 +642,6 @@ const he: Messages = {
   home: {
     menu: 'בית',
     greetings: { morning: 'בוקר טוב', afternoon: 'צהריים טובים', evening: 'ערב טוב' },
-    listMoved: (up, down, today) => [
-      { text: 'ברשימה שלך ' },
-      ...(up > 0 ? [{ text: up === 1 ? 'מניה אחת עלתה' : `${up} מניות עלו`, tone: 'up' as const }] : []), ...(up > 0 && down > 0 ? [{ text: down === 1 ? ' ו' : ' ו-' }] : []),
-      ...(down > 0 ? [{ text: down === 1 ? (up > 0 ? 'אחת ירדה' : 'מניה אחת ירדה') : `${down}${up > 0 ? '' : ' מניות'} ירדו`, tone: 'down' as const }] : []), { text: today ? ' היום.' : ' ביום המסחר האחרון.' },
-    ],
-    nextReport: (company, when) => [
-      { text: 'הדוח הבא: ' }, { text: company, tone: 'name' }, { text: `, ${when}.` },
-    ],
     movers: (today) => (today ? 'הרשימה שלך היום' : 'הרשימה שלך'),
     moversMore: 'לרשימה',
     noMovers: 'עדיין אין מחירים לחברות שבמעקב.',
@@ -687,13 +662,6 @@ const he: Messages = {
 
   watchlist: 'רשימת מעקב',
   watchlistShort: 'מעקב',
-  watchlistTitle: (count, up, down, today) => [
-    { text: count === 1 ? 'מניה אחת במעקב.' : `${count} מניות במעקב.` },
-    ...(up + down > 0 ? [{ text: ' ' }] : []),
-    ...(up > 0 ? [{ text: up === 1 ? 'אחת עלתה' : `${up} עלו`, tone: 'up' as const }] : []), ...(up > 0 && down > 0 ? [{ text: down === 1 ? ' ו' : ' ו-' }] : []),
-    ...(down > 0 ? [{ text: down === 1 ? 'אחת ירדה' : `${down} ירדו`, tone: 'down' as const }] : []),
-    ...(up + down > 0 ? [{ text: today ? ' היום.' : ' ביום המסחר האחרון.' }] : []),
-  ],
   watchlistEmpty: 'רשימת המעקב ריקה. אפשר לחפש חברה ולהוסיף אותה.',
   watchlistFailed: 'לא ניתן היה לטעון את רשימת המעקב. אפשר לרענן את העמוד ולנסות שוב.',
   watchlistAdd: (ticker) => `הוספת ${ticker} לרשימת המעקב`,
