@@ -203,10 +203,11 @@ const en = {
   marketFailed: 'The state of the market is not available right now.',
   mood: {
     title: 'The mood of the market',
-    vix: 'Fear index (VIX)',
+    vix: 'Expected volatility (VIX)',
     /** share: of the days of the last year on which the index closed lower, 0 to 1. */
     vixAgainstYear: (share: number) => (share >= 0.5 ? `Higher than on ${Math.round(share * 100)}% of days in the past year` : `Lower than on ${Math.round((1 - share) * 100)}% of days in the past year`),
     vixMeaning: 'The VIX shows how large the moves are that options traders expect in the S&P 500. It rises when they are afraid.',
+    elsewhere: 'Other measures, with their numbers on their own sites:',
     fearGreed: 'Fear & Greed on CNN',
     aaii: 'Weekly investor survey by AAII',
   },
@@ -795,9 +796,10 @@ const he: Messages = {
   marketFailed: 'מצב השוק לא זמין כרגע.',
   mood: {
     title: 'מצב הרוח בשוק',
-    vix: 'מדד הפחד (VIX)',
+    vix: 'תנודתיות צפויה (VIX)',
     vixAgainstYear: (share) => (share >= 0.5 ? `גבוה יותר מאשר ב-${Math.round(share * 100)}% מהימים בשנה האחרונה` : `נמוך יותר מאשר ב-${Math.round((1 - share) * 100)}% מהימים בשנה האחרונה`),
     vixMeaning: 'ה-VIX מראה כמה גדולות התנודות שסוחרי האופציות מצפים להן ב-S&P 500. הוא עולה כשהם חוששים.',
+    elsewhere: 'מדדים אחרים, שהמספר שלהם מופיע רק באתר שלהם:',
     fearGreed: 'Fear & Greed באתר CNN',
     aaii: 'סקר המשקיעים השבועי של AAII',
   },

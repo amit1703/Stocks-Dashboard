@@ -404,7 +404,7 @@
   {
     "id": "vix",
     "term": "VIX",
-    "short": "The fear index: how large the moves are that traders expect in the S&P 500.",
+    "short": "How large the moves are that traders expect in the S&P 500.",
     "long": "It is calculated from the prices of options on the S&P 500, and looks about 30 days ahead. It rises when traders are afraid, usually while stocks fall. It speaks of the size of the moves and not of their direction."
   },
   {

@@ -50,12 +50,14 @@ export function MarketMood({ updatedAt }: { updatedAt?: string | null }): JSX.El
         ))}
         {vix && <Figure name={t.mood.vix} value={vix.value.toFixed(1)} note={`${t.mood.vixAgainstYear(vix.yearShare)} · ${formatDay(vix.asOf, lang)}`} />}
       </dl>
-      <p className="mt-4 text-[13px] text-faint">
-        {vix && <>{t.mood.vixMeaning}{' '}</>}
+      {vix && <p className="mt-4 text-[13px] text-faint">{t.mood.vixMeaning}</p>}
+      {/* Apart from the VIX and said to be elsewhere, so that its number is not read as one of these. */}
+      <p className="mt-1.5 text-[13px] text-faint">
+        {t.mood.elsewhere}{' '}
         {ELSEWHERE.map(({ id, url }, i) => (
           <span key={id}>
             {i > 0 && ' · '}
-            <a href={url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-text">{t.mood[id]}</a>
+            <a href={url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-text">{t.mood[id]}<span aria-hidden="true"> {lang === 'he' ? '↖' : '↗'}</span></a>
           </span>
         ))}
       </p>
