@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { parseFilings } from './filings';
+import { parseFilings, parseResultsTimes } from './filings';
 import { rankStories } from './rank';
 import { parseRss } from './rss';
 import { idOf } from './sources';
@@ -49,6 +49,15 @@ test('filings get a readable title and link, and insider trades are left out', (
   expect(items.map((item) => item.title)).toEqual([
     'NVIDIA CORP: Executive or board change (8-K)', 'NVIDIA CORP: Quarterly report (10-Q, amended)']);
   expect(items[0].url).toBe('https://www.sec.gov/Archives/edgar/data/1045810/0001261/a.htm');
+});
+
+test('results are the 8-K filings with item 2.02', () => {
+  const recent = {
+    accessionNumber: ['1', '2', '3', '4'], primaryDocument: ['a', 'b', 'c', 'd'],
+    acceptanceDateTime: ['2026-11-18T21:20:00.000Z', '2026-11-18T21:25:00.000Z', '2026-09-01T10:00:00.000Z', '2026-08-26T20:20:00.000Z'],
+    form: ['8-K', '10-Q', '8-K', '8-K'], items: ['2.02,9.01', '', '5.02', '2.02'],
+  };
+  expect(parseResultsTimes({ filings: { recent } })).toEqual(['2026-11-18T21:20:00.000Z', '2026-08-26T20:20:00.000Z']);
 });
 
 test('one article in two feeds has one id', () => {

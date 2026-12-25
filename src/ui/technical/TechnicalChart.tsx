@@ -2,21 +2,22 @@
 
 import {
   CandlestickSeries, createChart, createSeriesMarkers, HistogramSeries, LineSeries, LineStyle, TickMarkType,
-  type AutoscaleInfo, type IChartApi, type ISeriesApi, type ISeriesMarkersPluginApi, type MouseEventParams, type SeriesType,
+  type IChartApi, type ISeriesApi, type ISeriesMarkersPluginApi, type MouseEventParams, type SeriesType,
   type Time, type UTCTimestamp,
 } from 'lightweight-charts';
 import { useEffect, useMemo, useRef, type JSX } from 'react';
 import type { Lang } from '@/src/i18n/lang';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import type { Candle, LineId, TechnicalPageData, Timeframe } from '@/src/technical/types';
-import { buildChartModel, roomForLine, type ModelPoint, type Pane } from './chartModel';
-import { LINE_STYLE, type OverlaySwitch } from './overlays';
+import { buildChartModel, type ModelPoint, type Pane } from './chartModel';
+import { LINE_STYLE, OVERLAY_COLORS, type OverlaySwitch } from './overlays';
+import { EARNINGS_ID, EarningsPrimitive } from './EarningsPrimitive';
 import { LevelsPrimitive } from './LevelsPrimitive';
 import { PROFILE_ID, ProfilePrimitive } from './ProfilePrimitive';
 import { formatBarTime, formatTick } from './time';
 
-/** Most of the screen, so that the candles are large and the figures above them stay in view. */
-export const CHART_HEIGHT = 'h-[560px] md:h-[clamp(640px,82vh,1000px)]';
+/** What the top bar and the two rows above the chart leave of the screen, so that all of it is seen at once. */
+export const CHART_HEIGHT = 'h-[560px] md:h-[clamp(600px,calc(100vh-196px),1000px)]';
 
 const FIRST_VIEW: Record<Timeframe, number> = { '1d': 250, '4h': 120, '1h': 70 };
 /** Narrower than this a candle cannot be read, so a phone starts with fewer of them. */
@@ -37,6 +38,7 @@ interface Drawn {
   candles: ISeriesApi<'Candlestick'>;
   levels: LevelsPrimitive;
   profile: ProfilePrimitive;
+  earnings: EarningsPrimitive;
   pivots: ISeriesMarkersPluginApi<Time>;
   /** Everything a switch can remove. */
   series: Map<ISeriesApi<SeriesType>, ChartItem>;
@@ -58,9 +60,11 @@ function onEveryCandle([from, to]: ModelPoint[], candles: Candle[]): ModelPoint[
   return candles.slice(first, last + 1).map(({ t }, i) => ({ time: t, value: from.value + ((to.value - from.value) * i) / (last - first) }));
 }
 
-export function TechnicalChart({ page, on, onCandleClick, onItemClick, onHover }: {
+export function TechnicalChart({ page, on, reportedAt, onCandleClick, onItemClick, onHover }: {
   page: TechnicalPageData;
   on: Set<OverlaySwitch>;
+  /** When the company reported its results, in unix seconds. */
+  reportedAt?: number[];
   /** point: where the candle was clicked, in pixels from the top left corner of the chart. */
   onCandleClick?: (candle: Candle, point: { x: number; y: number }) => void;
   /** A click on a line, a level, a bar of volume and so on. Such a click is not a click on a candle. */
@@ -72,7 +76,7 @@ export function TechnicalChart({ page, on, onCandleClick, onItemClick, onHover }
   const container = useRef<HTMLDivElement>(null);
   const drawn = useRef<Drawn | null>(null);
   const shown = useRef<{ candles: Candle[] | null; view: string }>({ candles: null, view: '' });
-  const model = useMemo(() => buildChartModel(page, on), [page, on]);
+  const model = useMemo(() => buildChartModel(page, on, reportedAt), [page, on, reportedAt]);
 
   // The chart's own listeners are set once, and read the latest props from here.
   const latest = useRef({ candles: new Map<number, Candle>(), onCandleClick, onItemClick, onHover });
@@ -109,10 +113,13 @@ export function TechnicalChart({ page, on, onCandleClick, onItemClick, onHover }
     candles.attachPrimitive(profile);
     const levels = new LevelsPrimitive(reach());
     candles.attachPrimitive(levels);
-    drawn.current = { chart, candles, levels, profile, pivots: createSeriesMarkers(candles, []), series: new Map() };
+    const earnings = new EarningsPrimitive(reach());
+    candles.attachPrimitive(earnings);
+    drawn.current = { chart, candles, levels, profile, earnings, pivots: createSeriesMarkers(candles, []), series: new Map() };
 
     const candleAt = (event: MouseEventParams) => latest.current.candles.get(event.time as number) ?? null;
     const itemAt = ({ hoveredInfo }: MouseEventParams): ChartItem | null => {
+      if (hoveredInfo?.objectId === EARNINGS_ID) return { kind: 'overlay', id: 'earnings' };
       if (hoveredInfo?.objectId === PROFILE_ID) return { kind: 'overlay', id: 'volumeProfile' };
       if (hoveredInfo?.sourceKind === 'series-primitive') {
         return typeof hoveredInfo.objectId === 'string' && hoveredInfo.objectId !== '' ? { kind: 'level', id: hoveredInfo.objectId } : null;
@@ -127,6 +134,7 @@ export function TechnicalChart({ page, on, onCandleClick, onItemClick, onHover }
     const tappedItem = ({ point, paneIndex, seriesData }: MouseEventParams): ChartItem | null => {
       if (!point || !drawn.current) return null;
       const inPrice = (paneIndex ?? 0) === 0;
+      if (inPrice && earnings.hitTest(point.x, point.y)) return { kind: 'overlay', id: 'earnings' };
       const level = inPrice ? levels.hitTest(point.x, point.y) : null;
       if (level?.zOrder === 'top') return { kind: 'level', id: level.externalId };
       const bar = seriesData.get(candles) as { high: number; low: number } | undefined;
@@ -172,7 +180,7 @@ export function TechnicalChart({ page, on, onCandleClick, onItemClick, onHover }
 
   useEffect(() => {
     if (!drawn.current) return;
-    const { chart, candles, levels, profile, pivots, series } = drawn.current;
+    const { chart, candles, levels, profile, earnings, pivots, series } = drawn.current;
     const styles = getComputedStyle(container.current!);
     const color = (value: string) => value.replace(/var\((--[\w-]+)\)/, (_, name: string) => styles.getPropertyValue(name).trim());
 
@@ -191,18 +199,8 @@ export function TechnicalChart({ page, on, onCandleClick, onItemClick, onHover }
     const paneIds: Pane[] = ['price'];
     if (model.volume.length > 0) paneIds.push('volume');
     if (model.lines.some((line) => line.pane === 'cci')) paneIds.push('cci');
-    const withCandles = (original: () => AutoscaleInfo | null): AutoscaleInfo | null => {
-      const info = original();
-      const view = chart.timeScale().getVisibleLogicalRange();
-      if (!info?.priceRange || !view) return info;
-      const visible = page.candles.slice(Math.max(0, Math.floor(view.from)), Math.max(0, Math.ceil(view.to) + 1));
-      if (visible.length === 0) return info;
-      const room = roomForLine(
-        { min: info.priceRange.minValue, max: info.priceRange.maxValue },
-        { min: Math.min(...visible.map((c) => c.l)), max: Math.max(...visible.map((c) => c.h)) },
-      );
-      return room && { ...info, priceRange: { minValue: room.min, maxValue: room.max } };
-    };
+    // The price scale follows the candles alone. A 200-week average far from the price would press them flat.
+    const byCandles = () => null;
     const quiet = { lastValueVisible: false, priceLineVisible: false, hitTestTolerance: reach() };
 
     if (model.volume.length > 0) {
@@ -215,7 +213,7 @@ export function TechnicalChart({ page, on, onCandleClick, onItemClick, onHover }
       const added = chart.addSeries(LineSeries, {
         ...quiet, color: color(line.color), lineWidth: line.width, crosshairMarkerVisible: false,
         lineStyle: line.dashed ? LineStyle.Dashed : LineStyle.Solid,
-        ...(line.pane === 'price' && { autoscaleInfoProvider: withCandles }),
+        ...(line.pane === 'price' && { autoscaleInfoProvider: byCandles }),
         ...(line.pane === 'volume' && { priceFormat: { type: 'volume' } }),
         ...(line.pane === 'cci' && { priceFormat: { type: 'price', precision: 0, minMove: 1 } }),
       }, paneIds.indexOf(line.pane));
@@ -238,7 +236,7 @@ export function TechnicalChart({ page, on, onCandleClick, onItemClick, onHover }
     for (const segment of model.segments) {
       const added = chart.addSeries(LineSeries, {
         ...quiet, color: color(segment.color), lineWidth: 1, crosshairMarkerVisible: false,
-        lineStyle: segment.dashed ? LineStyle.Dashed : LineStyle.Solid, autoscaleInfoProvider: withCandles,
+        lineStyle: segment.dashed ? LineStyle.Dashed : LineStyle.Solid, autoscaleInfoProvider: byCandles,
       }, 0);
       added.setData(pointsOf(onEveryCandle(segment.data, page.candles)));
       series.set(added, { kind: 'overlay', id: segment.overlay });
@@ -248,6 +246,7 @@ export function TechnicalChart({ page, on, onCandleClick, onItemClick, onHover }
       { background: color('var(--bg)'), font: `500 12px ${styles.fontFamily}` },
     );
     profile.setCandles(model.profile, { up: color('var(--candle-up)59'), down: color('var(--muted)66') });
+    earnings.setMarks(model.earnings, { color: OVERLAY_COLORS.earnings, background: color('var(--bg)'), fontFamily: styles.fontFamily });
     pivots.setMarkers(model.markers.map(({ time, side }) => ({
       time: time as UTCTimestamp, position: side === 'high' ? 'aboveBar' as const : 'belowBar' as const,
       shape: side === 'high' ? 'arrowDown' as const : 'arrowUp' as const, color: color('var(--text)'), size: 0.6,
