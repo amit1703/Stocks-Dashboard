@@ -4,7 +4,6 @@ import { sampleEarnings, sampleOpinion, samplePage } from '@/fixtures/technical/
 import { companyName } from '@/src/companies/names';
 import type { Notice } from '@/src/contract/types';
 import type { Lang } from '@/src/i18n/lang';
-import { DEFAULT_MODEL, geminiClient, type Generate } from '@/src/news/gemini';
 import { getCachedAnyAge, putCached } from '@/src/store/cache';
 import { CandlesUnavailableError, type StoredCandles } from '@/src/store/candles';
 import * as store from '@/src/store/marks';
@@ -20,6 +19,7 @@ import {
   type TechSettings, type Timeframe,
 } from '@/src/technical/types';
 import { forEachLimited, once, withPatience } from './cached';
+import { NoGeminiKeyError, readingDeps, type ReadingDeps } from './gemini';
 import { ensureTickers, formatDay, isFixtureMode, liveDeps, UpstreamUnavailableError, type LiveDeps } from './live';
 import { candlesOf } from './prices';
 import { loadResultsTimes } from './reports';
@@ -32,13 +32,6 @@ export class TechnicalNotFoundError extends Error {
   constructor(ticker: string) {
     super(`No price history for ticker ${ticker}`);
     this.name = 'TechnicalNotFoundError';
-  }
-}
-
-export class NoGeminiKeyError extends Error {
-  constructor() {
-    super('GEMINI_API_KEY is not set');
-    this.name = 'NoGeminiKeyError';
   }
 }
 
@@ -203,21 +196,13 @@ export async function removeMark(ticker: string, id: number, deps?: LiveDeps): P
 
 // ---- AI opinion ----------------------------------------------------------------------------------
 
-export interface OpinionDeps { live: LiveDeps; generate: Generate | null; model: string; }
-
-function opinionDeps(): OpinionDeps {
-  const key = process.env.GEMINI_API_KEY?.trim();
-  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
-  return { live: liveDeps(), generate: key ? geminiClient(key, model) : null, model };
-}
-
 /** The stored reading of the last daily candle, or a new one from the model. */
-export async function getOpinion(ticker: string, lang: Lang, given?: OpinionDeps): Promise<Opinion> {
+export async function getOpinion(ticker: string, lang: Lang, given?: ReadingDeps): Promise<Opinion> {
   if (!given && isFixtureMode()) {
     checkSample(ticker);
     return { ...sampleOpinion, lang };
   }
-  const { live, generate, model } = given ?? opinionDeps();
+  const { live, generate, model } = given ?? readingDeps();
   if (!generate) throw new NoGeminiKeyError();
   const page = await getTechnicalPage(ticker, '1d', DEFAULT_SETTINGS, live);
   const key = JSON.stringify([OPINION_VERSION, page.ticker, lang, page.asOf.t, page.asOf.complete]);

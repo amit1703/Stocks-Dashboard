@@ -33,6 +33,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - **The interesting charts on live prices.** The rules were run on two years of real IBM prices, and the screen was opened with sample prices only. How long 30 stocks take to load from Yahoo Finance is not known.
 - **The Hebrew of the AI reading.** The prompt now asks for no Latin letters, and asks again when some are left. Not tried with the real Gemini since that change.
 - **Gemini's answers.** Summaries and translations are tested only on hand-written answers. With a wrong key, Google's real answer was received and explained on the page. The quality of the Hebrew, the time an answer takes and the limits of the free tier are unknown until a key is added.
+- **The AI summary of the reports.** Tested only on hand-written answers, because the Gemini key is on the owner's Mac.
 - Live answers from Finnhub's news. Prices no longer come from it.
 - **The watchlist and the valuation card on live prices.** They now read the candles of the Technical screen. Yahoo Finance could not be reached where this was built, so it was opened with sample prices only.
 - The report calendar with a real key. Its format was checked on Alpha Vantage's public demo answer, which lists about 2,300 companies, among them AMD, MSFT, NBIS and TSM but not NVDA.

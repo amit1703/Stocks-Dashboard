@@ -7,6 +7,7 @@ import { CompanyHeader } from '@/src/ui/shell/CompanyHeader';
 import { Notices } from '@/src/ui/shell/Notices';
 import { viewFromQuery } from '@/src/ui/shell/paths';
 import { SetupNeeded } from '@/src/ui/shell/SetupNeeded';
+import { ReviewCard } from '@/src/ui/stock/ReviewCard';
 import { StockView } from './StockView';
 import { tickerFromParam } from './tickerFromParam';
 
@@ -33,6 +34,7 @@ export default async function StockPage({ params, searchParams }: Props) {
   const page = await load(tickerFromParam((await params).ticker));
   if (!page) return <SetupNeeded />;
   const { view, range } = viewFromQuery((await searchParams) ?? {});
+  const hasResults = page.quarterly.periods.length > 0 || page.annual.periods.length > 0;
   return (
     <main className="mx-auto max-w-[1760px] space-y-6 px-5 pb-24 sm:px-8 xl:px-12">
       <CompanyHeader page={page} />
@@ -40,6 +42,7 @@ export default async function StockPage({ params, searchParams }: Props) {
       {/* The key resets the view and range when moving from one company to another. */}
       <StockView
         key={page.company.ticker} page={page} initialView={view} initialRange={range}
+        review={hasResults && <ReviewCard ticker={page.company.ticker} />}
         news={<CompanyNews ticker={page.company.ticker} />}
       />
     </main>

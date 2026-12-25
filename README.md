@@ -31,7 +31,7 @@ After a change to `.env.local`, stop it and start it again.
 | `SEC_CONTACT` | A name and email address, sent to the SEC with every request as it requires. The only setting that is needed |
 | `ALPHAVANTAGE_API_KEY` | Quarterly figures of foreign companies, and the days of the next reports. Nebius's quarters work without it |
 | `FINNHUB_API_KEY` | More news about the companies in the watchlist |
-| `GEMINI_API_KEY` | An AI summary for each news category, headlines in Hebrew, and the AI reading on the Technical screen |
+| `GEMINI_API_KEY` | An AI summary for each news category and for the reports of a company, headlines in Hebrew, and the AI reading on the Technical screen |
 | `GEMINI_MODEL` | Another Gemini model than the default, `gemini-3.5-flash-lite` |
 | `TWELVEDATA_API_KEY` | Prices, asked for only when Yahoo Finance does not answer |
 
@@ -62,6 +62,13 @@ In both opening lists and in the search results, a check marks the stocks of you
 `/stock/NVDA` opens with the market cap, 52-week range, next report and valuation multiples, and under them the figures of the latest period, which lead to their charts. Under them are the charts of each question (growth, profitability, cash, balance sheet), two in a row. On a phone each question opens with one chart, and a button opens the others. Which charts belong together, and which comes first, is decided by the order in `src/ui/stock/groups.ts`.
 
 The sentence above a chart says where the company stands without repeating the figures. The rules are in `src/explain/sentences.ts`, and the wording is in `src/explain/phrases.ts`.
+
+Under the charts, a button asks Gemini for a summary of the latest reports: growth, profitability, cash, balance sheet, and what to check next.
+
+- It is written only when you press the button, and is stored until the figures change, so opening the page again costs nothing.
+- The model gets the figures of the last eight quarters as the page shows them. It gets no company name, price or news. Valuation is left out, because it changes every day.
+- A figure that is not in what the model got makes the server ask once more, and a part that is still wrong is left out. Latin letters in a Hebrew answer also make it ask once more. This catches invented figures, not a real figure under the wrong name, so each heading leads to its charts.
+- The prompt is in `src/review/review.ts`; raise `REVIEW_VERSION` with it.
 
 Up to five headlines about the company are at the bottom of this page, and under the chart on the Technical page. They come from the company's SEC filings, Yahoo Finance and Finnhub, also for a company that is not in the watchlist, and are fetched at most every 30 minutes.
 

@@ -11,9 +11,10 @@ import { chartGroups } from '@/src/ui/stock/groups';
 import { MarketTiles, Tiles } from '@/src/ui/stock/Tiles';
 
 const NEWS = 'company-news';
+const REVIEW = 'ai-review';
 
-export function StockView({ page, initialView, initialRange, news }: {
-  page: CompanyPageData; initialView?: View; initialRange?: Range; news?: ReactNode;
+export function StockView({ page, initialView, initialRange, review, news }: {
+  page: CompanyPageData; initialView?: View; initialRange?: Range; review?: ReactNode; news?: ReactNode;
 }): JSX.Element {
   const t = useMessages();
   // Some foreign companies report to the SEC only once a year.
@@ -23,6 +24,7 @@ export function StockView({ page, initialView, initialRange, news }: {
   const { tiles, periods, cards } = page[view];
   const sections = [
     ...chartGroups(cards).map(({ id }) => ({ id, title: t.groups[id] })),
+    ...(review ? [{ id: REVIEW, title: t.review.title }] : []),
     ...(news ? [{ id: NEWS, title: t.news }] : []),
   ];
   const bar = 'bg-bg/90 backdrop-blur';
@@ -48,6 +50,7 @@ export function StockView({ page, initialView, initialRange, news }: {
       />
       <div className="mt-8 space-y-16 lg:col-span-2">
         <CardGrid page={page} view={view} range={range} />
+        {review && <div id={REVIEW} className="scroll-mt-44 lg:scroll-mt-40">{review}</div>}
         {news && <div id={NEWS} className="scroll-mt-44 lg:scroll-mt-40">{news}</div>}
       </div>
     </div>
