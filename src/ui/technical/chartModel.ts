@@ -59,14 +59,15 @@ export interface LevelChoice { price: number; on: boolean; }
 export const isLevelAt = ({ origin, price, low, high }: Level, at: number): boolean => (origin === 'manual' ? at === price : at >= low && at <= high);
 
 /**
- * The levels that matter now: the nearest ones on each side, and every one that the owner added. The list has them all.
+ * The levels that matter now: the nearest ones on each side that are not weak, and every one that the owner added. The list
+ * has them all.
  * A hidden one keeps its turn, so that hiding a level does not bring another onto the chart.
  */
 function nearestLevels({ levels, hiddenLevels: hidden, readout: { close } }: TechnicalPageData): Set<Level> {
-  const near = (kind: Level['kind']) => [...levels, ...hidden].filter((level) => level.kind === kind && level.origin === 'auto')
+  const near = (kind: Level['kind']) => [...levels, ...hidden].filter((level) => level.kind === kind && level.origin === 'auto' && !level.weak)
     .sort((a, b) => Math.abs(a.price - close) - Math.abs(b.price - close)).slice(0, LEVELS_PER_SIDE);
   const chosen = new Set([...near('support'), ...near('resistance')]);
-  return new Set(levels.filter((level) => level.origin === 'manual' || level.kind === 'atPrice' || chosen.has(level)));
+  return new Set(levels.filter((level) => level.origin === 'manual' || (level.kind === 'atPrice' && !level.weak) || chosen.has(level)));
 }
 
 export const keyLineId = ({ price }: KeyLine): string => `key-${price}`;

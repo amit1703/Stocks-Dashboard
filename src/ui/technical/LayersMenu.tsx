@@ -7,7 +7,7 @@ import { formatChange, formatValue } from '@/src/contract/format';
 import type { Candle, Level, Mark, TechnicalPageData, Timeframe } from '@/src/technical/types';
 import { lineFigures } from './CandleFigures';
 import { OverlayHelp } from './help/OverlayHelp';
-import { LEVEL_COLORS, levelNames } from './levelNames';
+import { emptySides, LEVEL_COLORS, levelNames } from './levelNames';
 import { DEFAULT_ON, OVERLAY_COLORS, OVERLAY_IDS, overlaysFor, type OverlaySwitch } from './overlays';
 import { formatAnchor } from './time';
 import { useStored } from './useStored';
@@ -133,12 +133,16 @@ export function LayersMenu({ timeframe, on, onChange, anchors, onRemoveAnchor, b
                           className="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-start text-sm text-muted hover:bg-panel-border disabled:cursor-default aria-pressed:text-text"
                         >
                           <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${isOn && drawn ? '' : 'opacity-25'}`} style={{ background: LEVEL_COLORS[level.kind] }} />
-                          {t.levelKinds[level.kind]}
-                          {names.has(level.id) && level.kind !== 'atPrice' && <Ltr className="text-muted">{names.get(level.id)}</Ltr>}
+                          <span className="whitespace-nowrap">{t.levelKinds[level.kind]}</span>
+                          {names.has(level.id) && level.kind !== 'atPrice' && !level.weak && <Ltr className="text-muted">{names.get(level.id)}</Ltr>}
+                          {level.weak && <span className="text-muted">{t.weak}</span>}
                           <span className="ms-auto"><Ltr>{formatValue(level.price, 'perShare', page.currency)}</Ltr></span>
                           <span className="w-13 text-end text-muted"><Ltr>{formatChange(level.price / page.readout.close - 1, 'pct')}</Ltr></span>
                         </button>
                       </li>
+                    ))}
+                    {emptySides(page).map(({ side, atExtreme }) => (
+                      <li key={side} className="px-2.5 py-1.5 text-sm text-muted">{t.noLevelOn(side, atExtreme)}</li>
                     ))}
                   </ul>
                 )}

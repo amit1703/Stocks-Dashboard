@@ -5,7 +5,7 @@ import { formatChange, formatValue } from '@/src/contract/format';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import type { Level, Mark, TechnicalPageData } from '@/src/technical/types';
-import { LEVEL_COLORS, levelNames } from './levelNames';
+import { emptySides, LEVEL_COLORS, levelNames } from './levelNames';
 import { addMark, removeMark } from './technicalApi';
 import { formatBarDate } from './time';
 import { useMarkChange } from './useMarkChange';
@@ -62,6 +62,7 @@ export function LevelsList({ page, marks, onChanged }: {
               <th scope="row" className="py-2.5 text-start font-medium whitespace-nowrap">
                 <Ltr><span style={{ color: LEVEL_COLORS[level.kind] }}>{names.get(level.id)}</span> {money(level.price)}</Ltr>
                 {level.origin === 'manual' && <span className="font-normal text-muted"> {t.yours}</span>}
+                {level.weak && <span className="block text-xs font-normal text-muted sm:inline sm:text-sm"> {t.weak}</span>}
               </th>
               <td className={cell}><Ltr>{formatChange(level.price / close - 1, 'pct')}</Ltr></td>
               <td
@@ -85,7 +86,7 @@ export function LevelsList({ page, marks, onChanged }: {
           )))}
         </tbody>
       </table>
-      {levels.length === 0 && <p className="mt-3 text-sm text-muted">{t.noLevels}</p>}
+      {emptySides(page).map(({ side, atExtreme }) => <p key={side} className="mt-3 text-sm text-muted">{t.noLevelOn(side, atExtreme)}</p>)}
 
       <form onSubmit={add} className="mt-5 flex flex-wrap items-center gap-2">
         <input

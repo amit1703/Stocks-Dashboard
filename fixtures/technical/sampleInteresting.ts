@@ -1,5 +1,6 @@
 import { loadSamplePage, type SAMPLE_TICKERS } from '@/fixtures';
 import { companyName } from '@/src/companies/names';
+import { assessStrength } from '@/src/strength/strength';
 import type { InterestingCharts, InterestingStock } from '@/src/technical/interesting';
 import { findSetup } from '@/src/technical/setups';
 import { DEFAULT_SETTINGS, type Candle } from '@/src/technical/types';
@@ -33,10 +34,12 @@ const CANDLES: Record<typeof SAMPLE_TICKERS[number], () => Candle[]> = {
 export function sampleInteresting(): InterestingCharts {
   const stocks = Object.entries(CANDLES).flatMap(([ticker, candles]): InterestingStock[] => {
     const setup = findSetup(candles(), { settings: DEFAULT_SETTINGS, marks: [], complete: true });
-    return setup ? [{ ticker, name: companyName(ticker, loadSamplePage(ticker)!.company.name), ...setup, oldPricesT: null, own: OWN.has(ticker) }] : [];
+    const page = loadSamplePage(ticker)!;
+    const strong = assessStrength(page, new Date(page.fetchedAt))?.obstacles.length === 0;
+    return setup ? [{ ticker, name: companyName(ticker, page.company.name), ...setup, oldPricesT: null, own: OWN.has(ticker), strong }] : [];
   });
   return {
-    stocks, ownScanned: OWN.size, scanned: Object.keys(CANDLES).length, failed: [], waiting: 0, sources: ['sample'],
+    stocks, ownScanned: OWN.size, scanned: Object.keys(CANDLES).length, failed: [], waiting: 0, strongWaiting: false, sources: ['sample'],
     asOf: { t: Date.UTC(2026, 11, 24) / 1000, complete: true },
   };
 }

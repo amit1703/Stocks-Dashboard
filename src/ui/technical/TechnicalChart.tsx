@@ -314,7 +314,9 @@ export function TechnicalChart({ page, on, isMain = false, isFull = false, repor
       const { minValue, maxValue } = info.priceRange;
       return { ...info, priceRange: { minValue: Math.min(minValue, ...prices), maxValue: Math.max(maxValue, ...prices) } };
     } });
-    candles.priceScale().applyOptions({ scaleMargins: focused ? { top: 0.14, bottom: 0.14 } : { top: 0.08, bottom: 0.06 } });
+    // A text over the last candles needs room above them.
+    const top = model.setup?.marks.some(({ side }) => side === 'above') ? 0.19 : focused ? 0.14 : 0.08;
+    candles.priceScale().applyOptions({ scaleMargins: { top, bottom: focused ? 0.14 : 0.06 } });
     chart.panes().forEach((pane, i) => { if (paneIds[i]) pane.setStretchFactor(STRETCH[paneIds[i]]); });
 
     // Another stock or timeframe starts at its newest candles. Anything else keeps the place the reader scrolled to.
