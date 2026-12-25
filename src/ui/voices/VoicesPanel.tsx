@@ -11,8 +11,9 @@ import { LoadingRows, LoadingTitle } from '@/src/ui/shell/LoadingRows';
 import { stockPath } from '@/src/ui/shell/paths';
 import { LABEL, Sentence, TITLE } from '@/src/ui/shell/type';
 import type { Mood, Point, VoicePerson, VoicesPage } from '@/src/voices/types';
-import { AddLink, sendLink, type AddKind } from './AddLink';
+import { AddLink, type AddKind } from './AddLink';
 import { Credit, MOOD_COLOR, Said, type Names } from './parts';
+import { FollowSwitch } from './FollowSwitch';
 import { StockTable } from './StockTable';
 import { useVoices } from './useVoices';
 
@@ -42,7 +43,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
 type Remove = (what: 'people' | 'videos', id: string) => void;
 const QUIET_BUTTON = 'min-h-10 cursor-pointer text-sm text-muted hover:text-text';
 
-function PersonPart({ person, page, names, remove }: { person: VoicePerson; page: VoicesPage; names: Names; remove: Remove }): JSX.Element {
+function PersonPart({ person, page, names, remove, show }: { person: VoicePerson; page: VoicesPage; names: Names; remove: Remove; show: (page: VoicesPage) => void }): JSX.Element {
   const lang = useLang();
   const t = useMessages().voices;
   const view = page.picture?.people[person.id];
@@ -52,9 +53,10 @@ function PersonPart({ person, page, names, remove }: { person: VoicePerson; page
   });
   const parts = view ? [{ title: t.macro, points: view.macro }, { title: t.companies, points: view.companies }].filter(({ points }) => points.length > 0) : [];
   return (
-    <li>
-      <details className="open:pb-8">
-        <summary className="cursor-pointer py-2 text-[19px] hover:text-soft"><h3 className="inline font-medium"><bdi>{person.name[lang]}</bdi></h3></summary>
+    <li className="relative flex flex-col border-t border-line">
+      <FollowSwitch person={person} onChange={show} />
+      <details className="py-2 open:pb-8">
+        <summary className={`cursor-pointer py-2 pe-36 text-[19px] hover:text-soft ${person.following ? '' : 'text-muted'}`}><h3 className="inline font-medium"><bdi>{person.name[lang]}</bdi></h3></summary>
         <a href={person.url} target="_blank" rel="noopener noreferrer" className="text-sm text-muted underline underline-offset-4 hover:text-text">{t.onYouTube(person.channel)}</a>
         {parts.map(({ title, points }) => (
           <div key={title} className="mt-6">
@@ -94,7 +96,7 @@ function PersonPart({ person, page, names, remove }: { person: VoicePerson; page
             </ul>
           </details>
         )}
-        <button type="button" onClick={() => remove('people', person.id)} className={`mt-4 ${QUIET_BUTTON}`}>{t.unfollow}</button>
+        <button type="button" onClick={() => remove('people', person.id)} className={`mt-4 ${QUIET_BUTTON}`}>{t.removePerson}</button>
       </details>
     </li>
   );
@@ -105,7 +107,7 @@ export function VoicesPanel(): JSX.Element {
   const lang = useLang();
   const messages = useMessages();
   const t = messages.voices;
-  const { page, failed, checkNow, show, remove } = useVoices();
+  const { page, failed, checkNow, show, remove, restore } = useVoices();
   const [adding, setAdding] = useState<AddKind | null>(null);
   const [removed, setRemoved] = useState<VoicePerson | null>(null);
 
@@ -113,12 +115,6 @@ export function VoicesPanel(): JSX.Element {
     if (what === 'people') setRemoved(page?.people.find((person) => person.id === id) ?? null);
     void remove(what, id);
   };
-  /** The channel is followed again. When that fails, the field for a link opens, where it can be tried by hand. */
-  async function restore(person: VoicePerson) {
-    const answer = await sendLink('person', person.url, { sure: true }).catch(() => null);
-    if (answer && 'page' in answer) show(answer.page);
-    else setAdding('person');
-  }
 
   const names: Names = Object.fromEntries(page?.people.map(({ id, name }) => [id, name]) ?? []);
   const picture = page?.picture;
@@ -197,14 +193,15 @@ export function VoicesPanel(): JSX.Element {
 
       {page && (
         <Section id="voices-each" title={t.each}>
-          <ul className="mt-4 space-y-2">
-            {page.people.map((person) => <PersonPart key={person.id} person={person} page={page} names={names} remove={take} />)}
+          {page.people.length > 0 && <p className="mt-1 max-w-[60ch] text-sm text-muted">{t.followNote}</p>}
+          <ul className="mt-4 max-w-[48rem] border-b border-line">
+            {page.people.map((person) => <PersonPart key={person.id} person={person} page={page} names={names} remove={take} show={show} />)}
           </ul>
           {page.people.length === 0 && <p className="mt-3 text-muted">{t.nobody}</p>}
           {removed && page.people.every(({ id }) => id !== removed.id) && (
             <p role="status" className="mt-6 flex flex-wrap items-center gap-x-4 text-sm text-muted">
-              {t.unfollowed(removed.channel)}
-              <button type="button" onClick={() => { void restore(removed); }} className="min-h-10 cursor-pointer text-text underline decoration-rule underline-offset-4 hover:decoration-text">{t.undo}</button>
+              {t.personRemoved(removed.channel)}
+              <button type="button" onClick={() => { void restore(removed.id); }} className="min-h-10 cursor-pointer text-text underline decoration-rule underline-offset-4 hover:decoration-text">{t.undo}</button>
             </p>
           )}
         </Section>

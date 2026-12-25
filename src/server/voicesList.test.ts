@@ -7,7 +7,7 @@ import { PEOPLE } from '@/src/voices/people';
 import type { Added } from '@/src/voices/types';
 import type { LiveDeps } from './live';
 import { readVoices, startVoices, voicesOnStock, type VoicesDeps } from './voices';
-import { addPerson, addVideo, removePerson, removeVideo } from './voicesList';
+import { addPerson, addVideo, removeVideo, setFollowing, setRemoved } from './voicesList';
 
 beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
 
@@ -59,7 +59,8 @@ function setup({ newVideos = [1, 3, 20] }: { newVideos?: number[] } = {}) {
   const deps = { live: { db, now, hasSecContact: true } as unknown as LiveDeps, fetchText, generate, people: [NEIL, AMIT], videosADay: Infinity, rest: async () => {} } satisfies VoicesDeps;
   const settle = async () => { await startVoices({}, deps).done; return readVoices(deps); };
   const watched = () => generate.mock.calls.flatMap(([{ video }]) => (video ? [video.slice(-11)] : []));
-  return { deps, db, generate, watched, settle, wait: (days: number) => { time += days * DAY; } };
+  const upload = (id: string, channel: string, days: number) => { videos.push({ id, channel, days }); };
+  return { deps, db, upload, generate, watched, settle, wait: (days: number) => { time += days * DAY; } };
 }
 
 test('a pasted channel is followed at once, like those of the first list', async () => {
@@ -104,32 +105,34 @@ test('someone who is removed leaves every part of the screen, and comes back wit
   const { deps, settle, watched, wait } = setup();
   await addPerson('@NewOne', {}, deps);
   await settle();
-  removePerson(NEIL.id, deps);
+  setRemoved(NEIL.id, true, deps);
   // Also before the picture is written again.
   expect(readVoices(deps).picture).toMatchObject({ agree: [], people: { [NEW]: {} } });
   const without = await settle();
   expect(without.people.map(({ id }) => id)).toEqual([AMIT.id, NEW]);
   expect(without.stocks[0].opinions.map(({ personId }) => personId)).toEqual([NEW]);
   expect(Object.keys(without.picture!.people)).toEqual([NEW]);
-  removePerson(NEW, deps);
+  setRemoved(NEW, true, deps);
   wait(1);
   expect((await settle()).people.map(({ id }) => id)).toEqual([AMIT.id]);
 
   const before = watched().length;
   expect(await addPerson('https://www.youtube.com/@CouchInvestor', {}, deps)).toMatchObject({ name: 'Couch Investor', waiting: 0 });
   expect((await settle()).people.map(({ id }) => id)).toEqual([NEIL.id, AMIT.id]);
+  setRemoved(NEW, false, deps); // undone
+  expect((await settle()).people.map(({ id }) => id)).toEqual([NEIL.id, AMIT.id, NEW]);
   expect(watched()).toHaveLength(before);
 });
 
 test('an old video is added under its investor, stays with time, and can be removed', async () => {
   const { deps, settle, watched, wait } = setup();
   await settle();
-  expect(await addVideo(link('neil_oldest'), {}, deps)).toMatchObject({ name: 'Couch Investor', waiting: 1 });
+  expect(await addVideo(link('neil_oldest'), deps)).toMatchObject({ name: 'Couch Investor', waiting: 1 });
   const page = await settle();
   expect(page.people[0].videos.map(({ id, kept, read }) => [id, kept, read])).toEqual([['neil_newest', undefined, true], ['neil_oldest', true, true]]);
   expect(page.picture!.people[NEIL.id].macro[0].links.map(({ kept }) => kept)).toEqual([undefined, true]);
   expect(page.stocks[0].opinions[0].text.en).toBe('neil_newest'); // the newest opinion counts
-  expect(await addVideo(link('neil_oldest'), {}, deps)).toEqual({ error: 'already', name: 'Couch Investor' });
+  expect(await addVideo(link('neil_oldest'), deps)).toEqual({ error: 'already', name: 'Couch Investor' });
 
   wait(100);
   const later = await settle();
@@ -139,14 +142,14 @@ test('an old video is added under its investor, stays with time, and can be remo
 
   removeVideo('neil_oldest', deps);
   expect((await settle()).people[0].videos).toEqual([]);
-  expect(await addVideo(link('neil_oldest'), {}, deps)).toMatchObject({ waiting: 0 });
+  expect(await addVideo(link('neil_oldest'), deps)).toMatchObject({ waiting: 0 });
   await settle();
   expect(watched().filter((id) => id === 'neil_oldest')).toHaveLength(1);
 });
 
 test('the model is told that a video is older', async () => {
   const { deps, settle, generate } = setup();
-  await addVideo(link('neil_oldest'), {}, deps);
+  await addVideo(link('neil_oldest'), deps);
   await settle();
   const { input } = generate.mock.calls.map(([prompt]) => prompt).filter(({ video }) => !video).at(-1)!;
   expect(input).toMatchObject({ today: '2026-12-25', videos: [{ date: '2026-12-23' }, { date: '2026-11-20', older: true }] });
@@ -156,16 +159,53 @@ test('a video that was added by hand does not wait for the daily limit', async (
   const { deps, settle } = setup();
   const limited = { ...deps, videosADay: 1 };
   await startVoices({}, limited).done;
-  await addVideo(link('neil_oldest'), {}, limited);
+  await addVideo(link('neil_oldest'), limited);
   await startVoices({}, limited).done;
   expect(readVoices(limited).waiting).toBe(0);
   await settle();
 });
 
-test('a video of someone who is not in the list can bring its channel along', async () => {
-  const { deps, settle } = setup();
-  expect(await addVideo(link('new_0000002'), {}, deps)).toEqual({ error: 'unknown_channel', name: 'New One' });
-  expect(await addVideo(link('new_0000002'), { follow: true }, deps)).toMatchObject({ name: 'New One', waiting: 1 });
-  expect((await settle()).people[2].videos).toHaveLength(3);
-  expect(await addVideo('https://www.youtube.com/@NewOne', {}, deps)).toEqual({ error: 'channel_link' });
+test('a video of someone who is not in the list adds them without following, so only that video is summarized', async () => {
+  const { deps, settle, watched, wait } = setup();
+  await settle();
+  expect(await addVideo(link('new_0000002'), deps)).toMatchObject({ name: 'New One', waiting: 1, isNew: true });
+  const page = await settle();
+  expect(page.people[2]).toMatchObject({ id: NEW, following: false, videos: [{ id: 'new_0000002', read: true }] });
+  expect(Object.keys(page.picture!.people)).toContain(NEW);
+  wait(1);
+  await settle();
+  expect(watched()).toEqual(['neil_newest', 'new_0000002']);
+  // Following them later, by the switch or by a link, brings the last days.
+  expect(await addPerson('@NewOne', {}, deps)).toMatchObject({ waiting: 2 });
+  expect((await settle()).people[2]).toMatchObject({ following: true });
+  expect(watched()).toHaveLength(4);
+  expect(await addVideo('https://www.youtube.com/@NewOne', deps)).toEqual({ error: 'channel_link' });
+});
+
+test('with the switch off nothing new is summarized, and what was said stays', async () => {
+  const { deps, upload, settle, watched, wait } = setup();
+  await settle();
+  expect(await setFollowing(NEIL.id, false, {}, deps)).toMatchObject({ name: 'Couch Investor' });
+  upload('neil_later1', NEIL.channelId, 1);
+  wait(1);
+  const off = await settle();
+  expect(off.waiting).toBe(0);
+  expect(off.people[0]).toMatchObject({ following: false, videos: [{ id: 'neil_newest' }] });
+  expect(off.stocks[0].opinions).toHaveLength(1);
+  wait(20);
+  expect((await settle()).people[0].videos.map(({ id }) => id)).toEqual(['neil_newest']); // still within reach
+  expect(readVoices(deps).stocks).toEqual([]);                                             // but no longer a view of these days
+  expect(watched()).toEqual(['neil_newest']);
+});
+
+test('the switch turns on with the last days, and asks first about a channel with very many videos', async () => {
+  const { deps, settle, watched } = setup({ newVideos: [0, 0, 1, 1, 2, 2, 3, 3] });
+  await addVideo(link('new_0000000'), deps);
+  await settle();
+  expect(await setFollowing(NEW, true, {}, deps)).toEqual({ error: 'many_videos', name: 'New One', videosAMonth: 80 });
+  expect(readVoices(deps).people[2].following).toBe(false);
+  expect(await setFollowing(NEW, true, { sure: true }, deps)).toMatchObject({ waiting: 7 });
+  await settle();
+  expect(watched()).toHaveLength(9);
+  expect(await setFollowing('nobody', true, {}, deps)).toEqual({ error: 'not_found' });
 });

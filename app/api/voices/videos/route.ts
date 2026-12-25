@@ -4,10 +4,10 @@ import { addVideo, removeVideo } from '@/src/server/voicesList';
 
 export const dynamic = 'force-dynamic';
 
-/** Adds one video of any age: { "link": "https://www.youtube.com/watch?v=…" }. {"follow": true} also follows its channel. */
+/** Adds one video of any age: { "link": "https://www.youtube.com/watch?v=…" }. */
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
-  const answer = await addVideo(String(body?.link ?? ''), { follow: body?.follow === true });
+  const answer = await addVideo(String(body?.link ?? ''));
   return Response.json(answer, { status: 'error' in answer ? 422 : 200 });
 }
 

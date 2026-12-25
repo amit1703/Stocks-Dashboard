@@ -1,9 +1,10 @@
 import { findChannel, findVideo, latestVideos, NotOnYouTubeError, videosAMonth, type Channel } from '@/src/voices/lookup';
 import { readPasted } from '@/src/voices/link';
+import { personOf } from '@/src/voices/people';
 import type { Added, AddError, AddProblem } from '@/src/voices/types';
-import { addChannel, isKept, keepVideo, letVideoGo, removeChannel, saveVideos } from '@/src/store/voices';
+import { addChannel, isKept, keepVideo, letVideoGo, saveVideos } from '@/src/store/voices';
 import { isFixtureMode } from './live';
-import { followed, readVoices, setUnfollowed, startVoices, unfollowed, voicesDeps, type VoicesDeps } from './voices';
+import { listed, paused, readVoices, removed, startVoices, voicesDeps, type VoicesDeps } from './voices';
 
 const MANY_VIDEOS = 40; // a month, about 4 shekels. A channel with more than that is added only after the reader saw it
 
@@ -28,21 +29,31 @@ async function orProblem(work: () => Promise<Answer>): Promise<Answer> {
 
 const waitingOf = ({ page, id }: { page: Added['page']; id: string }) => page.people.find((person) => person.id === id)?.videos.filter(({ read }) => !read).length ?? 0;
 
+/** The person of a channel: of the first list, of those who were added, or someone new. */
+const personFor = (channel: Channel, { people }: VoicesDeps) => people.find(({ channelId }) => channelId === channel.channelId) ?? personOf(channel);
+
+/** Puts someone on the list, also one who was removed from it. */
+function putOnList(channel: Channel, following: boolean, deps: VoicesDeps): void {
+  const { live: { db }, people } = deps;
+  const { id } = personFor(channel, deps);
+  if (people.every((person) => person.id !== id)) addChannel(db, channel);
+  removed.set(db, id, false);
+  paused.set(db, id, !following);
+}
+
+/** Follows a channel from now on, with its videos of the last days. */
 async function follow(channel: Channel, sure: boolean, deps: VoicesDeps): Promise<Answer> {
-  const { live: { db, now }, people, fetchText } = deps;
-  const listed = followed(deps).find(({ channelId }) => channelId === channel.channelId);
-  if (listed) return { error: 'already', name: listed.channel };
-  const known = people.find(({ channelId }) => channelId === channel.channelId); // someone of the first list, who was removed
-  const id = known?.id ?? channel.channelId;
-  const videos = await latestVideos(channel.channelId, id, fetchText);
-  if (videos.length === 0) return { error: 'no_videos', name: channel.name };
+  const { live: { db, now }, fetchText } = deps;
+  const person = personFor(channel, deps);
+  if (listed(deps).some(({ id, following }) => id === person.id && following)) return { error: 'already', name: person.channel };
+  const videos = await latestVideos(channel.channelId, person.id, fetchText);
+  if (videos.length === 0) return { error: 'no_videos', name: person.channel };
   const monthly = videosAMonth(videos, now());
-  if (!sure && monthly !== null && monthly > MANY_VIDEOS) return { error: 'many_videos', name: channel.name, videosAMonth: monthly };
-  if (known) setUnfollowed(db, unfollowed(db).filter((other) => other !== id));
-  else addChannel(db, channel);
+  if (!sure && monthly !== null && monthly > MANY_VIDEOS) return { error: 'many_videos', name: person.channel, videosAMonth: monthly };
+  putOnList(channel, true, deps);
   saveVideos(db, videos);
   const page = begin(deps);
-  return { name: known?.channel ?? channel.name, waiting: waitingOf({ page, id }), videosAMonth: monthly, page };
+  return { name: person.channel, waiting: waitingOf({ page, id: person.id }), videosAMonth: monthly, page };
 }
 
 /** Follows the channel of a pasted link: one to the channel, or to any of its videos. `sure` also takes one with very many videos. */
@@ -57,18 +68,27 @@ export async function addPerson(link: string, { sure = false } = {}, given?: Voi
   });
 }
 
-/** The videos and their summaries stay stored, so following the same person again costs nothing for them. */
-export function removePerson(id: string, given?: VoicesDeps): void {
+/** The switch beside each person. Off keeps them and what was summarized; on is like adding them now. */
+export async function setFollowing(id: string, following: boolean, { sure = false } = {}, given?: VoicesDeps): Promise<Answer> {
+  if (!given && isFixtureMode()) return { error: 'sample' };
+  const deps = given ?? voicesDeps();
+  const person = listed(deps).find((one) => one.id === id);
+  if (!person) return { error: 'not_found' };
+  if (following && !person.following) return orProblem(() => follow({ channelId: person.channelId, name: person.channel }, sure, deps));
+  paused.set(deps.live.db, id, !following);
+  return { name: person.channel, waiting: 0, page: begin(deps) };
+}
+
+/** Takes someone off the list, or puts them back as they were. Their videos and summaries stay stored, so nothing is paid for twice. */
+export function setRemoved(id: string, isRemoved: boolean, given?: VoicesDeps): void {
   if (!given && isFixtureMode()) return;
   const deps = given ?? voicesDeps();
-  const { live: { db }, people } = deps;
-  if (people.some((person) => person.id === id)) setUnfollowed(db, [...new Set([...unfollowed(db), id])]);
-  else removeChannel(db, id);
+  removed.set(deps.live.db, id, isRemoved);
   startVoices({ changed: true }, deps);
 }
 
-/** Adds one video of someone in the list, of any age. `follow` also follows its channel when it is not in the list. */
-export async function addVideo(link: string, { follow: alsoFollow = false } = {}, given?: VoicesDeps): Promise<Answer> {
+/** Adds one video of any age. Someone who is not in the list yet is added without being followed, so only this video is summarized. */
+export async function addVideo(link: string, given?: VoicesDeps): Promise<Answer> {
   if (!given && isFixtureMode()) return { error: 'sample' };
   const deps = given ?? voicesDeps();
   const { live: { db, now }, fetchText } = deps;
@@ -77,19 +97,15 @@ export async function addVideo(link: string, { follow: alsoFollow = false } = {}
   const { id } = pasted;
   return orProblem(async () => {
     const { title, publishedAt, channel } = await findVideo(id, fetchText, now());
-    const ofChannel = () => followed(deps).find(({ channelId }) => channelId === channel.channelId);
-    if (!ofChannel()) {
-      if (!alsoFollow) return { error: 'unknown_channel', name: channel.name };
-      const answer = await follow(channel, true, deps);
-      if ('error' in answer) return answer;
-    }
-    const person = ofChannel()!;
-    if (isKept(db, id)) return { error: 'already', name: person.channel };
+    const person = personFor(channel, deps);
+    const isNew = listed(deps).every((one) => one.id !== person.id);
+    if (!isNew && isKept(db, id)) return { error: 'already', name: person.channel };
+    if (isNew) putOnList(channel, false, deps);
     saveVideos(db, [{ id, personId: person.id, title, publishedAt }]);
     keepVideo(db, id);
     const page = begin(deps);
     const read = page.people.find((one) => one.id === person.id)?.videos.find((video) => video.id === id)?.read;
-    return { name: person.channel, waiting: read ? 0 : 1, page };
+    return { name: person.channel, waiting: read ? 0 : 1, ...(isNew && { isNew }), page };
   });
 }
 
