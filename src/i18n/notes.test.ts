@@ -74,3 +74,10 @@ test.each([...new Set(SERVER_TEXTS.filter(Boolean))])('is fully Hebrew: %s', (te
 test('a note that has no translation stays readable in English', () => {
   expect(he('Something new happened.')).toBe('Something new happened.');
 });
+
+test.each(SERVER_TEXTS.filter((text) => text?.includes('.env.local')))('names the setting on a line of its own: %s', (text) => {
+  const [sentence, setting, ...more] = he(text!).split('\n');
+  expect(sentence).not.toMatch(/_|\.env/);
+  expect(setting).toMatch(/^\.env\.local: [A-Z_]+$/);
+  expect(more).toEqual([]);
+});

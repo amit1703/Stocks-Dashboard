@@ -6,6 +6,7 @@ import { MESSAGES } from '@/src/i18n/messages';
 import { getLang } from '@/src/i18n/server';
 import { NavLinks } from '@/src/ui/shell/NavLinks';
 import { SearchBox } from '@/src/ui/shell/SearchBox';
+import { SiteFooter } from '@/src/ui/shell/SiteFooter';
 import './globals.css';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -28,6 +29,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             </div>
           </div>
           {children}
+          <SiteFooter />
         </LanguageProvider>
       </body>
     </html>

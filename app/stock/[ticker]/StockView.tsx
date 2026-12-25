@@ -46,7 +46,7 @@ export function StockView({ page, initialView, initialRange, news }: {
         label={t.chartGroups} sections={sections}
         className={`sticky top-[116px] z-30 -mx-5 px-5 sm:mx-0 sm:px-0 lg:top-[72px] lg:col-start-1 lg:row-start-2 lg:mt-8 lg:py-1.5 ${bar}`}
       />
-      <div className="mt-8 space-y-16 lg:col-span-2 lg:space-y-20">
+      <div className="mt-8 space-y-16 lg:col-span-2">
         <CardGrid page={page} view={view} range={range} />
         {news && <div id={NEWS} className="scroll-mt-44 lg:scroll-mt-40">{news}</div>}
       </div>

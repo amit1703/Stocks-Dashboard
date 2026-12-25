@@ -24,7 +24,7 @@ function CompanyItem({ company, watchlist }: { company: CheckedCompany; watchlis
     <StockRow
       href={stockPath(ticker)} ticker={ticker} name={name} watchlist={watchlist}
       chart={<MiniBars values={revenueTrend} label={t.revenueTrend(period)} />}
-      figure={<Ltr className="text-pos">{formatChange(growth, 'pct')}</Ltr>}
+      figure={<Ltr>{formatChange(growth, 'pct')}</Ltr>}
       figureNote={<span className="text-muted">{t.growth}</span>}
     >
       <span className="grid grid-cols-3 gap-x-4">

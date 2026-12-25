@@ -10,7 +10,10 @@ import { ChartCard } from './ChartCard';
 import { chartGroups, type GroupId } from './groups';
 import { NotReportedList } from './NotReportedList';
 
-/** The charts under the questions they answer. Each group opens with one chart, and the rest are one press away. */
+// Folded charts keep their width, because Recharts complains about a chart that has no size.
+const FOLDED = 'max-lg:invisible max-lg:absolute max-lg:inset-x-0 max-lg:h-0 max-lg:overflow-hidden';
+
+/** The charts under the questions they answer. Side by side on a wide screen. On a narrow one a group opens with one chart, and the rest are one press away. */
 export function CardGrid({ page, view, range }: { page: CompanyPageData; view: View; range: Range }): JSX.Element {
   const lang = useLang();
   const t = useMessages();
@@ -47,20 +50,21 @@ export function CardGrid({ page, view, range }: { page: CompanyPageData; view: V
 
   const source = cards.find((card) => card.status === 'ok' || card.status === 'partial')?.sourceLabel;
   return (
-    <div className="space-y-16 lg:space-y-20">
+    <div className="space-y-16">
       {chartGroups(cards).map(({ id, lead, rest }) => (
         <section key={id} id={id} aria-labelledby={`${id}-title`} className="scroll-mt-44 lg:scroll-mt-40">
           <h2 id={`${id}-title`} className="mb-4 text-sm font-medium tracking-wide text-muted uppercase">{t.groups[id]}</h2>
-          <ChartCard card={lead} page={page} view={view} range={range} size="standard" />
-          {open.has(id) && (
-            <div id={`${id}-more`} className="mt-12 grid gap-x-14 gap-y-12 lg:grid-cols-2">
-              {rest.map((card) => <ChartCard key={card.id} card={card} page={page} view={view} range={range} size="small" />)}
-            </div>
-          )}
+          <div id={`${id}-charts`} className="relative grid gap-x-14 gap-y-12 lg:grid-cols-2">
+            {/* With an odd number of charts the first takes the whole row, so that the others still stand in pairs. */}
+            <ChartCard card={lead} page={page} view={view} range={range} className={rest.length % 2 === 0 ? 'lg:col-span-2' : ''} />
+            {rest.map((card) => (
+              <ChartCard key={card.id} card={card} page={page} view={view} range={range} className={open.has(id) ? '' : FOLDED} />
+            ))}
+          </div>
           {rest.length > 0 && (
             <button
-              type="button" aria-expanded={open.has(id)} aria-controls={open.has(id) ? `${id}-more` : undefined} onClick={() => toggle(id)}
-              className="mt-6 min-h-11 w-full cursor-pointer rounded-2xl bg-panel px-5 py-2.5 text-start text-sm hover:bg-panel-border"
+              type="button" aria-expanded={open.has(id)} aria-controls={`${id}-charts`} onClick={() => toggle(id)}
+              className="mt-6 min-h-11 w-full cursor-pointer rounded-2xl bg-panel px-5 py-2.5 text-start text-sm hover:bg-panel-border lg:hidden"
             >
               {open.has(id) ? t.fewerCharts : t.moreCharts(rest.map((card) => cardTitle(card.id, lang)))}
             </button>

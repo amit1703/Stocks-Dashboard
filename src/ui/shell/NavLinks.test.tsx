@@ -17,17 +17,21 @@ function links(pathname: string) {
   return result;
 }
 
-test('the bar has five screens, in this order', () => {
+test('the bar has four screens, in this order', () => {
   expect(Object.entries(links('/').hrefs)).toEqual([
-    ['Watchlist', '/'], ['Fundamentals', '/stock'], ['Technical', '/technical'], ['News', '/news'], ['Glossary', '/glossary'],
+    ['Watchlist', '/'], ['Fundamentals', '/stock'], ['Technical', '/technical'], ['News', '/news'],
   ]);
 });
 
 test.each([
   ['/', 'Watchlist'], ['/stock', 'Fundamentals'], ['/stock/NVDA', 'Fundamentals'], ['/stock/NVDA/revenue', 'Fundamentals'],
-  ['/technical', 'Technical'], ['/technical/NVDA', 'Technical'], ['/technical/learn/cci20', 'Technical'], ['/news', 'News'], ['/glossary', 'Glossary'],
+  ['/technical', 'Technical'], ['/technical/NVDA', 'Technical'], ['/technical/learn/cci20', 'Technical'], ['/news', 'News'],
 ])('on %s only %s is marked', (pathname, name) => {
   expect(links(pathname).current).toEqual([name]);
+});
+
+test('on the glossary, which is not in the bar, nothing is marked', () => {
+  expect(links('/glossary').current).toEqual([]);
 });
 
 test.each(['/stock/NVDA', '/stock/NVDA/revenue', '/technical/NVDA', '/technical/learn/cci20'])('from %s, Fundamentals and Technical open their lists', (pathname) => {
@@ -37,5 +41,5 @@ test.each(['/stock/NVDA', '/stock/NVDA/revenue', '/technical/NVDA', '/technical/
 test('the bar is in Hebrew', () => {
   path.current = '/technical';
   render(<LanguageProvider lang="he"><NavLinks /></LanguageProvider>);
-  expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual(['רשימת מעקב', 'פונדמנטלי', 'טכני', 'חדשות', 'מילון']);
+  expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual(['רשימת מעקב', 'פונדמנטלי', 'טכני', 'חדשות']);
 });

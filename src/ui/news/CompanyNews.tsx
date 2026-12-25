@@ -3,6 +3,7 @@
 import { useEffect, useState, type JSX } from 'react';
 import { isolateLatin } from '@/src/i18n/bidi';
 import { translateFiling } from '@/src/i18n/filings';
+import { dirOf } from '@/src/i18n/lang';
 import { formatDay } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
@@ -37,22 +38,22 @@ export function CompanyNews({ ticker }: { ticker: string }): JSX.Element {
       {!failed && !news && <p role="status" className="mt-4 text-muted">{t.companyNews.loading}</p>}
       {news?.stories.length === 0 && <p className="mt-4 text-muted">{t.companyNews.none}</p>}
       {news && news.stories.length > 0 && (
-        <ul className="mt-3 space-y-4">
+        <ul className="mt-3 max-w-[52rem] space-y-4">
           {news.stories.map((story) => {
             const translation = translations[story.id];
             const filing = story.kind === 'filing';
             const hebrew = translation !== undefined || (lang === 'he' && filing);
             return (
-              <li key={story.id}>
+              <li key={story.id} dir={hebrew ? 'rtl' : 'ltr'}>
                 <a
                   href={story.url} target="_blank" rel="noopener noreferrer" dir={hebrew ? 'rtl' : 'ltr'} title={translation && story.title}
-                  className="line-clamp-2 leading-snug font-medium hover:underline rtl:text-right"
+                  className="line-clamp-2 leading-snug font-medium hover:underline"
                 >
                   {translation ? isolateLatin(translation.title) : filing ? translateFiling(story.title, lang) : story.title}
                 </a>
                 <p className="mt-0.5 flex gap-x-3 text-sm text-muted">
                   <Ltr>{story.publisher}</Ltr>
-                  <time dateTime={story.publishedAt}>{formatDay(story.publishedAt, lang)}</time>
+                  <time dateTime={story.publishedAt} dir={dirOf(lang)}>{formatDay(story.publishedAt, lang)}</time>
                 </p>
               </li>
             );

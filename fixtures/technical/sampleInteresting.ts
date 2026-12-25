@@ -1,4 +1,5 @@
 import { loadSamplePage, type SAMPLE_TICKERS } from '@/fixtures';
+import { companyName } from '@/src/companies/names';
 import type { InterestingCharts, InterestingStock } from '@/src/technical/interesting';
 import { findSetup } from '@/src/technical/setups';
 import { DEFAULT_SETTINGS, type Candle } from '@/src/technical/types';
@@ -29,7 +30,7 @@ const CANDLES: Record<typeof SAMPLE_TICKERS[number], () => Candle[]> = {
 export function sampleInteresting(): InterestingCharts {
   const stocks = Object.entries(CANDLES).flatMap(([ticker, candles]): InterestingStock[] => {
     const setup = findSetup(candles(), { settings: DEFAULT_SETTINGS, marks: [], complete: true });
-    return setup ? [{ ticker, name: loadSamplePage(ticker)!.company.name, ...setup, oldPricesT: null }] : [];
+    return setup ? [{ ticker, name: companyName(ticker, loadSamplePage(ticker)!.company.name), ...setup, oldPricesT: null }] : [];
   });
   return {
     stocks, scanned: Object.keys(CANDLES).length, failed: [], sources: ['sample'],

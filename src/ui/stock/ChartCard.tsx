@@ -13,8 +13,8 @@ import { chartAnchor, chartPath, type Range, type View } from '@/src/ui/shell/pa
 import { CardChart } from './CardChart';
 
 /** One chart on the stock page: its name, one plain sentence, the chart, and a way to its own page. */
-export function ChartCard({ card, page, view, range, size }: {
-  card: CardData; page: CompanyPageData; view: View; range: Range; size: 'standard' | 'small';
+export function ChartCard({ card, page, view, range, className = '' }: {
+  card: CardData; page: CompanyPageData; view: View; range: Range; className?: string;
 }): JSX.Element {
   const lang = useLang();
   const t = useMessages();
@@ -28,7 +28,7 @@ export function ChartCard({ card, page, view, range, size }: {
   const inTiles = new Set<MetricId>([...tiles.map((tile) => tile.metric), 'revenueGrowthQoQ']);
 
   return (
-    <section data-testid={`card-${card.id}`} id={chartAnchor(card.id)} aria-labelledby={`${card.id}-title`} className="scroll-mt-44 lg:scroll-mt-40">
+    <section data-testid={`card-${card.id}`} id={chartAnchor(card.id)} aria-labelledby={`${card.id}-title`} className={`min-w-0 scroll-mt-44 lg:scroll-mt-40 ${className}`}>
       <div className="flex items-start justify-between gap-x-6">
         <h3 id={`${card.id}-title`} className="text-xl font-medium">
           {title}{older && <span className="text-base font-normal text-muted">{` · ${older}`}</span>}
@@ -43,7 +43,7 @@ export function ChartCard({ card, page, view, range, size }: {
       </div>
       {summary && <p className="mt-1 max-w-[65ch] text-muted">{summary}</p>}
       <div className="mt-5">
-        <CardChart card={card} page={page} view={view} range={range} size={size} legendValue={(metric) => !inTiles.has(metric)} />
+        <CardChart card={card} page={page} view={view} range={range} size="small" legendValue={(metric) => !inTiles.has(metric)} />
       </div>
       {card.status === 'partial' && card.note && <p className="mt-3 text-sm text-warn">{translateNote(card.note, lang)}</p>}
     </section>
