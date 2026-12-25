@@ -20,6 +20,11 @@ export function listVideos(db: Database, since: Date): StoredVideo[] {
   return rows.map((row) => ({ ...row, kept: row.kept === 1, notes: row.notes === null ? null : JSON.parse(row.notes) as VideoNotes }));
 }
 
+/** Deletes the videos from before then, with their notes. Those that were added by hand stay. */
+export const deleteVideos = (db: Database, before: Date): void => {
+  db.prepare('DELETE FROM voice_videos WHERE published_at < ? AND id NOT IN (SELECT video_id FROM voice_kept)').run(before.toISOString());
+};
+
 export const saveNotes = (db: Database, id: string, notes: VideoNotes): void => {
   db.prepare('UPDATE voice_videos SET notes = ? WHERE id = ?').run(JSON.stringify(notes), id);
 };

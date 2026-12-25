@@ -31,8 +31,8 @@ export interface Picture {
 export interface StockOpinion { personId: string; mood: StockMood; text: Text; link: VideoLink; }
 export interface StockTalk { ticker: string; name: string; opinions: StockOpinion[]; }   // one of each person, the newest
 
-/** What one person said about one stock, the newest first and never empty. */
-export interface PersonOnStock { person: string; name: Text; opinions: StockOpinion[]; }
+/** What one person said about one stock. `latest` is null when it is all too old to count as a view of now. `earlier`: the newest first. */
+export interface PersonOnStock { person: string; name: Text; latest: StockOpinion | null; earlier: StockOpinion[]; }
 
 export interface VoicePerson {
   id: string; name: Text; channel: string; url: string;

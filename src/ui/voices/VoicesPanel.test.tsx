@@ -39,7 +39,7 @@ test('the table shows who thinks what, and a row opens to the reasons', async ()
   expect(table.getAllByRole('columnheader')).toHaveLength(3);
   const cells = (name: RegExp) => within(table.getByRole('row', { name })).getAllByRole('cell').map((cell) => cell.textContent);
   expect(cells(/^The whole market/)).toEqual(['▲Bullish', '◆Mixed', '▲Bullish']);
-  expect(cells(/^NVDA NVIDIA/)).toEqual(['▲Bullish', '◆Mixed', '–Did not say']);
+  expect(cells(/^NVDA NVIDIA/)).toEqual(['▲BullishDec 21', '◆MixedDec 19', '–Did not say']);
   expect(table.getByText(/Strong results, but/)).toBeInTheDocument();
   await userEvent.click(table.getByRole('button', { name: /SNOW/ }));
   expect(table.getByText(/growth is slowing/)).toBeInTheDocument();
@@ -197,7 +197,7 @@ test('any video can be removed, and the removal undone', async () => {
   expect(screen.queryByRole('link', { name: video.title })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
   expect(await screen.findByRole('link', { name: video.title })).toBeInTheDocument();
-  expect(screen.queryByText(/no longer counts/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/was removed and no longer counts/)).not.toBeInTheDocument();
   expect(JSON.parse(String(mock.mock.calls.at(-1)![1]!.body))).toEqual({ id: video.id, removed: false });
 });
 
