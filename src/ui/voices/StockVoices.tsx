@@ -17,13 +17,17 @@ export function StockVoices({ people }: { people: PersonOnStock[] }): JSX.Elemen
       <h2 id="stock-voices-title" className={LABEL}>{t.onStock.title}</h2>
       {people.length === 0 && <p className="mt-4 text-muted">{t.onStock.none}</p>}
       {people.length > 0 && <ul className="mt-4 space-y-8">
-        {people.map(({ person, name, opinions: [latest, ...earlier] }) => (
+        {people.map(({ person, name, latest, earlier }) => (
           <li key={person} className="max-w-[65ch]">
             <h3 className="flex flex-wrap items-baseline gap-x-3 text-lg font-medium">
-              {name[lang]} <span className={`text-base ${MOOD_COLOR[latest.mood]}`}>{t.moods[latest.mood]}</span>
+              {name[lang]} {latest && <span className={`text-base ${MOOD_COLOR[latest.mood]}`}>{t.moods[latest.mood]}</span>}
             </h3>
-            <p className="mt-1 leading-relaxed"><Said text={latest.text} /></p>
-            <p className="mt-1"><Credit link={latest.link} names={names} /></p>
+            {latest ? (
+              <>
+                <p className="mt-1 leading-relaxed"><Said text={latest.text} /></p>
+                <p className="mt-1"><Credit link={latest.link} names={names} /></p>
+              </>
+            ) : <p className="mt-1 text-muted">{t.onStock.notNow}</p>}
             {earlier.length > 0 && (
               <details className="mt-2">
                 <summary className="cursor-pointer text-sm text-muted hover:text-text">{t.onStock.earlier(earlier.length)}</summary>

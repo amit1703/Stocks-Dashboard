@@ -7,7 +7,7 @@ import { countCallsSince, recordCall } from '@/src/store/cache';
 import type { Database } from '@/src/store/db';
 import { getNewsState, setNewsState } from '@/src/store/news';
 import { findTicker } from '@/src/store/tickers';
-import { forgetFailures, listChannels, listVideos, recordFailure, saveNotes, saveVideos, type StoredVideo } from '@/src/store/voices';
+import { deleteVideos, forgetFailures, listChannels, listVideos, recordFailure, saveNotes, saveVideos, type StoredVideo } from '@/src/store/voices';
 import { feedUrl, parseVideoFeed, videoUrl } from '@/src/voices/feed';
 import { channelUrl, PEOPLE, personOf, type Person } from '@/src/voices/people';
 import { hasHebrew, withHebrew } from '@/src/voices/hebrew';
@@ -17,9 +17,10 @@ import { watchVideo } from '@/src/voices/watch';
 import { DAY, MINUTE } from './cached';
 import { ensureTickers, isFixtureMode, liveDeps, type LiveDeps } from './live';
 
-const WINDOW_DAYS = 10;            // how far back the screen looks, and so how much is caught up after a break
-const STOCK_DAYS = 60;             // the page of a stock looks further back, because a view of one company lasts longer
-const STOCK_OPINIONS = 3;          // of each person, the newest first
+const SHOW_DAYS = 30;              // how long a video counts as what someone thinks now
+const KEEP_DAYS = 90;              // until then it is still on the page of a stock, as what was said earlier. Then it is deleted
+const CATCH_UP_DAYS = 10;          // only videos as new as this are summarized, so a new channel or a break does not cost a month of videos
+const EARLIER = 5;                 // how much is shown of what each person said earlier
 const CHECK_EVERY = 30 * MINUTE;
 const RETRY = 30 * MINUTE;         // after a failure; four times longer after each further one of the same video
 const BETWEEN_VIDEOS = MINUTE;     // the free tier limits what is sent in a minute, and the news uses the same key
@@ -89,20 +90,19 @@ export function listed({ live: { db }, people }: VoicesDeps): Listed[] {
   return [...people, ...added].filter(({ id }) => !removed.has(db, id)).map((person) => ({ ...person, following: !paused.has(db, person.id) }));
 }
 
-/** The videos of the last days and those that were added by hand, without those that the reader removed. */
-function videosOf(days: number, { live: { db, now } }: VoicesDeps): StoredVideo[] {
-  const gone = removedVideos.all(db);
-  return listVideos(db, new Date(now().getTime() - days * DAY)).filter(({ id }) => !gone.has(id));
-}
+const daysAgo = (days: number, { live: { now } }: VoicesDeps) => new Date(now().getTime() - days * DAY);
+const isWithin = (days: number, { publishedAt }: StoredVideo, deps: VoicesDeps) => Date.parse(publishedAt) >= daysAgo(days, deps).getTime();
 
 /**
- * The videos of the last days, and those that were added by hand. Of someone who is not followed only what was read
- * already, or was added by hand.
+ * The videos of these days that were read, those that were added by hand, and those that wait.
+ * Only new videos of someone who is followed wait; an older one that was never read is not listed.
  */
-function recentVideos(deps: VoicesDeps): StoredVideo[] {
+function currentVideos(deps: VoicesDeps, days = SHOW_DAYS): StoredVideo[] {
+  const { db } = deps.live;
   const following = new Map(listed(deps).map((person) => [person.id, person.following]));
-  return videosOf(WINDOW_DAYS, deps)
-    .filter(({ personId, kept, notes }) => following.has(personId) && (following.get(personId) || kept || notes !== null));
+  const gone = removedVideos.all(db);
+  return listVideos(db, daysAgo(days, deps)).filter((video) => following.has(video.personId) && !gone.has(video.id)
+    && (video.kept || isRead(video) || (following.get(video.personId) && isWithin(CATCH_UP_DAYS, video, deps))));
 }
 
 const isDue = ({ notes, failures, triedAt }: StoredVideo, now: Date) =>
@@ -145,11 +145,8 @@ export function readVoices(given?: VoicesDeps): VoicesPage {
   const deps = given ?? voicesDeps();
   const { live: { db }, generate } = deps;
   const people = listed(deps);
-  const videos = recentVideos(deps);
+  const videos = currentVideos(deps);
   const read = videos.filter(isRead);
-  // Everything that counts somewhere, also only on the page of a stock, so that each video can be removed.
-  const recent = new Set(videos.map(({ id }) => id));
-  const shown = videosOf(STOCK_DAYS, deps).filter((video) => recent.has(video.id) || video.kept || isRead(video));
   const stored = read.length > 0 ? getNewsState<StoredPicture>(db, PICTURE)?.picture : null;
   const { task, note, feedNote } = stateOf(db);
   const notes = generate ? [note, feedNote].filter(Boolean).join(' ') : 'Add GEMINI_API_KEY to .env.local to see what is said in the videos.';
@@ -159,11 +156,11 @@ export function readVoices(given?: VoicesDeps): VoicesPage {
     working: task !== undefined,
     waiting: videos.length - read.length,
     ...(notes && { note: notes }),
-    days: WINDOW_DAYS,
+    days: SHOW_DAYS,
     picture: stored ? pictureOf(stored, people, read, removedVideos.all(db)) : null,
     people: people.map((person) => ({
       id: person.id, name: person.name, channel: person.channel, url: channelUrl(person), following: person.following,
-      videos: shown.filter(({ personId }) => personId === person.id).map((video) => ({ ...linkOf(video), id: video.id, url: videoUrl(video.id), read: isRead(video) })),
+      videos: videos.filter(({ personId }) => personId === person.id).map((video) => ({ ...linkOf(video), id: video.id, url: videoUrl(video.id), read: isRead(video) })),
     })),
     stocks: stockTalk(read, db),
   };
@@ -174,18 +171,21 @@ export function voicesOnStock(ticker: string, given?: VoicesDeps): PersonOnStock
   if (!given && isFixtureMode()) {
     const { people, stocks } = sample as VoicesPage;
     return (stocks.find((talk) => talk.ticker === ticker)?.opinions ?? [])
-      .map((opinion) => ({ person: opinion.personId, name: people.find(({ id }) => id === opinion.personId)!.name, opinions: [opinion] }));
+      .map((opinion) => ({ person: opinion.personId, name: people.find(({ id }) => id === opinion.personId)!.name, latest: opinion, earlier: [] }));
   }
   const deps = given ?? voicesDeps();
-  const videos = videosOf(STOCK_DAYS, deps).filter(isRead);
-  return listed(deps).map(({ id, name }) => ({
-    person: id, name,
-    opinions: videos.filter(({ personId }) => personId === id).flatMap((video) => video.notes.stocks
+  const videos = currentVideos(deps, KEEP_DAYS).filter(isRead);
+  return listed(deps).flatMap(({ id, name }) => {
+    const said = videos.filter(({ personId }) => personId === id).flatMap((video) => video.notes.stocks
       .filter((stock) => stock.ticker === ticker)
-      .map(({ mood, text, at }) => ({ personId: id, mood, text, link: linkOf(video, at) }))).slice(0, STOCK_OPINIONS),
-  })).filter(({ opinions }) => opinions.length > 0)
-    .sort((a, b) => b.opinions[0].link.publishedAt.localeCompare(a.opinions[0].link.publishedAt));
+      .map(({ mood, text, at }) => ({ isCurrent: video.kept || isWithin(SHOW_DAYS, video, deps), opinion: { personId: id, mood, text, link: linkOf(video, at) } })));
+    if (said.length === 0) return [];
+    const latest = said.find(({ isCurrent }) => isCurrent)?.opinion ?? null;
+    return [{ person: id, name, latest, earlier: said.map(({ opinion }) => opinion).filter((opinion) => opinion !== latest).slice(0, EARLIER) }];
+  }).sort((a, b) => dayOf(b).localeCompare(dayOf(a)));
 }
+/** Those with a view of now come first, and then the newest. */
+const dayOf = ({ latest, earlier }: PersonOnStock) => (latest ? `1 ${latest.link.publishedAt}` : `0 ${earlier[0].link.publishedAt}`);
 
 async function checkChannels(deps: VoicesDeps, state: State): Promise<void> {
   const { live: { db, now }, fetchText } = deps;
@@ -223,9 +223,9 @@ async function completeHebrew(deps: VoicesDeps, state: State, generate: Generate
   const { live: { db } } = deps;
   const people = listed(deps);
   state.noHebrew ??= new Set();
-  for (const { id, personId, notes } of videosOf(STOCK_DAYS, deps).filter(isRead)) {
+  for (const { id, notes } of currentVideos(deps, KEEP_DAYS).filter(isRead)) {
     const said = textsOf(notes);
-    if (state.noHebrew.has(id) || people.every((person) => person.id !== personId) || said.every(({ text }) => hasHebrew(text))) continue;
+    if (state.noHebrew.has(id) || said.every(({ text }) => hasHebrew(text))) continue;
     try {
       const texts = await withHebrew(said.map(({ text }) => text), people, generate);
       said.forEach((point, i) => { point.text = texts[i]; });
@@ -243,7 +243,7 @@ async function completeHebrew(deps: VoicesDeps, state: State, generate: Generate
 async function watchWaiting(deps: VoicesDeps, state: State, generate: Generate): Promise<boolean> {
   const { live: { db, now }, rest, videosADay: limit } = deps;
   const next = () => {
-    const due = recentVideos(deps).filter((video) => isDue(video, now()));
+    const due = currentVideos(deps).filter((video) => isDue(video, now()));
     return due.find(({ kept }) => kept) ?? due.at(0);
   };
   for (let video = next(); video; video = next()) {
@@ -272,7 +272,7 @@ async function watchWaiting(deps: VoicesDeps, state: State, generate: Generate):
 
 async function updatePicture(deps: VoicesDeps, state: State, generate: Generate): Promise<void> {
   const { live: { db, now } } = deps;
-  const videos = recentVideos(deps).filter(isRead);
+  const videos = currentVideos(deps).filter(isRead);
   const key = keyOf(videos);
   const stored = getNewsState<StoredPicture>(db, PICTURE);
   if (videos.length === 0 || (stored?.key === key && isInHebrew(stored.picture))) return;
@@ -287,6 +287,7 @@ async function updatePicture(deps: VoicesDeps, state: State, generate: Generate)
 async function round(deps: VoicesDeps, state: State, force: boolean): Promise<void> {
   const { live, generate } = deps;
   const { db, now } = live;
+  deleteVideos(db, daysAgo(KEEP_DAYS, deps));
   const checkedAt = getNewsState<string>(db, CHECKED);
   if (force || !checkedAt || now().getTime() - Date.parse(checkedAt) >= CHECK_EVERY - MINUTE) await checkChannels(deps, state);
   if (!generate) return;
