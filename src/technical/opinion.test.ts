@@ -10,7 +10,7 @@ const answer = {
   volume: 'Below average.', levels: 'Near resistance.', watchFor: 'A close below the 21-day average.',
 };
 const input = () => opinionInput(samplePage('NVDA', '1d'));
-const write = (result: unknown) => writeOpinion(async () => result, input(), 'he', 'some-model', new Date('2026-12-24T22:00:00Z'));
+const write = (result: unknown) => writeOpinion(async () => result, input(), 'en', 'some-model', new Date('2026-12-24T22:00:00Z'));
 
 function walk(value: unknown, visit: (key: string, value: unknown) => void, key = ''): void {
   visit(key, value);
@@ -47,7 +47,7 @@ test('a page without overlays, or with a level the owner added, still gives an i
 
 test('the prompt asks for seven fields in the language of the interface', () => {
   const he = opinionPrompt(input(), 'he');
-  expect(he.system).toMatch(/Write in Hebrew, keeping tickers, numbers and indicator names in Latin letters\.$/);
+  expect(he.system).toMatch(/without a single Latin letter/);
   expect(opinionPrompt(input(), 'en').system).toMatch(/Write in English\.$/);
   const schema = he.schema as { required: string[]; properties: Record<string, unknown> };
   expect(schema.required).toEqual(FIELDS);
@@ -58,7 +58,7 @@ test('the model gets the anchor of a VWAP as a date, and a name that says which 
   const given = input();
   const sent = opinionPrompt(given, 'en').input as { readout: { avwaps: unknown[] } };
   expect(sent.readout.avwaps[0]).toEqual({
-    kind: 'ytd', anchorDate: new Date(given.readout.avwaps[0].anchorT * 1000).toISOString().slice(0, 10),
+    anchorDate: new Date(given.readout.avwaps[0].anchorT * 1000).toISOString().slice(0, 10),
     closePctFromVwap: given.readout.avwaps[0].pctAway,
   });
 });
@@ -66,7 +66,7 @@ test('the model gets the anchor of a VWAP as a date, and a name that says which 
 test('a valid answer becomes an opinion', async () => {
   const opinion = await write(answer);
   expect(opinionSchema.parse(opinion)).toEqual({
-    ...answer, summary: 'Up.', lang: 'he', model: 'some-model',
+    ...answer, summary: 'Up.', lang: 'en', model: 'some-model',
     asOfT: samplePage('NVDA', '1d').asOf.t, createdAt: '2026-12-24T22:00:00.000Z',
   });
 });
@@ -82,4 +82,17 @@ test.each([
 test('an error of Gemini keeps its own message', async () => {
   const generate = async (prompt: Prompt) => { void prompt; throw new GeminiError('Gemini could not be reached.'); };
   await expect(writeOpinion(generate, input(), 'en', 'm', new Date())).rejects.toThrow('Gemini could not be reached.');
+});
+
+test('a Hebrew answer with Latin letters is asked for once more, and kept when the second one fails', async () => {
+  const hebrew = Object.fromEntries(Object.keys(answer).map((key) => [key, key === 'stance' ? 'bullish' : 'המחיר מעל ממוצע 200 יום.'])) as typeof answer;
+  const mixed = { ...hebrew, momentum: 'מדד CCI ניטרלי.' };
+  const ask = async (...answers: unknown[]) => {
+    const generate = vi.fn(async (prompt: Prompt): Promise<unknown> => { void prompt; const next = answers.shift(); if (next instanceof Error) throw next; return next; });
+    const { momentum } = await writeOpinion(generate, input(), 'he', 'm', new Date());
+    return [momentum, generate.mock.calls.length];
+  };
+  expect(await ask(hebrew)).toEqual([hebrew.momentum, 1]);
+  expect(await ask(mixed, hebrew)).toEqual([hebrew.momentum, 2]);
+  expect(await ask(mixed, new GeminiError('down'))).toEqual([mixed.momentum, 2]);
 });

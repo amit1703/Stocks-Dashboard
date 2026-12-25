@@ -70,6 +70,6 @@ export function buildReadout(
     nearestSupport: nearest('support'),
     nearestResistance: nearest('resistance'),
     channelPosition: channel?.position ?? null,
-    avwaps: avwaps.flatMap(({ kind, anchorT, last: vwap }) => (vwap === null ? [] : [{ kind, anchorT, pctAway: pct(close, vwap) }])),
+    avwaps: avwaps.flatMap(({ anchorT, last: vwap }) => (vwap === null ? [] : [{ anchorT, pctAway: pct(close, vwap) }])),
   };
 }

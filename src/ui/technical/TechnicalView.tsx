@@ -16,7 +16,7 @@ import { LevelsList } from './LevelsList';
 import { OverlaySwitches, useOverlays } from './OverlaySwitches';
 import { ReadoutTable } from './ReadoutTable';
 import { RulesPanel } from './RulesPanel';
-import { TechnicalChart } from './TechnicalChart';
+import { CHART_HEIGHT, TechnicalChart } from './TechnicalChart';
 import { addMark, fetchMarks, fetchTechnicalPage, removeMark, UnknownTickerError } from './technicalApi';
 import { formatAnchor, formatBarTime } from './time';
 import { TimeframeTabs } from './TimeframeTabs';
@@ -24,7 +24,6 @@ import { useMarkChange } from './useMarkChange';
 import { useTechSettings } from './useTechSettings';
 
 const SECTION = 'text-sm font-medium tracking-wide text-muted uppercase';
-const CHART_HEIGHT = 'min-h-[420px] md:min-h-[560px]';
 
 /** The technical page of one stock. children: what stands under the figures, such as the AI opinion. */
 export function TechnicalView({ ticker, timeframe, children }: {
@@ -99,7 +98,7 @@ export function TechnicalView({ ticker, timeframe, children }: {
 
       <section aria-label={t.chartLabel(ticker)} className="space-y-5">
         <TimeframeTabs ticker={ticker} timeframe={timeframe} />
-        {overlays && <OverlaySwitches timeframe={timeframe} on={overlays} onChange={setOverlays} />}
+        {overlays && <OverlaySwitches timeframe={timeframe} hasAnchors={anchors.length > 0} on={overlays} onChange={setOverlays} />}
         {anchors.length > 0 && (
           <ul className="flex flex-wrap gap-2">
             {anchors.map((mark) => {
@@ -168,6 +167,7 @@ export function TechnicalView({ ticker, timeframe, children }: {
           <div className="grid gap-x-16 gap-y-12 lg:grid-cols-2">
             <section aria-labelledby="levels">
               <h2 id="levels" className={`${SECTION} mb-6`}>{t.levelsTitle}</h2>
+              <p className="-mt-4 mb-4 text-sm text-muted">{t.levelsNote}</p>
               <LevelsList page={page} marks={marks} onChanged={refetch} />
             </section>
             <section aria-labelledby="rules">

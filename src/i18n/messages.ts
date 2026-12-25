@@ -1,6 +1,6 @@
 import type { NewsSourceId } from '@/src/news/types';
 import type { PointFlag } from '@/src/contract/types';
-import type { AnchorKind, CandleSourceId, Stance, Timeframe, TrendState } from '@/src/technical/types';
+import type { CandleSourceId, Stance, Timeframe, TrendState } from '@/src/technical/types';
 import type { OverlaySwitch } from '@/src/ui/technical/overlays';
 import { isolate, isolateLatin } from './bidi';
 import type { Lang } from './lang';
@@ -127,7 +127,7 @@ const en = {
       timeframes: { '1d': 'Daily', '4h': '4 hours', '1h': '1 hour' } satisfies Record<Timeframe, string>,
       shownOnChart: 'Shown on the chart',
       overlays: {
-        sma200d: '200-day average', sma200w: '200-week average', ema21: 'EMA 21', ema9: 'EMA 9', vwapSession: 'VWAP',
+        sma200d: '200-day average', sma200w: '200-week average', ema21: 'EMA 21', ema9: 'EMA 9', volumeProfile: 'Volume by price',
         anchoredVwap: 'Anchored VWAP', levels: 'Support and resistance', trendLines: 'Trend lines', channel: 'Channel',
         pivots: 'Pivots', volume: 'Volume', cci20: 'CCI 20',
       } satisfies Record<OverlaySwitch, string>,
@@ -135,11 +135,6 @@ const en = {
       clickHint: 'Click a candle to start an Anchored VWAP there.',
       ohlc: { open: 'Open', high: 'High', low: 'Low', close: 'Close', change: 'Change', volume: 'Volume' },
       volumeAverage: '50-bar volume average',
-      anchors: {
-        ytd: 'VWAP from the start of the year', high52w: 'VWAP from the 52-week high', low52w: 'VWAP from the 52-week low',
-        earnings: 'VWAP from the last results',
-      } satisfies Record<Exclude<AnchorKind, 'custom'>, string>,
-      anchorShort: { ytd: 'Year start', high52w: '52w high', low52w: '52w low', earnings: 'Results' } satisfies Record<Exclude<AnchorKind, 'custom'>, string>,
       anchorHere: 'Anchor VWAP here',
       close: 'Close',
       customAnchor: (date: string) => `VWAP from ${date}`,
@@ -147,7 +142,7 @@ const en = {
 
       readout: 'The state of the chart',
       readoutNote: 'All figures here are from daily candles.',
-      groups: { trend: 'Trend', averages: 'Price against its averages', momentum: 'Momentum and range', levels: 'Levels and Anchored VWAP' },
+      groups: { trend: 'Trend', averages: 'Price against its averages', momentum: 'Momentum and range', levels: 'Levels' },
       trends: { short: 'Short', medium: 'Medium', long: 'Long' },
       trendStates: { up: 'Up', down: 'Down', sideways: 'Sideways' } satisfies Record<TrendState, string>,
       channelPosition: 'Place in the channel (0% bottom, 100% top)',
@@ -166,6 +161,7 @@ const en = {
       noLevel: 'none near the price',
 
       levelsTitle: 'Support and resistance',
+      levelsNote: 'The chart shows the two nearest on each side, and those you added.',
       level: 'Level',
       fromPrice: 'From the price',
       touches: 'Touches',
@@ -354,7 +350,7 @@ const he: Messages = {
       timeframes: { '1d': 'יומי', '4h': '4 שעות', '1h': 'שעה' },
       shownOnChart: 'מה מוצג על הגרף',
       overlays: {
-        sma200d: 'ממוצע 200 יום', sma200w: 'ממוצע 200 שבועות', ema21: 'EMA 21', ema9: 'EMA 9', vwapSession: 'VWAP',
+        sma200d: 'ממוצע 200 יום', sma200w: 'ממוצע 200 שבועות', ema21: 'EMA 21', ema9: 'EMA 9', volumeProfile: 'ווליום לפי מחיר',
         anchoredVwap: 'Anchored VWAP', levels: 'תמיכה והתנגדות', trendLines: 'קווי מגמה', channel: 'תעלה',
         pivots: 'נקודות מפנה', volume: 'נפח מסחר', cci20: 'CCI 20',
       },
@@ -362,11 +358,6 @@ const he: Messages = {
       clickHint: isolateLatin('לחיצה על נר מאפשרת להתחיל ממנו Anchored VWAP.'),
       ohlc: { open: 'פתיחה', high: 'גבוה', low: 'נמוך', close: 'סגירה', change: 'שינוי', volume: 'נפח' },
       volumeAverage: 'ממוצע נפח של 50 נרות',
-      anchors: {
-        ytd: isolateLatin('VWAP מתחילת השנה'), high52w: isolateLatin('VWAP מהשיא של 52 שבועות'), low52w: isolateLatin('VWAP מהשפל של 52 שבועות'),
-        earnings: isolateLatin('VWAP מהדוחות האחרונים'),
-      },
-      anchorShort: { ytd: 'תחילת השנה', high52w: 'שיא שנתי', low52w: 'שפל שנתי', earnings: 'דוחות' },
       anchorHere: isolateLatin('להתחיל VWAP מכאן'),
       close: 'סגירה',
       customAnchor: (date) => isolateLatin(`VWAP מ-${date}`),
@@ -374,7 +365,7 @@ const he: Messages = {
 
       readout: 'מצב הגרף',
       readoutNote: 'כל הנתונים כאן מחושבים מנרות יומיים.',
-      groups: { trend: 'מגמה', averages: 'המחיר מול הממוצעים', momentum: 'מומנטום וטווח', levels: isolateLatin('רמות ו-Anchored VWAP') },
+      groups: { trend: 'מגמה', averages: 'המחיר מול הממוצעים', momentum: 'מומנטום וטווח', levels: 'רמות' },
       trends: { short: 'טווח קצר', medium: 'טווח בינוני', long: 'טווח ארוך' },
       trendStates: { up: 'עולה', down: 'יורדת', sideways: 'מדשדשת' },
       channelPosition: isolateLatin('המיקום בתעלה (0% למטה, 100% למעלה)'),
@@ -393,6 +384,7 @@ const he: Messages = {
       noLevel: 'אין קרוב למחיר',
 
       levelsTitle: 'תמיכה והתנגדות',
+      levelsNote: 'בגרף מופיעות שתי הרמות הקרובות בכל צד, והרמות שהוספת.',
       level: 'רמה',
       fromPrice: 'מרחק מהמחיר',
       touches: 'נגיעות',

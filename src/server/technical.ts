@@ -15,7 +15,7 @@ import {
   DEFAULT_SETTINGS, type Candle, type FetchInterval, type Mark, type MarkKind, type Opinion, type TechnicalPageData, type TechnicalRow,
   type TechSettings, type Timeframe,
 } from '@/src/technical/types';
-import { ensureTickers, formatDay, isFixtureMode, liveDeps, loadResultsTimes, once, UpstreamUnavailableError, type LiveDeps } from './live';
+import { ensureTickers, formatDay, isFixtureMode, liveDeps, once, UpstreamUnavailableError, type LiveDeps } from './live';
 
 const LONG_AVERAGE = 200;   // days, and weeks
 const SEC_PATIENCE = 4000;  // milliseconds
@@ -80,46 +80,28 @@ function noticesFor(timeframe: Timeframe, daily: StoredCandles, shown: StoredCan
   return notices;
 }
 
-/** The hourly candles, which a chart finer than a day cannot do without, and the 5-minute ones, which only refine its VWAP. */
-async function loadIntraday(symbol: string, deps: LiveDeps): Promise<{ hourly: StoredCandles | null; fiveMinute: Candle[] }> {
-  const [hourly, fine] = await Promise.all([
-    candlesOf(deps, symbol, '1h'),
-    candlesOf(deps, symbol, '5m').catch((error) => {
-      console.warn(`No 5-minute prices for ${symbol}:`, error);
-      return null;
-    }),
-  ]);
-  // Old 5-minute candles may lack the end of today, and the VWAP would stand still there.
-  return { hourly, fiveMinute: fine && !fine.stale ? fine.candles : [] };
-}
-
-/**
- * The SEC gives only the name and the date of the results, so a chart does not wait long for it. A slow answer is still
- * stored when it comes, and is there the next time.
- */
-async function withoutWaiting<T>(answer: Promise<T>, fallback: T): Promise<T> {
+/** The SEC gives only the name, so a chart does not wait long for it. A slow answer is still stored for the next time. */
+async function prepareNames(deps: LiveDeps): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const patience = new Promise<T>((resolve) => { timer = setTimeout(() => resolve(fallback), SEC_PATIENCE); });
-  return Promise.race([answer, patience]).finally(() => clearTimeout(timer));
+  const patience = new Promise<void>((resolve) => { timer = setTimeout(resolve, SEC_PATIENCE); });
+  const names = ensureTickers(deps).catch((error) => console.warn('No ticker list for the technical page:', error));
+  await Promise.race([names, patience]).finally(() => clearTimeout(timer));
 }
 
 async function buildTechnicalPage(ticker: string, timeframe: Timeframe, settings: TechSettings, deps: LiveDeps): Promise<TechnicalPageData> {
-  // Without the SEC's list there is no name, but the chart does not need one.
-  await withoutWaiting(ensureTickers(deps).catch((error) => console.warn('No ticker list for the technical page:', error)), undefined);
+  await prepareNames(deps);
   const { symbol, row } = identify(ticker, deps);
-  const [daily, intraday, resultsAt] = await Promise.all([
+  const [daily, hourly] = await Promise.all([
     candlesOf(deps, symbol, '1d'),
-    timeframe === '1d' ? null : loadIntraday(symbol, deps),
-    row ? withoutWaiting(loadResultsTimes(row, deps), []) : [],
+    timeframe === '1d' ? null : candlesOf(deps, symbol, '1h'),
   ]);
   if (!daily) throw new TechnicalNotFoundError(ticker);
-  if (intraday && !intraday.hourly) throw new CandlesUnavailableError(`No hourly prices for ${symbol}`);
+  if (timeframe !== '1d' && !hourly) throw new CandlesUnavailableError(`No hourly prices for ${symbol}`);
 
   const marks = store.listMarks(deps.db, symbol);
-  const analysis = analyzeDaily(daily.candles, { settings, marks, resultsAt, complete: isDone(daily, '1d') });
-  const shown = intraday?.hourly ?? daily;
-  const chart = timeframe === '1d' ? analysis.chart
-    : intradayChart(timeframe, shown.candles, intraday!.fiveMinute, analysis.anchors);
+  const analysis = analyzeDaily(daily.candles, { settings, marks, complete: isDone(daily, '1d') });
+  const shown = hourly ?? daily;
+  const chart = timeframe === '1d' ? analysis.chart : intradayChart(timeframe, shown.candles, analysis.anchors);
   return {
     ticker: symbol, name: row?.name ?? symbol,
     currency: 'USD',   // the sources are asked for US listings
@@ -158,7 +140,7 @@ export async function listTechnicalRows(given?: LiveDeps): Promise<TechnicalRow[
     try {
       const daily = await candlesOf(deps, symbol, '1d');
       if (!daily) throw new TechnicalNotFoundError(symbol);
-      const { readout } = analyzeDaily(daily.candles, { settings: DEFAULT_SETTINGS, marks: [], resultsAt: [], complete: isDone(daily, '1d') });
+      const { readout } = analyzeDaily(daily.candles, { settings: DEFAULT_SETTINGS, marks: [], complete: isDone(daily, '1d') });
       rows.push({
         ticker: symbol, name, close: readout.close, changePct: readout.changePct, pctFromSma200d: readout.pctFrom.sma200d,
         trendShort: readout.trend.short, trendLong: readout.trend.long, cci: readout.cci?.value ?? null,

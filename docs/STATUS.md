@@ -22,14 +22,14 @@ Checked on December 24, 2026. Version 1 runs on live SEC data. No API keys were 
 
 Opened in a browser at 1280 px and 375 px on a production build: the home page, the glossary, NVDA, MSFT, AMD, SNOW, NBIS, TSM, AAPL, JPM, SPY and an unknown ticker. None had an error or scrolled sideways. Search, adding to the watchlist, the annual view and the chart tooltip were also tried at 375 px on `npm run dev`. Opening the home page does not load the companies in the watchlist, so it costs no Alpha Vantage requests.
 
+- `npm run technical-check` passed on the owner's Mac on December 25, 2026.
 - News on the home page: SEC filings, Yahoo Finance per company, the Federal Reserve, Nvidia's newsroom, MarketWatch and Trump's posts. All six answered on December 24, 2026, without a key.
 
-- The Technical screen: the list, and the chart page of a stock with its indicators, levels, trend lines, channel, marks and state in figures. Checked in a browser with real IBM prices from Alpha Vantage's public demo (10 years of daily candles, and 21 sessions of 5-minute bars), at desktop and phone size, in both languages. The date of IBM's latest results came from the SEC.
+- The Technical screen: the list, and the chart page of a stock with its indicators, levels, trend lines, channel, marks and state in figures. Checked in a browser with real IBM prices from Alpha Vantage's public demo (10 years of daily candles, and 21 sessions of 5-minute bars), at desktop and phone size, in both languages.
 
 ## Not verified
 
-- **Prices from Yahoo Finance to the app itself.** The service was tried only from a browser. `npm run technical-check` tests it from the app, and prints the 200-day average, EMA 21 and CCI of NVDA to compare with another chart.
-- **The AI reading of a chart** by the real Gemini. Tested only on hand-written answers.
+- **The Hebrew of the AI reading.** The prompt now asks for no Latin letters, and asks again when some are left. Not tried with the real Gemini since that change.
 - **Gemini's answers.** Summaries and translations are tested only on hand-written answers. With a wrong key, Google's real answer was received and explained on the page. The quality of the Hebrew, the time an answer takes and the limits of the free tier are unknown until a key is added.
 - Live answers from Finnhub. Its code is tested only on a hand-written sample file.
 - Alpha Vantage beyond TSM. There the page showed 20 quarters up to Q3 2026, with revenue, growth, margins and free cash flow. The figures were not compared with TSM's own reports.
@@ -60,7 +60,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - **Technical: holidays and early closes** are not known to the refresh rule. On such a day the last candle is called unfinished until 16:00 New York.
 - **Technical: Anchored VWAP** on the daily chart is computed from daily candles, so it differs slightly from one made of minute bars.
 - **Technical: no pre-market or after-hours prices**, and prices are not adjusted for dividends.
-- **Technical: foreign companies** have no VWAP from their last results, because they do not file them on Form 8-K.
+- **Technical: volume by price** is an estimate: a candle's volume is spread evenly between its low and its high.
 - **Technical: a candle** can be chosen with a mouse or touch, not with the keyboard.
 - **Technical: the list** does not say when its prices are old. The chart page does. When old prices were stored during a session, that page also says that the session is still open.
 - **Technical: the AI reading** is written once a day and once more after the close, so asking again in between gives the same text.

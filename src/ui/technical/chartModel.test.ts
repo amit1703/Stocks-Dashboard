@@ -24,22 +24,33 @@ test('a line without a single value is left out', () => {
   expect(buildChartModel(page, all).lines.map((line) => line.id)).not.toContain('sma200w');
 });
 
-test('the VWAP of a session is not joined to the next one, and no line runs over a gap', () => {
+test('no line runs over a gap', () => {
   const page = samplePage('NVDA', '4h');
   page.lines.ema9 = page.lines.ema9!.map((point, i) => (i === 30 ? { ...point, v: null } : point));
-  const line = (id: string) => buildChartModel(page, all).lines.find((l) => l.id === id)!.data;
-  const vwap = line('vwapSession');
-  const end = vwap.length - 1;
-  // Two candles a session: every second point ends one, but the newest has nothing after it.
-  expect(vwap.slice(-5).map((p) => p.last ?? false)).toEqual([true, false, true, false, false]);
-  expect(vwap[end].time).toBe(page.candles.at(-1)!.t);
-  expect(line('ema9').filter((p) => p.last).map((p) => p.time)).toEqual([page.candles[29].t]);
+  const { data } = buildChartModel(page, all).lines.find((l) => l.id === 'ema9')!;
+  expect(data.filter((p) => p.last).map((p) => p.time)).toEqual([page.candles[29].t]);
+});
+
+test('the long averages are twice as thick as the short ones, and the volume average is dashed', () => {
+  const lines = Object.fromEntries(buildChartModel(daily, all).lines.map((line) => [line.id, line]));
+  expect([lines.sma200d.width, lines.sma200w.width, lines.ema21.width, lines.ema9.width]).toEqual([2, 2, 1, 1]);
+  expect(lines.volumeAvg50.dashed).toBe(true);
+});
+
+test('the chart shows the two nearest levels on each side, and all that the owner added', () => {
+  const at = (kind: 'support' | 'resistance', factor: number, origin: 'auto' | 'manual' = 'auto') => {
+    const price = daily.readout.close * factor;
+    return { ...daily.levels[0], id: `${factor}`, kind, price, low: price, high: price, origin };
+  };
+  const levels = [at('resistance', 1.3, 'manual'), at('resistance', 1.2), at('resistance', 1.1), at('resistance', 1.05), at('support', 0.95), at('support', 0.9), at('support', 0.8)];
+  expect(buildChartModel({ ...daily, levels }, all).priceLines.map((l) => [l.title, l.line]))
+    .toEqual([['R4', true], ['R2', false], ['R1', false], ['S1', false], ['S2', false]]);
 });
 
 test('an overlay that is off is not in the model', () => {
   expect(buildChartModel(daily, without('ema9')).lines.map((line) => line.id)).not.toContain('ema9');
-  const model = buildChartModel(daily, without('levels', 'volume', 'channel', 'trendLines', 'pivots', 'anchoredVwap'));
-  expect(model).toMatchObject({ priceLines: [], zones: [], volume: [], segments: [], markers: [] });
+  const model = buildChartModel(daily, without('levels', 'volume', 'channel', 'trendLines', 'pivots', 'anchoredVwap', 'volumeProfile'));
+  expect(model).toMatchObject({ priceLines: [], zones: [], volume: [], segments: [], markers: [], profile: [] });
   expect(model.lines.map((line) => line.id)).not.toContain('volumeAvg50');
   expect(model.candles).toHaveLength(daily.candles.length);
 });
@@ -76,12 +87,12 @@ test('pivots are placed by their time, and those outside the candles are dropped
 
 test('the switches of each timeframe', () => {
   for (const timeframe of ['1h', '4h'] as const) {
-    const ids = overlaysFor(timeframe);
-    expect(ids).toEqual(expect.arrayContaining(['vwapSession', 'anchoredVwap', 'ema9', 'ema21', 'levels', 'volume', 'cci20']));
+    const ids = overlaysFor(timeframe, true);
+    expect(ids).toEqual(expect.arrayContaining(['volumeProfile', 'anchoredVwap', 'ema9', 'ema21', 'levels', 'volume', 'cci20']));
     for (const id of ['trendLines', 'channel', 'pivots', 'sma200d', 'sma200w']) expect(ids).not.toContain(id);
   }
-  expect(overlaysFor('1d')).not.toContain('vwapSession');
-  expect(DEFAULT_ON).toEqual(OVERLAY_IDS.filter((id) => id !== 'pivots'));
+  expect(overlaysFor('1d', false)).not.toContain('anchoredVwap');
+  expect(DEFAULT_ON).toEqual(OVERLAY_IDS.filter((id) => !['trendLines', 'channel', 'pivots'].includes(id)));
 });
 
 test('a line far from the candles does not press them flat', () => {

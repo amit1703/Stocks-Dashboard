@@ -2,6 +2,8 @@
 
 A second way to look at a stock, next to its fundamentals: a candle chart with the owner's indicators, automatic support and resistance, trend lines and a channel, and an AI reading of the computed figures.
 
+> **Changed on December 25, 2026, after the owner used it.** By VWAP the owner meant volume by price. The session VWAP and the automatic VWAP anchors are removed, and the chart draws volume by price for the candles on the screen. An Anchored VWAP exists only where the owner clicks a candle. The chart draws the two nearest levels on each side, and trend lines, the channel and pivots start hidden. Where the text below differs, this note holds.
+
 ## Decisions
 
 - **The owner's:** prices from Yahoo Finance. Daily candles as the main view, with 4-hour and 1-hour candles, and nothing finer. The same open-page design as the rest of the site. The top bar stays simple, with one more link for Technical. The Technical screen covers the watchlist and any searched ticker. Indicators: 200-day SMA, 200-week SMA, 21-day EMA, 9-day EMA, volume, CCI, VWAP, Anchored VWAP. Support and resistance on the candles, trends and channels. An AI opinion on the figures.

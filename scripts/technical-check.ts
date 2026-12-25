@@ -4,7 +4,7 @@ import type { Candle, CandleSource, FetchInterval, TechnicalPageData, Timeframe 
 
 const TICKERS = process.argv.length > 2 ? process.argv.slice(2).map((t) => t.toUpperCase()) : ['NVDA', 'MSFT', 'AMD', 'SNOW', 'NBIS', 'TSM'];
 const COMPARED = TICKERS[0];
-const INTERVALS: FetchInterval[] = ['1d', '1h', '5m'];
+const INTERVALS: FetchInterval[] = ['1d', '1h'];
 
 let failures = 0;
 const line = (mark: 'OK  ' | 'FAIL' | 'SKIP', text: string) => {
@@ -39,7 +39,7 @@ function describe({ ticker, candles, source, readout, levels, trendLines, channe
     `${ticker}: ${span(candles)} from ${source}`, `close ${readout.close.toFixed(2)}`,
     `from SMA200d ${pct(sma200d)}, SMA200w ${pct(sma200w)}, EMA21 ${pct(ema21)}, EMA9 ${pct(ema9)}`,
     `levels ${levels.length}`, `trend lines ${trendLines.map((l) => l.kind).join('+') || 'none'}`,
-    `channel ${channel ? `R2 ${channel.r2.toFixed(2)}` : 'none'}`, `VWAP anchors ${readout.avwaps.map((a) => a.kind).join(' ')}`,
+    `channel ${channel ? `R2 ${channel.r2.toFixed(2)}` : 'none'}`,
     ...notices.map((n) => n.text),
   ].join(' | ');
 }
@@ -69,7 +69,7 @@ async function main() {
   const load = async (ticker: string, timeframe: Timeframe) => {
     try {
       const page = technicalPageDataSchema.parse(await getTechnicalPage(ticker, timeframe, DEFAULT_SETTINGS));
-      line('OK  ', timeframe === '1d' ? describe(page) : `${ticker} ${timeframe}: ${span(page.candles)}, last VWAP ${page.lines.vwapSession?.at(-1)?.v?.toFixed(2) ?? '-'}`);
+      line('OK  ', timeframe === '1d' ? describe(page) : `${ticker} ${timeframe}: ${span(page.candles)}`);
       return page;
     } catch (error) {
       line('FAIL', `${ticker} ${timeframe}: ${reason(error)}`);

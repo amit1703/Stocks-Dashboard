@@ -34,7 +34,7 @@ export function HoverLegend({ page, on, candle }: {
       };
     });
   const anchored = !on.has('anchoredVwap') ? [] : page.anchoredVwaps.map((anchor) => ({
-    id: anchor.id, color: OVERLAY_COLORS.anchoredVwap, label: anchor.kind === 'custom' ? t.customAnchor(formatAnchor(anchor.anchorT, lang)) : t.anchors[anchor.kind],
+    id: anchor.id, color: OVERLAY_COLORS.anchoredVwap, label: t.customAnchor(formatAnchor(anchor.anchorT, lang)),
     text: price(anchor.points.find((p) => p.t === shown.t)?.v ?? null),
   }));
 
