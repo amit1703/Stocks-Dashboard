@@ -5,23 +5,19 @@ import type { WatchlistItem } from '@/src/contract/types';
 import { formatDay } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
-import { newYorkTime } from '@/src/technical/candles';
 import { stockPath, technicalPath } from '@/src/ui/shell/paths';
 import { Sparkline } from '@/src/ui/shell/Sparkline';
-import { newestPriceDay } from '@/src/ui/shell/useWatchlistItems';
 import { HomePart } from './HomePart';
+import { daysUntil, movesOf, SOON } from './today';
 
 const SHOWN = 3;
-const SMALLEST = 0.0005;   // a smaller move shows as 0.0%
-const DAY = 24 * 60 * 60 * 1000;
 
 interface Props { items: WatchlistItem[] | null; updating: boolean; error: 'list' | 'prices' | null; }
 
 /** Those that moved most on the newest day, up or down. A price from an earlier day says nothing about it. */
 export function biggestMoves(items: WatchlistItem[]): WatchlistItem[] {
-  const day = newestPriceDay(items)?.slice(0, 10);
   const size = ({ price }: WatchlistItem) => Math.abs(price?.change ?? 0);
-  return items.filter((item) => size(item) >= SMALLEST && item.price?.asOf.slice(0, 10) === day).sort((a, b) => size(b) - size(a)).slice(0, SHOWN);
+  return movesOf(items).sort((a, b) => size(b) - size(a)).slice(0, SHOWN);
 }
 
 export const nextReports = (items: WatchlistItem[]): WatchlistItem[] =>
@@ -54,7 +50,7 @@ export function Movers(props: Props): JSX.Element {
   const t = useMessages();
   const movers = biggestMoves(props.items ?? []);
   return (
-    <HomePart id="movers" title={t.home.movers} more={{ name: t.home.moversMore, href: '/watchlist' }}>
+    <HomePart id="movers" tint="blue" title={t.home.movers} more={{ name: t.home.moversMore, href: '/watchlist' }}>
       {movers.length === 0 ? <Empty {...props} none={t.home.noMovers} /> : (
         <ul className="-mx-4 mt-2">
           {movers.map((item) => (
@@ -62,8 +58,8 @@ export function Movers(props: Props): JSX.Element {
               key={item.ticker} href={technicalPath(item.ticker)} item={item}
               middle={<span className="hidden sm:block"><Sparkline values={item.priceTrend} label={t.priceTrend} /></span>}
             >
-              <Ltr className={`block text-xl leading-tight font-medium rtl:text-left ${item.price!.change! > 0 ? 'text-pos' : 'text-neg'}`}>{formatChange(item.price!.change, 'pct')}</Ltr>
-              <Ltr className="block text-sm text-muted rtl:text-left">{formatValue(item.price!.value, 'perShare', item.price!.currency)}</Ltr>
+              <Ltr className={`inline-block rounded-full px-3 py-0.5 text-lg font-medium ${item.price!.change! > 0 ? 'bg-pos/15 text-pos' : 'bg-neg/15 text-neg'}`}>{formatChange(item.price!.change, 'pct')}</Ltr>
+              <Ltr className="mt-1 block pe-3 text-sm text-muted rtl:text-left">{formatValue(item.price!.value, 'perShare', item.price!.currency)}</Ltr>
             </Row>
           ))}
         </ul>
@@ -77,19 +73,18 @@ export function Reports(props: Props): JSX.Element {
   const lang = useLang();
   const t = useMessages();
   const reports = nextReports(props.items ?? []);
-  // The dates are days in New York.
-  const today = Date.parse(newYorkTime(Date.now() / 1000).date);
   return (
-    <HomePart id="reports" title={t.home.reports} more={{ name: t.home.moversMore, href: '/watchlist' }}>
+    <HomePart id="reports" tint="amber" title={t.home.reports} more={{ name: t.home.moversMore, href: '/watchlist' }}>
       {reports.length === 0 ? <Empty {...props} none={t.home.noReports} /> : (
         <ul className="-mx-4 mt-2">
           {reports.map((item) => {
             const { date, estimated } = item.nextReport!;
             const day = formatDay(date, lang);
+            const days = daysUntil(date);
             return (
               <Row key={item.ticker} href={stockPath(item.ticker)} item={item}>
                 <span className="block text-xl leading-tight font-medium">{estimated ? t.home.around(day) : day}</span>
-                <span className="block text-sm text-muted">{t.home.inDays(Math.round((Date.parse(date.slice(0, 10)) - today) / DAY))}</span>
+                <span className={`block text-sm ${days <= SOON ? 'text-amber' : 'text-muted'}`}>{t.home.inDays(days)}</span>
               </Row>
             );
           })}

@@ -8,6 +8,7 @@ import { STRONG_VOLUME, type CandleSourceId, type Stance, type Timeframe, type T
 import type { KeyLineRole } from '@/src/ui/technical/chartModel';
 import type { OverlaySwitch } from '@/src/ui/technical/overlays';
 import type { Mood } from '@/src/voices/types';
+import type { Move, Piece } from '@/src/ui/home/today';
 import { isolate, isolateLatin, settingLine } from './bidi';
 import { periodLabel } from './labels';
 import type { Lang } from './lang';
@@ -47,8 +48,21 @@ const en = {
   // The home page: a few lines of every other screen.
   home: {
     menu: 'Home',
-    title: 'At a glance',
-    movers: 'Biggest moves in your list',
+    greetings: { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening' },
+    /** One line about the day, in pieces, because the words for up and down are coloured. today: false when the last trading day is over. */
+    marketMoved: (move: Move, today: boolean): Piece[] => [
+      { text: 'The market ' }, { up: { text: 'rose', tone: 'up' }, down: { text: 'fell', tone: 'down' }, flat: { text: 'hardly moved' }, mixed: { text: 'was mixed' } }[move] as Piece,
+      { text: today ? ' today.' : ' on the last trading day.' },
+    ],
+    listMoved: (up: number, down: number): Piece[] => [
+      { text: 'In your watchlist ' },
+      ...(up > 0 ? [{ text: `${up} rose`, tone: 'up' as const }] : []), ...(up > 0 && down > 0 ? [{ text: ' and ' }] : []),
+      ...(down > 0 ? [{ text: `${down} fell`, tone: 'down' as const }] : []), { text: '.' },
+    ],
+    reportSoon: (company: string, days: number): Piece[] => [
+      { text: company, tone: 'name' }, { text: ` reports ${days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`}.` },
+    ],
+    movers: 'Biggest moves',
     moversMore: 'Watchlist',
     noMovers: 'No prices yet for the companies in your watchlist.',
     reports: 'Next reports',
@@ -480,9 +494,21 @@ const he: Messages = {
 
   home: {
     menu: 'בית',
-    title: 'מבט מהיר',
+    greetings: { morning: 'בוקר טוב', afternoon: 'צהריים טובים', evening: 'ערב טוב' },
+    marketMoved: (move, today) => [
+      { text: 'השוק ' }, { up: { text: 'עלה', tone: 'up' }, down: { text: 'ירד', tone: 'down' }, flat: { text: 'כמעט לא זז' }, mixed: { text: 'היה מעורב' } }[move] as Piece,
+      { text: today ? ' היום.' : ' ביום המסחר האחרון.' },
+    ],
+    listMoved: (up, down) => [
+      { text: 'ברשימה שלך ' },
+      ...(up > 0 ? [{ text: up === 1 ? 'מניה אחת עלתה' : `${up} מניות עלו`, tone: 'up' as const }] : []), ...(up > 0 && down > 0 ? [{ text: down === 1 ? ' ו' : ' ו-' }] : []),
+      ...(down > 0 ? [{ text: down === 1 ? (up > 0 ? 'אחת ירדה' : 'מניה אחת ירדה') : `${down}${up > 0 ? '' : ' מניות'} ירדו`, tone: 'down' as const }] : []), { text: '.' },
+    ],
+    reportSoon: (company, days) => [
+      { text: 'הדוח של ' }, { text: company, tone: 'name' }, { text: ` צפוי ${days <= 0 ? 'היום' : days === 1 ? 'מחר' : days === 2 ? 'בעוד יומיים' : `בעוד ${days} ימים`}.` },
+    ],
     movers: 'התנועות הגדולות ברשימה',
-    moversMore: 'לרשימת המעקב',
+    moversMore: 'לרשימה',
     noMovers: 'עדיין אין מחירים לחברות שבמעקב.',
     reports: 'הדוחות הקרובים',
     noReports: 'אין תאריכי דוחות ידועים לחברות שבמעקב.',

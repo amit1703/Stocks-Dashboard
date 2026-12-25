@@ -72,6 +72,10 @@ export function formatDay(iso: string, lang: Lang): string {
   return new Intl.DateTimeFormat(lang === 'he' ? 'he-IL' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
 }
 
+/** Today where the reader is: 'Friday, December 25'. */
+export const formatToday = (now: Date, lang: Lang): string =>
+  new Intl.DateTimeFormat(lang === 'he' ? 'he-IL' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' }).format(now);
+
 export function formatDate(iso: string, lang: Lang): string {
   return new Intl.DateTimeFormat(lang === 'he' ? 'he-IL' : 'en-US', {
     dateStyle: lang === 'he' ? 'long' : 'medium', timeZone: 'UTC',

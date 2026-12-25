@@ -1,14 +1,14 @@
 import { render, screen } from '@testing-library/react';
-import { MarketLine } from './MarketLine';
+import { Welcome } from './Welcome';
 
 const asOf = '2026-12-24T00:00:00.000Z';
 afterEach(() => vi.unstubAllGlobals());
 
 test('shows how the two indexes moved, and on which day', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json([
-    { id: 'sp500', value: 7012.35, change: 0.0041, asOf }, { id: 'nasdaq', value: 24310.9, change: -0.0102, asOf },
+    { id: 'sp500', value: 7012.35, change: 0.0041, asOf, trend: [1, 2] }, { id: 'nasdaq', value: 24310.9, change: -0.0102, asOf, trend: [1, 2] },
   ])));
-  render(<MarketLine />);
+  render(<Welcome items={[]} />);
   expect(await screen.findByText('S&P 500')).toBeInTheDocument();
   expect(screen.getByText('7,012')).toBeInTheDocument();
   expect(screen.getByText('+0.4%')).toHaveClass('text-pos');
@@ -22,6 +22,6 @@ test.each([
   ['there is no connection', async () => { throw new TypeError('offline'); }],
 ])('says so when %s', async (_name, answer) => {
   vi.stubGlobal('fetch', vi.fn(answer));
-  render(<MarketLine />);
+  render(<Welcome items={[]} />);
   expect(await screen.findByText('The state of the market is not available right now.')).toBeInTheDocument();
 });
