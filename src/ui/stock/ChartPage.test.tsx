@@ -6,6 +6,8 @@ import type { CardId } from '@/src/contract/ids';
 import { chartPath, stockPath, viewFromQuery } from '@/src/ui/shell/paths';
 import { ChartPage } from './ChartPage';
 
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(location.search) }));
+
 // jsdom has no layout. Give every element a size so that Recharts draws its marks.
 beforeAll(() => {
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
@@ -15,8 +17,11 @@ beforeAll(() => {
 afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 const sample = (ticker: string) => loadSamplePage(ticker)!;
-const show = (ticker: string, cardId: CardId, view?: 'quarterly' | 'annual', range?: 20 | 12 | 4) =>
-  render(<ChartPage page={sample(ticker)} cardId={cardId} initialView={view} initialRange={range} />);
+beforeEach(() => localStorage.clear());
+const show = (ticker: string, cardId: CardId, view?: 'quarterly' | 'annual', range?: 20 | 12 | 4) => {
+  history.replaceState(null, '', chartPath(ticker, cardId, view, range));
+  return render(<ChartPage page={sample(ticker)} cardId={cardId} />);
+};
 
 test('shows the chart with its sentence, the figures for context and the full explanation', () => {
   const page = sample('NVDA');
@@ -43,6 +48,13 @@ test('lists every figure of the range, newest first, and follows the range and t
   expect(rows()[1]).toHaveTextContent(/^FY\d\d/);
   expect(screen.getByTestId('stat-previousYear')).toBeInTheDocument();
   expect(screen.queryByTestId('stat-lastFour')).not.toBeInTheDocument();
+});
+
+test('opens with the choice made on the page of the company', () => {
+  localStorage.setItem('stock.view', '{"view":"annual","range":12}');
+  show('NVDA', 'revenue');
+  expect(screen.getByRole('button', { name: 'Annual' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: '3Y' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('a chart of several measures also draws each on its own', () => {

@@ -1,26 +1,24 @@
 'use client';
 
-import { useState, type JSX, type ReactNode } from 'react';
+import type { JSX, ReactNode } from 'react';
 import type { CompanyPageData } from '@/src/contract/types';
 import { useMessages } from '@/src/i18n/LanguageProvider';
 import { chartPath } from '@/src/ui/shell/paths';
-import { ViewControls, type Range, type View } from '@/src/ui/shell/ViewControls';
+import { ViewControls } from '@/src/ui/shell/ViewControls';
 import { CardGrid } from '@/src/ui/stock/CardGrid';
 import { GroupNav } from '@/src/ui/stock/GroupNav';
 import { chartGroups } from '@/src/ui/stock/groups';
 import { MarketTiles, Tiles } from '@/src/ui/stock/Tiles';
+import { useViewChoice } from '@/src/ui/stock/useViewChoice';
 
 const NEWS = 'company-news';
 const REVIEW = 'ai-review';
 
-export function StockView({ page, initialView, initialRange, review, news }: {
-  page: CompanyPageData; initialView?: View; initialRange?: Range; review?: ReactNode; news?: ReactNode;
-}): JSX.Element {
+export function StockView({ page, review, news }: { page: CompanyPageData; review?: ReactNode; news?: ReactNode }): JSX.Element {
   const t = useMessages();
   // Some foreign companies report to the SEC only once a year.
   const quarterlyAvailable = page.quarterly.periods.length > 0;
-  const [view, setView] = useState<View>(quarterlyAvailable ? initialView ?? 'quarterly' : 'annual');
-  const [range, setRange] = useState<Range>(initialRange ?? 20);
+  const { view, range, setView, setRange } = useViewChoice(quarterlyAvailable);
   const { tiles, periods, cards } = page[view];
   const sections = [
     ...chartGroups(cards).map(({ id }) => ({ id, title: t.groups[id] })),

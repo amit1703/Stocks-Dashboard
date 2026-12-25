@@ -4,6 +4,8 @@ import { loadSamplePage } from '@/fixtures';
 import type { Tile } from '@/src/contract/types';
 import { StockView } from './StockView';
 
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(location.search) }));
+
 // Both components belong to another workstream; what matters here is what the view passes to them.
 vi.mock('@/src/ui/stock/Tiles', () => ({
   Tiles: ({ tiles, currency }: { tiles: Tile[]; currency: string }) =>
@@ -14,6 +16,11 @@ vi.mock('@/src/ui/stock/CardGrid', () => ({
   CardGrid: ({ view, range }: { view: string; range: number }) =>
     <div data-testid="cards" data-view={view} data-range={range} />,
 }));
+
+beforeEach(() => {
+  localStorage.clear();
+  history.replaceState(null, '', '/stock/NVDA');
+});
 
 test('starts quarterly over five years and follows the controls', async () => {
   const page = loadSamplePage('NVDA')!;
@@ -39,6 +46,49 @@ test('a company without quarters opens in the annual view', () => {
   render(<StockView page={page} />);
   expect(screen.getByTestId('cards')).toHaveAttribute('data-view', 'annual');
   expect(screen.getByRole('button', { name: 'Quarterly' })).toBeDisabled();
+});
+
+test('the choice is kept for the next visit, here and on another stock', async () => {
+  const { unmount } = render(<StockView page={loadSamplePage('NVDA')!} />);
+  await userEvent.click(screen.getByRole('button', { name: 'Annual' }));
+  await userEvent.click(screen.getByRole('button', { name: '1Y' }));
+  unmount();
+  render(<StockView page={loadSamplePage('AAPL') ?? loadSamplePage('SNOW')!} />);
+  expect(screen.getByTestId('cards')).toHaveAttribute('data-view', 'annual');
+  expect(screen.getByTestId('cards')).toHaveAttribute('data-range', '4');
+});
+
+test('an address with a view wins over the stored one, until another is chosen', async () => {
+  localStorage.setItem('stock.view', '{"view":"quarterly","range":4}');
+  history.replaceState(null, '', '/stock/NVDA?view=annual&range=12#chart-revenue');
+  const { unmount } = render(<StockView page={loadSamplePage('NVDA')!} />);
+  expect(screen.getByTestId('cards')).toHaveAttribute('data-view', 'annual');
+  expect(screen.getByTestId('cards')).toHaveAttribute('data-range', '12');
+  await userEvent.click(screen.getByRole('button', { name: 'Quarterly' }));
+  expect(screen.getByTestId('cards')).toHaveAttribute('data-view', 'quarterly');
+  expect(location.pathname + location.search + location.hash).toBe('/stock/NVDA#chart-revenue');
+  unmount();
+  render(<StockView page={loadSamplePage('NVDA')!} />);
+  expect(screen.getByTestId('cards')).toHaveAttribute('data-view', 'quarterly');
+  expect(screen.getByTestId('cards')).toHaveAttribute('data-range', '12');
+});
+
+test('a company without quarters does not change the stored choice to annual', async () => {
+  const page = loadSamplePage('TSM')!;
+  page.quarterly.periods = [];
+  const { unmount } = render(<StockView page={page} />);
+  await userEvent.click(screen.getByRole('button', { name: '3Y' }));
+  unmount();
+  render(<StockView page={loadSamplePage('NVDA')!} />);
+  expect(screen.getByTestId('cards')).toHaveAttribute('data-view', 'quarterly');
+  expect(screen.getByTestId('cards')).toHaveAttribute('data-range', '12');
+});
+
+test('a damaged stored choice falls back to quarterly over five years', () => {
+  localStorage.setItem('stock.view', '{"view":"weekly","range":7}');
+  render(<StockView page={loadSamplePage('NVDA')!} />);
+  expect(screen.getByTestId('cards')).toHaveAttribute('data-view', 'quarterly');
+  expect(screen.getByTestId('cards')).toHaveAttribute('data-range', '20');
 });
 
 test('links to every part of the page, and to the news when there is some', () => {

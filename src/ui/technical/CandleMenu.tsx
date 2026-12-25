@@ -16,7 +16,13 @@ export function CandleMenu({ clicked: { candle, x, y }, timeframe, busy, onAncho
   const t = useMessages().technical.chart;
   const menu = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-  useEffect(() => button.current?.focus({ preventScroll: true }), [candle]);
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    // The focus goes back to the chart when the menu closes, unless something else was pressed meanwhile.
+    opener.current ??= document.activeElement as HTMLElement | null;
+    button.current?.focus({ preventScroll: true });
+    return () => { if (document.activeElement === document.body) opener.current?.focus({ preventScroll: true }); };
+  }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
     const onPress = (event: PointerEvent) => { if (!menu.current?.contains(event.target as Node)) onClose(); };

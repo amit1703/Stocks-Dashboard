@@ -65,6 +65,11 @@ test('levels are listed by price, with the price between resistance and support'
   expect(support).toHaveTextContent('S1');
 });
 
+test('every column of the levels has a heading, also the one with the buttons', () => {
+  render(<LevelsList page={page} marks={[]} onChanged={vi.fn()} />);
+  expect(screen.getAllByRole('columnheader').map((heading) => heading.textContent)).toEqual(['Level', 'From the price', 'Touches', 'Last touch', 'Actions']);
+});
+
 test('Hide saves the price of the level, then reports the change', async () => {
   const onChanged = vi.fn();
   render(<LevelsList page={page} marks={[]} onChanged={onChanged} />);
@@ -122,6 +127,14 @@ test('two VWAPs of the owner are told apart by where they start', () => {
   render(<LineFigures page={{ ...page, anchoredVwaps: [custom(first), custom(second)] }} on={new Set(DEFAULT_ON)} candle={page.candles[0]} reported={false} />);
   expect(screen.getByText('VWAP from Dec 1, 2026')).toBeInTheDocument();
   expect(screen.getByText('VWAP from Dec 2, 2026, 10:30')).toBeInTheDocument();
+});
+
+test('the date and the figures of a candle are one list, each with its name', () => {
+  render(<CandleFigures page={page} candle={null} />);
+  const list = screen.getByTestId('candle-figures');
+  expect(list.tagName).toBe('DL');
+  expect(list).not.toHaveClass('contents');
+  expect([...list.querySelectorAll('dt')].map((name) => name.textContent)).toEqual(['Date', 'Close', 'Change', 'Open', 'High', 'Low', 'Volume']);
 });
 
 test('the figures are those of the hovered candle, and of the last one otherwise', () => {

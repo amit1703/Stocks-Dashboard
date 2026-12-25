@@ -57,17 +57,18 @@ export function CandleFigures({ page, candle }: { page: TechnicalPageData; candl
     </div>
   );
   return (
-    <div data-testid="candle-figures" className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs sm:gap-x-4 sm:text-sm">
-      <p className="font-medium">{formatBarTime(shown.t, timeframe, lang)}</p>
-      <dl className="contents">
-        {figure(t.ohlc.close, price(shown.c))}
-        {figure(t.ohlc.change, formatChange(change, 'pct'), changeColor(change))}
-        {figure(t.ohlc.open, price(shown.o))}
-        {figure(t.ohlc.high, price(shown.h))}
-        {figure(t.ohlc.low, price(shown.l))}
-        {figure(t.ohlc.volume, formatValue(shown.v, 'shares'))}
-      </dl>
-    </div>
+    <dl data-testid="candle-figures" className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs sm:gap-x-4 sm:text-sm">
+      <div>
+        <dt className="sr-only">{t.ohlc.date}</dt>
+        <dd className="font-medium">{formatBarTime(shown.t, timeframe, lang)}</dd>
+      </div>
+      {figure(t.ohlc.close, price(shown.c))}
+      {figure(t.ohlc.change, formatChange(change, 'pct'), changeColor(change))}
+      {figure(t.ohlc.open, price(shown.o))}
+      {figure(t.ohlc.high, price(shown.h))}
+      {figure(t.ohlc.low, price(shown.l))}
+      {figure(t.ohlc.volume, formatValue(shown.v, 'shares'))}
+    </dl>
   );
 }
 

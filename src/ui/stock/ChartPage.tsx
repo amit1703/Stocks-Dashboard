@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type JSX } from 'react';
+import type { JSX } from 'react';
 import { formatValue } from '@/src/contract/format';
 import type { CardId } from '@/src/contract/ids';
 import type { CardData, CompanyPageData } from '@/src/contract/types';
@@ -12,7 +12,7 @@ import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { Ltr } from '@/src/i18n/Ltr';
 import { translateNote } from '@/src/i18n/notes';
 import { ExplanationPart } from '@/src/ui/explain/ExplanationPart';
-import { chartAnchor, chartPath, stockPath, type Range, type View } from '@/src/ui/shell/paths';
+import { chartAnchor, chartPath, stockPath } from '@/src/ui/shell/paths';
 import { ViewControls } from '@/src/ui/shell/ViewControls';
 import { CardChart, cardForView } from './CardChart';
 import { visibleCount } from './chartData';
@@ -20,18 +20,16 @@ import { FiguresTable } from './FiguresTable';
 import { cardsInOrder } from './groups';
 import { MetricChart } from './MetricChart';
 import { keyFigures } from './stats';
+import { useViewChoice } from './useViewChoice';
 
 const SECTION = 'text-sm font-medium tracking-wide text-muted uppercase';
 
 /** One chart on a page of its own: larger, with figures for context, the full explanation and every number behind it. */
-export function ChartPage({ page, cardId, initialView, initialRange }: {
-  page: CompanyPageData; cardId: CardId; initialView?: View; initialRange?: Range;
-}): JSX.Element | null {
+export function ChartPage({ page, cardId }: { page: CompanyPageData; cardId: CardId }): JSX.Element | null {
   const lang = useLang();
   const t = useMessages();
   const quarterlyAvailable = page.quarterly.periods.length > 0;
-  const [view, setView] = useState<View>(quarterlyAvailable ? initialView ?? 'quarterly' : 'annual');
-  const [range, setRange] = useState<Range>(initialRange ?? 20);
+  const { view, range, setView, setRange } = useViewChoice(quarterlyAvailable);
 
   const { periods, cards } = page[view];
   const inOrder = cardsInOrder(cards);

@@ -174,6 +174,10 @@ export function TechnicalView({ ticker, timeframe, children }: {
                   {!shown.asOf.complete && ` · ${t.sessionOpen}`}
                 </p>
                 <p>{t.clickHint}</p>
+                {/* The licence of the chart library asks for its notice and this link. */}
+                <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" dir="ltr" className="hover:text-text hover:underline">
+                  TradingView Lightweight Charts™, Copyright © 2025 TradingView, Inc.
+                </a>
               </div>
             </div>
           ) : state !== 'failed' && (

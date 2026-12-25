@@ -13,7 +13,7 @@ Checked on December 24, 2026. Version 1 runs on live SEC data. No API keys were 
 ## What works
 
 - Search over the SEC's full list of tickers, by ticker or name.
-- The stock page: the price with its daily change, market cap, 52-week range, next report date, valuation multiples, six headline numbers and 11 charts in four groups, two in a row on a wide screen, quarterly and annual, up to 5 years, each with a plain sentence and a page that explains it. The latest headlines of the company are at the bottom.
+- The stock page: the price with its daily change, market cap, 52-week range, next report date, valuation multiples, six headline numbers and 11 charts in four groups, two in a row on a wide screen, quarterly and annual, up to 5 years (the choice is kept in the browser), each with a plain sentence and a page that explains it. The latest headlines of the company are at the bottom.
 - Nebius: nine quarters, from its results releases (Q3 2024 to Q3 2026), without any key.
 - The watchlist, which is kept in `data/app.db` on your computer.
 - The glossary.
@@ -76,7 +76,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - **Technical: volume by price** is an estimate: a candle's volume is spread evenly between its low and its high.
 - **Technical: earnings marks** come from Form 8-K, so foreign companies such as TSM have none. For companies with very many filings, such as large banks, the SEC's list reaches back only a year or so.
 - **Technical: the price scale** follows the candles, so a line far from the price, such as a 200-week average, can be off the chart. Its value is in the menu of layers.
-- **Technical: a candle** can be chosen, and a line on the chart hidden, with a mouse or touch, not with the keyboard. The menu of layers and the list of levels work with the keyboard.
+- **Technical: a line** on the chart is hidden with a mouse or touch, not with the keyboard. The menu of layers and the list of levels do the same with the keyboard.
 - **Technical: old prices** that were stored during a session are shown with their date, and the page also says that the session is still open.
 - **Technical: the AI reading** is written once a day and once more after the close, so asking again in between gives the same text.
 

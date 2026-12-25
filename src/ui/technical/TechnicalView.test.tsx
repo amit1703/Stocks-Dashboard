@@ -15,7 +15,8 @@ const library = vi.hoisted(() => {
   const removed = vi.fn();
   const created = vi.fn();
   const visible = vi.fn();
-  return { listeners, series, removed, created, visible };
+  const crosshair = vi.fn();
+  return { listeners, series, removed, created, visible, crosshair };
 });
 vi.mock('lightweight-charts', async (original) => {
   // Every method that is not named here does nothing. jsdom has no canvas.
@@ -24,8 +25,8 @@ vi.mock('lightweight-charts', async (original) => {
   return {
     ...(await original<typeof import('lightweight-charts')>()),
     createSeriesMarkers: () => anything(),
-    createChart: () => {
-      library.created();
+    createChart: (_element: unknown, options: unknown) => {
+      library.created(options);
       return anything({
         addSeries: (_type: unknown, options: { color?: string }) => {
           const api = anything({ createPriceLine: () => anything(), priceScale: () => anything() });
@@ -35,6 +36,7 @@ vi.mock('lightweight-charts', async (original) => {
         panes: () => [anything({ getHeight: () => 300 })],
         timeScale: () => anything({ setVisibleLogicalRange: library.visible }),
         subscribeClick: (listener: (event: unknown) => void) => { library.listeners.click = listener; },
+        setCrosshairPosition: library.crosshair,
         remove: library.removed,
       });
     },
@@ -125,6 +127,66 @@ test('a clicked candle can start a VWAP, and the page is loaded again', async ()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
+test('with the keyboard a candle is found, read out and chosen, and the focus comes back', async () => {
+  render(<TechnicalView ticker="NVDA" timeframe="1d" />);
+  await screen.findByTestId('technical-chart');
+  const { candles } = samplePage('NVDA', '1d');
+  const chart = screen.getByRole('slider', { name: 'Candle chart of NVDA' });
+  expect(chart).toHaveAttribute('aria-valuetext', expect.stringContaining('Dec 24, 2026'));
+  act(() => chart.focus());
+  await userEvent.keyboard('{ArrowLeft}');
+  const { t, c } = candles.at(-2)!;
+  expect(chart).toHaveAttribute('aria-valuetext', expect.stringContaining(`Dec 23, 2026, Close $${c.toFixed(2)}`));
+  expect(library.crosshair).toHaveBeenLastCalledWith(c, t, expect.anything());
+  expect(screen.getByTestId('candle-figures')).toHaveTextContent('Dec 23, 2026');
+  expect(screen.getByTestId('line-figures')).toBeInTheDocument();
+
+  await userEvent.keyboard('{Enter}');
+  expect(screen.getByRole('dialog', { name: 'Dec 23, 2026' })).toBeInTheDocument();
+  await userEvent.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(chart).toHaveFocus();
+  expect(screen.getByTestId('candle-figures')).toHaveTextContent('Dec 23, 2026');
+  await userEvent.keyboard('{Enter}');
+  await userEvent.click(screen.getByRole('button', { name: 'Anchor VWAP here' }));
+  expect(requests).toContain(`POST /api/technical/NVDA/marks {"kind":"anchor","value":${t}}`);
+});
+
+test('leaving the chart with the keyboard brings back the figures of the last candle', async () => {
+  render(<TechnicalView ticker="NVDA" timeframe="1d" />);
+  await screen.findByTestId('technical-chart');
+  const chart = screen.getByRole('slider');
+  act(() => chart.focus());
+  await userEvent.keyboard('{ArrowLeft}{ArrowLeft}{Tab}');
+  expect(screen.getByTestId('candle-figures')).toHaveTextContent('Dec 24, 2026');
+  expect(chart).toHaveAttribute('aria-valuetext', expect.stringContaining('Dec 24, 2026'));
+});
+
+test('the keys stop at the first and the last candle', async () => {
+  render(<TechnicalView ticker="NVDA" timeframe="1d" />);
+  await screen.findByTestId('technical-chart');
+  const { candles } = samplePage('NVDA', '1d');
+  const chart = screen.getByRole('slider');
+  act(() => chart.focus());
+  await userEvent.keyboard('{ArrowRight}');
+  expect(chart).toHaveAttribute('aria-valuenow', String(candles.length));
+  await userEvent.keyboard('{Home}{ArrowLeft}');
+  expect(chart).toHaveAttribute('aria-valuenow', '1');
+  await userEvent.keyboard('{PageDown}');
+  expect(chart).toHaveAttribute('aria-valuenow', '1');
+  await userEvent.keyboard('{PageUp}');
+  expect(chart).toHaveAttribute('aria-valuenow', '21');
+  await userEvent.keyboard('{End}');
+  expect(chart).toHaveAttribute('aria-valuenow', String(candles.length));
+});
+
+test('the maker of the chart is named under it, and not over the drawing', async () => {
+  render(<TechnicalView ticker="NVDA" timeframe="1d" />);
+  await screen.findByTestId('technical-chart');
+  expect(screen.getByRole('link', { name: /TradingView/ })).toHaveAttribute('href', 'https://www.tradingview.com/');
+  expect(library.created).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ layout: expect.objectContaining({ attributionLogo: false }) }));
+});
+
 test('a click on a line hides it, and it can be brought back', async () => {
   render(<TechnicalView ticker="NVDA" timeframe="1d" />);
   await screen.findByTestId('technical-chart');
@@ -212,7 +274,7 @@ test.each(['1d', '4h', '1h'] as const)('%s: in Hebrew no English is left, and th
   expect(await screen.findByTestId('technical-chart')).toHaveAttribute('dir', 'ltr');
   await screen.findByRole('button', { name: 'הוספה למעקב' });
   await userEvent.click(screen.getByRole('button', { name: /^שכבות/ }));
-  const allowed = /NVDA|NVIDIA|Anchored|VWAP|EMA|CCI|[RS]\d|\d[KMBx]\b/g;
+  const allowed = /NVDA|NVIDIA|TradingView Lightweight Charts™, Copyright © 2025 TradingView, Inc\.|Anchored|VWAP|EMA|CCI|[RS]\d|\d[KMBx]\b/g;
   const texts = [...document.body.querySelectorAll('*')].flatMap((element) => [
     ...[...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent!),
     ...['aria-label', 'title', 'placeholder'].map((name) => element.getAttribute(name) ?? ''),

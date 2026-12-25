@@ -51,6 +51,28 @@ body {
   font-feature-settings: 'locl' 0;
 }
 
+/*
+ * On a touch screen a button or a menu link takes a finger over at least 44 by 44 pixels, however small it is drawn.
+ * It is in the base layer, so that an utility such as `absolute` or `sticky` still decides where the button stands.
+ */
+@layer base {
+  @media (pointer: coarse) {
+    :is(button:not(.cursor-help), nav a, a.rounded-full) {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: max(100%, 44px);
+        height: max(100%, 44px);
+        transform: translate(-50%, -50%);
+      }
+    }
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
