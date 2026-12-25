@@ -15,15 +15,16 @@ Checked on December 24, 2026. Version 1 runs on live SEC data. No API keys were 
 - Search over the SEC's full list of tickers, by ticker or name.
 - The stock page: the price with its daily change, market cap, 52-week range, next report date, valuation multiples, six headline numbers and 11 charts in four groups, two in a row on a wide screen, quarterly and annual, up to 5 years (the choice is kept in the browser), each with a plain sentence and a page that explains it. The latest headlines of the company are at the bottom.
 - Nebius: nine quarters, from its results releases (Q3 2024 to Q3 2026), without any key.
+- The home page with a few lines of every other screen. Opened with sample data only, in both languages, at desktop and phone size.
 - The watchlist, which is kept in `data/app.db` on your computer.
 - The glossary.
 - Hebrew, with a right-to-left layout, from the button at the top of every page.
 - When the SEC cannot be reached, the page shows the stored figures and their date.
 
-Opened in a browser at 1280 px and 375 px on a production build: the home page, the glossary, NVDA, MSFT, AMD, SNOW, NBIS, TSM, AAPL, JPM, SPY and an unknown ticker. None had an error or scrolled sideways. Search, adding to the watchlist, the annual view and the chart tooltip were also tried at 375 px on `npm run dev`. Opening the home page does not load the companies in the watchlist, so it costs no Alpha Vantage requests.
+Opened in a browser at 1280 px and 375 px on a production build: the home page, the glossary, NVDA, MSFT, AMD, SNOW, NBIS, TSM, AAPL, JPM, SPY and an unknown ticker. None had an error or scrolled sideways. Search, adding to the watchlist, the annual view and the chart tooltip were also tried at 375 px on `npm run dev`. Opening the watchlist does not load the companies in the watchlist, so it costs no Alpha Vantage requests.
 
 - `npm run technical-check` passed on the owner's Mac on December 25, 2026.
-- News on the home page: SEC filings, Yahoo Finance per company, the Federal Reserve, Nvidia's newsroom, MarketWatch and Trump's posts. All six answered on December 24, 2026, without a key.
+- News: SEC filings, Yahoo Finance per company, the Federal Reserve, Nvidia's newsroom, MarketWatch and Trump's posts. All six answered on December 24, 2026, without a key.
 
 - The strong companies on Fundamentals: checked on December 25, 2026 on live SEC figures of all 30 companies, in both languages, at desktop and phone size. 19 passed.
 - The Technical screen: the chart page of a stock with its indicators, levels, trend lines, channel, marks and state in figures. Checked in a browser with real IBM prices from Alpha Vantage's public demo (10 years of daily candles, and 21 sessions of 5-minute bars), at desktop and phone size, in both languages.

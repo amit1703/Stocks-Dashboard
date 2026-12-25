@@ -8,6 +8,9 @@ async function send(init?: RequestInit): Promise<VoicesPage> {
   if (!response.ok) throw new Error(`Request for the videos failed with status ${response.status}`);
   return response.json();
 }
+
+/** What is stored, at once. */
+export const fetchStoredVoices = () => send();
 const start = (force: boolean) => send({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ force }) });
 
 /** Shows what is stored, asks for new videos, and follows the work until it is done. */

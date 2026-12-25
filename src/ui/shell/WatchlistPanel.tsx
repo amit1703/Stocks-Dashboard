@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState, type JSX } from 'react';
+import { useState, type JSX } from 'react';
 import type { WatchlistItem } from '@/src/contract/types';
 import { formatDay } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import { useStored } from '@/src/ui/technical/useStored';
 import { Segmented } from './ViewControls';
-import { fetchWatchlist, onWatchlistChange, refreshWatchlist, removeTicker, saveOrder } from './watchlistApi';
+import { newestPriceDay, useWatchlistItems } from './useWatchlistItems';
+import { removeTicker, saveOrder } from './watchlistApi';
 import { WatchlistRow } from './WatchlistRow';
 
 const SORTS = ['mine', 'change', 'report'] as const;
@@ -23,48 +24,11 @@ function sorted(items: WatchlistItem[], sort: Sort): WatchlistItem[] {
 export function WatchlistPanel(): JSX.Element {
   const lang = useLang();
   const t = useMessages();
-  const [items, setItems] = useState<WatchlistItem[] | null>(null);
-  const [updating, setUpdating] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { items, setItems, updating, error: loadError } = useWatchlistItems();
+  const [saveError, setError] = useState<string | null>(null);
   const [sort, setSort] = useStored('watchlist-sort', parseSort);
   const [ordering, setOrdering] = useState(false);
-  const [version, setVersion] = useState(0);
-  const removed = useRef(new Set<string>());
-
-  // Companies are also added and removed from the search box in the top bar.
-  useEffect(() => onWatchlistChange((ticker, isListed) => {
-    if (isListed) {
-      removed.current.delete(ticker);
-      setVersion((n) => n + 1);
-    } else {
-      removed.current.add(ticker);
-      setItems((list) => list?.filter((item) => item.ticker !== ticker) ?? null);
-    }
-  }), []);
-
-  useEffect(() => {
-    let active = true;
-    // The update may have started before a company was removed.
-    const show = (list: WatchlistItem[]) => setItems(list.filter(({ ticker }) => !removed.current.has(ticker)));
-    async function load() {
-      setUpdating(true);
-      setError(null);
-      const stored = await fetchWatchlist().catch(() => null);
-      if (active && stored) show(stored);
-      try {
-        const updated = await refreshWatchlist();
-        if (active) show(updated);
-      } catch {
-        if (active) setError(stored ? t.watchlistPricesFailed : t.watchlistFailed);
-      } finally {
-        if (active) setUpdating(false);
-      }
-    }
-    void load();
-    return () => { active = false; };
-    // The texts change only with the language, which loads the page again.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version]);
+  const error = saveError ?? (loadError && (loadError === 'prices' ? t.watchlistPricesFailed : t.watchlistFailed));
 
   async function remove(ticker: string) {
     setError(null);
@@ -87,7 +51,7 @@ export function WatchlistPanel(): JSX.Element {
     });
   }
 
-  const pricesDay = items?.reduce<string | null>((newest, { price }) => (price && (!newest || price.asOf > newest) ? price.asOf : newest), null) ?? null;
+  const pricesDay = newestPriceDay(items ?? []);
   const shown = sorted(items ?? [], sort ?? 'mine');
   const canOrder = sort === 'mine' && shown.length > 1;
 
@@ -113,7 +77,7 @@ export function WatchlistPanel(): JSX.Element {
         {!items && !error && <p className="py-6 text-muted">{t.loading}</p>}
         {items?.length === 0 && <p className="py-6 text-lg">{t.watchlistEmpty}</p>}
         {shown.length > 0 && (
-          <ul className="-mx-4 mt-2">
+          <ul className={`-mx-4 mt-2 ${canOrder && ordering ? '' : 'gap-x-12 xl:grid xl:grid-cols-2'}`}>
             {shown.map((item, i) => (
               <WatchlistRow
                 key={item.ticker} item={item} pricesDay={pricesDay} onRemove={() => remove(item.ticker)}

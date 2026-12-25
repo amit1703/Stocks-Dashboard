@@ -12,9 +12,9 @@ async function send(init?: RequestInit): Promise<NewsFeed> {
 /** What is stored, at once. */
 export const fetchStoredNews = () => send();
 
-/** Fetches from the sources when the stored news is old, or always with force. */
-export const updateNews = (force = false) => send({
-  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ force }),
+/** Fetches from the sources when the stored news is old, or always with force. Without translate, nothing is sent to the AI model. */
+export const updateNews = (force = false, translate = true) => send({
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(translate ? { force } : { force, translate }),
 });
 
 /** The stored summaries and translations; with a part, the server first adds some of what is missing in it. */

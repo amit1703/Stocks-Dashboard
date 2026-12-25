@@ -81,7 +81,6 @@ export function NewsPanel({ initialFilter = 'all' }: { initialFilter?: NewsCateg
         {empty && <p className="py-6 text-lg">{t.newsEmpty}</p>}
         {ai?.enabled && stories.length > 0 && (
           <NewsSummary
-            heading="h2"
             points={ai.summary?.categories[filter]} writing={summarizing && !ai.summary}
             madeAt={ai.summary ? when(ai.summary.madeAt, lang) : undefined}
           />
