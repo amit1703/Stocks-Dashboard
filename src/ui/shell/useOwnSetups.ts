@@ -17,7 +17,7 @@ export function useOwnSetups(ready: boolean): Record<string, SetupGroup> {
     let active = true;
     fetchInterestingCharts(strength, { storedOnly: true }).then(({ stocks }) => {
       if (active) setGroups(Object.fromEntries(stocks.filter(({ own }) => own).map(({ ticker, group }) => [ticker, group])));
-    }, () => {});
+    }).catch(() => {});
     return () => { active = false; };
   }, [strength, ready]);
 

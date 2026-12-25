@@ -31,6 +31,7 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - The interesting charts, on live prices from Yahoo Finance on December 25, 2026, under `npm run dev`: all 171 stocks of `bigStocks.ts` had prices, the first scan took about 12 seconds, and 23 stocks stood out. The charts of six of them were looked at. Breakdowns and unusual volume did not occur that day and were seen only on past prices.
 - The order of the interesting charts (watchlist, strong companies, the other large stocks folded away) and the marks between the two lists: opened on December 25, 2026 with live prices and live SEC figures under `npm run dev`, in Hebrew at desktop and phone size and in English at desktop size. On a first run the reports arrive a few seconds after the prices.
 
+- Every screen after the fixes of the second content review: opened on December 25, 2026 under `npm run dev` with live prices and SEC figures, in both languages, at desktop and phone size, with SOFI and KO on the Fundamentals pages. The SEC's ticker list was refused where this was checked, so the tickers were filled in by hand and VRT and CDNS were not loaded. Nothing written by Gemini was seen.
 - The Investors screen (then called Today), on December 25, 2026: the feeds of the four channels were read for real, by the timer, with no page open. The screen was opened with sample opinions, in both languages, at desktop and phone size.
 
 ## Not verified

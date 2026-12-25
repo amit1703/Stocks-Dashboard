@@ -86,11 +86,11 @@ test('a failure and a missing setting are told apart', async () => {
   expect(await screen.findByRole('heading', { name: 'One setting is missing' })).toBeInTheDocument();
 });
 
-test('the screen has no English left in Hebrew, other than names', async () => {
+test('the screen has no English left in Hebrew, other than names and AI', async () => {
   serve({ strong: [NVDA, META, PLTR], others, failed: ['AMD'] });
   const { container } = show('he');
   expect(stripIsolates((await item('NVDA')).textContent!)).toContain('$21.1Bמזומן פחות חוב');
-  const names = [NVDA, META, PLTR, ...others].flatMap((c) => [c.ticker, c.name]).concat('AMD').sort((a, b) => b.length - a.length);
+  const names = [NVDA, META, PLTR, ...others].flatMap((c) => [c.ticker, c.name]).concat('AMD', 'AI').sort((a, b) => b.length - a.length);
   const left = names.reduce((text, name) => text.replaceAll(name, ''), container.textContent!);
   expect(left.replace(/\d[BMT]/g, '')).not.toMatch(/[A-Za-z]/);
 });

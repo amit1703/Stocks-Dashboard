@@ -37,6 +37,16 @@ test('shows the chart with its sentence, the figures for context and the full ex
   }
 });
 
+test('the margins of a financial company are its net margin alone, in the chart, the figures and the table', () => {
+  history.replaceState(null, '', chartPath('NVDA', 'margins'));
+  const page = structuredClone(sample('NVDA'));
+  page.company.isFinancial = true;
+  render(<ChartPage page={page} cardId="margins" />);
+  expect(screen.getByRole('heading', { name: 'Key figures · Net margin' })).toBeInTheDocument();
+  expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Period', 'Net margin', 'QoQ', 'YoY']);
+  expect(screen.queryByTestId('alone-grossMargin')).not.toBeInTheDocument();
+});
+
 test('lists every figure of the range, newest first, and follows the range and the view', async () => {
   show('NVDA', 'revenue', 'quarterly', 12);
   const rows = () => within(screen.getByRole('region', { name: 'All figures' })).getAllByRole('row');

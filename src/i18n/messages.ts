@@ -39,8 +39,8 @@ const apart = (pct: number, above: string, below: string, at: string): string =>
 
 /** The text of the interface. Explanations are in content/, and sentences about the figures in src/explain/phrases.ts. */
 const en = {
-  appName: 'Fundamentals',
-  appDescription: 'Quarterly fundamentals of US-listed companies, explained in plain English.',
+  appName: 'Stocks dashboard',
+  appDescription: 'The reports, charts and news of US-listed companies, explained in plain English.',
   glossary: 'Glossary',
   glossaryEmpty: 'The glossary is being written.',
   inEnglish: 'In English:',
@@ -49,7 +49,7 @@ const en = {
   companies: 'Companies',
   searching: 'Searching…',
   noCompanyFound: 'No company found',
-  searchNeedsSetup: 'Set SEC_CONTACT in .env.local, then restart the dashboard',
+  searchNeedsSetup: 'Set SEC_CONTACT in .env.local, then restart the site',
   searchFailed: 'Search is not available right now',
 
   // The home page: a few lines of every other screen.
@@ -240,7 +240,7 @@ const en = {
     checkNow: 'Check now',
     checking: 'Checking…',
     working: (waiting: number) => (waiting === 0 ? 'Looking for new videos…' : waiting === 1 ? 'Summarizing. 1 video is waiting.' : `Summarizing. ${waiting} videos are waiting.`),
-    workingNote: 'Each video takes a minute or two. You can leave this page, and the work goes on while the dashboard runs.',
+    workingNote: 'Each video takes a minute or two. You can leave this page, and the work goes on while the site runs.',
     waiting: (count: number) => (count === 1 ? '1 video is waiting for its summary.' : `${count} videos are waiting for their summary.`),
     empty: 'Nothing was summarized yet.',
     moods: { bullish: 'Bullish', bearish: 'Bearish', mixed: 'Mixed', none: 'Did not say' } satisfies Record<Mood, string>,
@@ -282,7 +282,7 @@ const en = {
   toHome: 'To the home page',
   setupNeeded: 'One setting is missing',
   setupNeededBody: 'The SEC gives its data only to programs that say who is asking. Add this line, with your own name and '
-    + 'email address, to the file .env.local in the project folder, then stop the dashboard and start it again.',
+    + 'email address, to the file .env.local in the project folder, then stop the site and start it again.',
 
   // Fundamentals without a stock.
   strong: {
@@ -563,8 +563,8 @@ const en = {
 export type Messages = typeof en;
 
 const he: Messages = {
-  appName: 'ניתוח פונדמנטלי',
-  appDescription: 'הנתונים הרבעוניים של חברות שנסחרות בארה״ב, עם הסברים בשפה פשוטה.',
+  appName: 'דשבורד מניות',
+  appDescription: 'דוחות, גרפים וחדשות של חברות שנסחרות בארה״ב, עם הסברים בשפה פשוטה.',
   glossary: 'מילון מונחים',
   glossaryEmpty: 'המילון עדיין בכתיבה.',
   inEnglish: 'באנגלית:',
@@ -573,7 +573,7 @@ const he: Messages = {
   companies: 'חברות',
   searching: 'מחפש…',
   noCompanyFound: 'לא נמצאה חברה',
-  searchNeedsSetup: `כדי לחפש צריך להוסיף פרטי קשר לקובץ ההגדרות ולהפעיל מחדש את הדשבורד.${settingLine('SEC_CONTACT')}`,
+  searchNeedsSetup: `כדי לחפש צריך להוסיף פרטי קשר לקובץ ההגדרות ולהפעיל מחדש את האתר.${settingLine('SEC_CONTACT')}`,
   searchFailed: 'החיפוש לא זמין כרגע',
 
   home: {
@@ -597,7 +597,7 @@ const he: Messages = {
     investorsMore: 'לכל הדעות',
     agree: 'מסכימים',
     disagree: 'חלוקים',
-    byAi: 'סיכום של בינה מלאכותית מתוך הסרטונים שלהם.',
+    byAi: isolateLatin('סיכום של AI מתוך הסרטונים שלהם.'),
     setups: 'גרפים שבולטים עכשיו',
     setupsMore: 'לכל הגרפים',
     noSetups: 'אין כרגע גרף שבולט ברשימה שלך או בחברות החזקות.',
@@ -724,12 +724,12 @@ const he: Messages = {
   marketTitle: 'השוק בארה״ב',
   marketIndexes: { sp500: 'S&P 500', nasdaq: 'נאסד״ק' },
   marketFailed: 'מצב השוק לא זמין כרגע.',
-  newsIntro: 'החברות שבמעקב, הכלכלה, הפוליטיקה ובינה מלאכותית. כל שורה מקשרת למקור שלה.',
+  newsIntro: isolateLatin('החברות שבמעקב, הכלכלה, הפוליטיקה ו-AI. כל שורה מקשרת למקור שלה.'),
   newsUpdated: (time) => `עודכן: ${time}`,
   updating: 'מעדכן…',
   refresh: 'רענון',
   newsAbout: 'סינון חדשות לפי נושא',
-  newsFilters: { all: 'הכול', stocks: 'המניות שלי', macro: 'מאקרו', ai: 'בינה מלאכותית' },
+  newsFilters: { all: 'הכול', stocks: 'המניות שלי', macro: 'מאקרו', ai: 'AI' },
   newsSummary: 'סיכום',
   newsSummaryMade: (time) => `נכתב על ידי AI לפי הכותרות והתקצירים (${time}). כדאי לבדוק במקור לפני שמסתמכים עליו.`,
   newsSummaryWorking: 'כותב סיכום…',
@@ -760,7 +760,7 @@ const he: Messages = {
     checkNow: 'בדיקה עכשיו',
     checking: 'בודק…',
     working: (waiting) => (waiting === 0 ? 'מחפש סרטונים חדשים…' : waiting === 1 ? 'מסכם. סרטון אחד מחכה.' : `מסכם. ${waiting} סרטונים מחכים.`),
-    workingNote: 'כל סרטון לוקח דקה או שתיים. אפשר לצאת מהעמוד, והעבודה נמשכת כל עוד הדשבורד פועל.',
+    workingNote: 'כל סרטון לוקח דקה או שתיים. אפשר לצאת מהעמוד, והעבודה נמשכת כל עוד האתר פועל.',
     waiting: (count) => (count === 1 ? 'סרטון אחד מחכה לסיכום.' : `${count} סרטונים מחכים לסיכום.`),
     empty: 'עדיין אין סיכומים.',
     moods: { bullish: 'שורי', bearish: 'דובי', mixed: 'מעורב', none: 'אין אמירה ברורה' },
@@ -785,10 +785,10 @@ const he: Messages = {
       menu: 'משקיעים',
       title: 'מה חושבים המשקיעים שאתה עוקב אחריהם',
       earlier: (count) => (count === 1 ? 'מה נאמר קודם' : `מה נאמר קודם, ב-${count} סרטונים`),
-      madeBy: 'הדעות שלהם, בסיכום של בינה מלאכותית מתוך הסרטונים. לא המלצה.',
+      madeBy: isolateLatin('הדעות שלהם, בסיכום של AI מתוך הסרטונים. לא המלצה.'),
       more: 'עוד מהם',
     },
-    madeBy: 'נכתב על ידי בינה מלאכותית שצפתה בסרטונים. היא יכולה לטעות בהבנה או לבלבל בין הדוברים, ולכן כדאי לפתוח את הסרטון לפני שמסתמכים עליו.',
+    madeBy: isolateLatin('נכתב על ידי AI שצפה בסרטונים. הוא יכול לטעות בהבנה או לבלבל בין הדוברים, ולכן כדאי לפתוח את הסרטון לפני שמסתמכים על מה שכתוב כאן.'),
   },
 
   loadingCompany: 'טוען את נתוני החברה…',
@@ -802,10 +802,10 @@ const he: Messages = {
   toHome: 'למסך הבית',
   setupNeeded: 'חסרה הגדרה אחת',
   setupNeededBody: `${isolateLatin('ה-SEC נותן נתונים רק לתוכנות שאומרות מי מבקש אותם. צריך להוסיף את השורה הזאת, עם שם וכתובת מייל אמיתיים, '
-    + 'לקובץ ההגדרות בתיקיית הפרויקט, ואז לעצור את הדשבורד ולהפעיל אותו שוב.')}\n${isolate('.env.local')}`,
+    + 'לקובץ ההגדרות בתיקיית הפרויקט, ואז לעצור את האתר ולהפעיל אותו שוב.')}\n${isolate('.env.local')}`,
 
   strong: {
-    title: 'חברות טכנולוגיה ובינה מלאכותית חזקות',
+    title: isolateLatin('חברות טכנולוגיה ו-AI חזקות'),
     intro: 'חברות גדולות שהתוצאות האחרונות שלהן מראות עסק במצב טוב, מהצמיחה המהירה לאיטית. העמודות ואחוז הצמיחה הם של ההכנסות, והרווח והתזרים הם של 12 חודשים. זה תיאור של הדוחות, ולא המלצה. מחיר המניה לא נכלל בבדיקה.',
     loading: 'בודק את הדוחות של החברות הגדולות. הבדיקה הראשונה לוקחת קצת יותר זמן.',
     failed: 'נתוני החברות לא זמינים כרגע. אפשר לנסות שוב בעוד רגע.',
@@ -848,7 +848,7 @@ const he: Messages = {
       reported: 'פורסמו תוצאות',
       noneFound: 'לא נמצאו',
       overlays: {
-        sma200d: 'ממוצע 200 יום', sma200w: 'ממוצע 200 שבועות', ema21: 'EMA 21', ema9: 'EMA 9', volumeProfile: 'ווליום לפי מחיר',
+        sma200d: 'ממוצע 200 יום', sma200w: 'ממוצע 200 שבועות', ema21: 'EMA 21', ema9: 'EMA 9', volumeProfile: 'נפח לפי מחיר',
         anchoredVwap: 'Anchored VWAP', levels: 'תמיכה והתנגדות', trendLines: 'קווי מגמה', channel: 'תעלה',
         pivots: 'נקודות מפנה', volume: 'נפח מסחר', cci20: 'CCI 20', earnings: 'ימי דוחות',
       },

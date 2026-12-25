@@ -15,7 +15,7 @@
     "id": "ttm",
     "term": "TTM",
     "short": "Trailing twelve months: the last four quarters added together.",
-    "long": "Trailing twelve months adds up the last four reported quarters. It gives a full year of results without waiting for the fiscal year to end. The valuation ratios on this dashboard use it."
+    "long": "Trailing twelve months adds up the last four reported quarters. It gives a full year of results without waiting for the fiscal year to end. The valuation ratios on this site use it."
   },
   {
     "id": "trailing-twelve-months",
@@ -75,7 +75,7 @@
     "id": "eps",
     "term": "EPS",
     "short": "Earnings per share: the profit that belongs to one share.",
-    "long": "Earnings per share is net income divided by the number of shares. It lets you compare profit over time even when the number of shares changes. This dashboard uses diluted EPS."
+    "long": "Earnings per share is net income divided by the number of shares. It lets you compare profit over time even when the number of shares changes. This site uses diluted EPS."
   },
   {
     "id": "diluted",
@@ -135,7 +135,7 @@
     "id": "sbc-short",
     "term": "SBC",
     "short": "Short for stock-based compensation: employee pay given in shares.",
-    "long": "SBC is the usual abbreviation of stock-based compensation. On this dashboard it is shown in money and as a share of revenue."
+    "long": "SBC is the usual abbreviation of stock-based compensation. On this site it is shown in money and as a share of revenue."
   },
   {
     "id": "inventory",
@@ -201,7 +201,7 @@
     "id": "percentage-point",
     "term": "Percentage point",
     "short": "The plain difference between two percentages.",
-    "long": "If a margin goes from 50% to 55%, it rose by 5 percentage points. In relative terms it rose by 10%, because 5 is a tenth of 50. Points avoid confusion between the two, so this dashboard uses them for margins and growth rates."
+    "long": "If a margin goes from 50% to 55%, it rose by 5 percentage points. In relative terms it rose by 10%, because 5 is a tenth of 50. Points avoid confusion between the two, so this site uses them for margins and growth rates."
   },
   {
     "id": "gaap",
@@ -219,7 +219,7 @@
     "id": "hyperscaler",
     "term": "Hyperscaler",
     "short": "A company that runs very large data centers and rents out computing power.",
-    "long": "The best-known hyperscalers are Amazon, Microsoft and Google. This dashboard also uses the label for newer companies that rent out computing power for AI. They all spend heavily on capex."
+    "long": "The best-known hyperscalers are Amazon, Microsoft and Google. This site also uses the label for newer companies that rent out computing power for AI. They all spend heavily on capex."
   },
   {
     "id": "sma",
@@ -261,7 +261,7 @@
     "id": "atr",
     "term": "ATR",
     "short": "Average true range: how far the stock usually moves in one day.",
-    "long": "The ATR is the average distance between the high and the low of a day, including any jump from the previous close. This dashboard uses 14 days. It serves here as a measure of what counts as close to a line, because $2 is a lot for one stock and little for another."
+    "long": "The ATR is the average distance between the high and the low of a day, including any jump from the previous close. This site uses 14 days. It serves here as a measure of what counts as close to a line, because $2 is a lot for one stock and little for another."
   },
   {
     "id": "support",
