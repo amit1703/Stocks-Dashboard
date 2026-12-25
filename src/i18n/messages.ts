@@ -134,16 +134,8 @@ const en = {
     none: 'No company passes all the checks right now.',
     growth: 'Revenue growth YoY',
     revenueTrend: (period: string) => `Revenue over the last periods, up to ${period}`,
-    margins: { operatingMargin: 'Operating margin', netMargin: 'Net margin' },
-    freeCashFlow: 'Free cash flow',
-    netCash: 'Cash minus debt',
-    netDebt: 'Debt minus cash',
-    noDebtFigure: 'No debt figure',
     why: (reasons: Reason[]) => sentence(reasons.map((reason) => ({
-      doubled: 'revenue more than doubled in a year',
-      growsFaster: 'revenue is growing faster than a year ago',
-      grows: 'revenue is growing',
-      marginUp: 'profitability improved',
+      marginUp: 'profitability is improving',
       marginGood: 'profitability is good',
       netCash: 'there is more cash than debt',
       debtCovered: 'debt is modest next to its cash flow',
@@ -153,12 +145,13 @@ const en = {
       marginDown: 'profitability fell from the year before',
       cashFlowTurned: 'free cash flow was negative in the latest quarter',
     } satisfies Record<Concern, string>)[concern]), ' and ', false)}`,
-    others: 'Checked, but not on the list',
+    others: (count: number) => `Checked, but not on the list (${count})`,
     whyNot: (obstacles: Obstacle[]) => sentence(obstacles.map((obstacle) => {
       if (obstacle.kind === 'outdated') return 'the latest figures available are too old';
       if (obstacle.kind === 'missing') return `no figure for ${{ growth: 'revenue growth', margin: 'profitability', cashFlow: 'free cash flow', debt: 'debt' }[obstacle.check]}`;
       return { growth: 'revenue growth is below 10%', margin: 'profitability is low', cashFlow: 'free cash flow is negative', debt: 'debt is high next to its cash flow' }[obstacle.check];
     }), ' and '),
+    rulesTitle: 'How the companies were chosen',
     rules: 'A company is listed when its quarterly revenue grew at least 10% in a year, its operating profit is at least 20% of revenue, or at least 10% and improving, its free cash flow is positive, and three years of it would repay the debt that its cash does not cover. Profitability and cash flow are for the last twelve months.',
     checked: (count: number) => (count === 1 ? '1 company was checked.' : `${count} companies were checked.`),
     missing: (tickers: string) => `No figures for: ${tickers}.`,
@@ -418,16 +411,8 @@ const he: Messages = {
     none: 'אין כרגע חברה שעומדת בכל התנאים.',
     growth: 'צמיחת הכנסות שנתית',
     revenueTrend: (period) => `ההכנסות בתקופות האחרונות, עד ${isolate(period)}`,
-    margins: { operatingMargin: 'שולי רווח תפעולי', netMargin: 'שולי רווח נקי' },
-    freeCashFlow: 'תזרים חופשי',
-    netCash: 'מזומן פחות חוב',
-    netDebt: 'חוב פחות מזומן',
-    noDebtFigure: 'אין נתון על חוב',
     why: (reasons) => sentence(reasons.map((reason) => ({
-      doubled: 'ההכנסות יותר מהוכפלו בשנה',
-      growsFaster: 'ההכנסות צומחות מהר יותר מאשר לפני שנה',
-      grows: 'ההכנסות צומחות',
-      marginUp: 'הרווחיות השתפרה',
+      marginUp: 'הרווחיות משתפרת',
       marginGood: 'הרווחיות טובה',
       netCash: 'יש יותר מזומן מחוב',
       debtCovered: 'החוב סביר ביחס לתזרים',
@@ -437,12 +422,13 @@ const he: Messages = {
       marginDown: 'הרווחיות ירדה לעומת השנה הקודמת',
       cashFlowTurned: 'התזרים החופשי היה שלילי ברבעון האחרון',
     })[concern]), ' ו')}`,
-    others: 'נבדקו ולא נכנסו לרשימה',
+    others: (count) => `נבדקו ולא נכנסו לרשימה (${count})`,
     whyNot: (obstacles) => sentence(obstacles.map((obstacle) => {
       if (obstacle.kind === 'outdated') return 'הנתונים האחרונים שזמינים ישנים מדי';
       if (obstacle.kind === 'missing') return `אין נתון על ${{ growth: 'צמיחת ההכנסות', margin: 'הרווחיות', cashFlow: 'התזרים החופשי', debt: 'החוב' }[obstacle.check]}`;
       return { growth: 'ההכנסות צמחו בפחות מ-10% או ירדו', margin: 'הרווחיות נמוכה', cashFlow: 'התזרים החופשי שלילי', debt: 'החוב גבוה ביחס לתזרים' }[obstacle.check];
     }), ' ו'),
+    rulesTitle: 'איך נבחרו החברות',
     rules: 'חברה נכנסת לרשימה כשההכנסות ברבעון האחרון צמחו ב-10% לפחות בשנה, הרווח התפעולי הוא 20% מההכנסות לפחות, או 10% לפחות ובשיפור, התזרים החופשי חיובי, ושלוש שנים כאלה של תזרים מספיקות לכסות את החוב שהמזומן לא מכסה. הרווחיות והתזרים הם של 12 החודשים האחרונים.',
     checked: (count) => (count === 1 ? 'נבדקה חברה אחת.' : `נבדקו ${count} חברות.`),
     missing: (tickers) => `אין נתונים עבור: ${isolate(tickers)}.`,

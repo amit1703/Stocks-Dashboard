@@ -10,15 +10,14 @@ const MAX_YEARS_OF_DEBT = 3;       // free cash flow needed to repay the debt th
 
 // What is said about a company.
 const MARGIN_MOVED = 0.02;         // against the twelve months before
-const GROWTH_FASTER = 0.05;        // against the growth of a year earlier
-const GROWTH_SLOWER = 0.10;
+const GROWTH_SLOWER = 0.10;        // against the growth of a year earlier
 
 const TREND_PERIODS = 12;
 
 export const CHECKS = ['growth', 'margin', 'cashFlow', 'debt'] as const;
 export type Check = typeof CHECKS[number];
-/** Why a company is on the list: at most one reason for each of growth, margin and debt. */
-export type Reason = 'doubled' | 'growsFaster' | 'grows' | 'marginUp' | 'marginGood' | 'netCash' | 'debtCovered';
+/** What stands behind the growth, which is shown as a figure: one reason about margin, and one about debt. */
+export type Reason = 'marginUp' | 'marginGood' | 'netCash' | 'debtCovered';
 /** What is weaker in a company that is on the list all the same. */
 export type Concern = 'growsSlower' | 'marginDown' | 'cashFlowTurned';
 /** Why a company is not on the list: a check that it failed, or a figure that is missing or too old to check. */
@@ -96,10 +95,7 @@ export function assessStrength(page: CompanyPageData, now: Date): Strength | nul
     });
 
   const acceleration = growth === null || growthBefore === null ? 0 : growth - growthBefore;
-  const reasons: Reason[] = [
-    growth !== null && growth >= 1 ? 'doubled' : acceleration >= GROWTH_FASTER ? 'growsFaster' : 'grows',
-    improved ? 'marginUp' : 'marginGood',
-  ];
+  const reasons: Reason[] = [improved ? 'marginUp' : 'marginGood'];
   if (netCash !== null) reasons.push(netCash >= 0 ? 'netCash' : 'debtCovered');
   const concerns: Concern[] = [];
   if (acceleration <= -GROWTH_SLOWER) concerns.push('growsSlower');

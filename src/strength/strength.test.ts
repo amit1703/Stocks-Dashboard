@@ -22,8 +22,8 @@ const check = (change?: Parameters<typeof company>[0]) => assessStrength(company
 const failed = (name: string) => [{ kind: 'failed', check: name }];
 const last4 = (before: number | null, after: number | null) => [before, before, before, before, after, after, after, after];
 
-test('a healthy company passes, with a reason for growth, margin and debt', () => {
-  expect(check()).toMatchObject({ obstacles: [], concerns: [], reasons: ['grows', 'marginGood', 'netCash'],
+test('a healthy company passes, with a reason for margin and debt', () => {
+  expect(check()).toMatchObject({ obstacles: [], concerns: [], reasons: ['marginGood', 'netCash'],
     growth: 0.2, freeCashFlow: 40, netCash: 10, period: 'Q3 FY27' });
   expect(check().margin).toEqual({ metric: 'operatingMargin', value: expect.closeTo(0.3) });
 });
@@ -39,15 +39,15 @@ test.each([
 });
 
 test('a margin of 10% is enough when it improves', () => {
-  expect(check({ operatingMargin: last4(0.08, 0.12) })).toMatchObject({ obstacles: [], reasons: ['grows', 'marginUp', 'netCash'] });
+  expect(check({ operatingMargin: last4(0.08, 0.12) })).toMatchObject({ obstacles: [], reasons: ['marginUp', 'netCash'] });
 });
 
 test('debt of up to three years of free cash flow is reasonable', () => {
-  expect(check({ totalDebt: 170 })).toMatchObject({ obstacles: [], netCash: -120, reasons: ['grows', 'marginGood', 'debtCovered'] });
+  expect(check({ totalDebt: 170 })).toMatchObject({ obstacles: [], netCash: -120, reasons: ['marginGood', 'debtCovered'] });
 });
 
 test('a company that reports no debt passes, and nothing is said about its debt', () => {
-  expect(check({ totalDebt: null })).toMatchObject({ obstacles: [], netCash: null, reasons: ['grows', 'marginGood'] });
+  expect(check({ totalDebt: null })).toMatchObject({ obstacles: [], netCash: null, reasons: ['marginGood'] });
 });
 
 test('a debt that is reported once a year counts for the whole year', () => {
@@ -68,8 +68,7 @@ test('a quarter with more revenue weighs more in the margin', () => {
 });
 
 test('growth is compared with that of a year earlier', () => {
-  expect(check({ revenueGrowthYoY: last4(0.2, 0.26) }).reasons[0]).toBe('growsFaster');
-  expect(check({ revenueGrowthYoY: last4(0.4, 1.2) }).reasons[0]).toBe('doubled');
+  expect(check({ revenueGrowthYoY: last4(0.2, 0.26) }).concerns).toEqual([]);
   expect(check({ revenueGrowthYoY: last4(0.4, 0.2) })).toMatchObject({ obstacles: [], concerns: ['growsSlower'] });
 });
 
