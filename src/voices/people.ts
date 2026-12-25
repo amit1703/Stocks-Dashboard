@@ -1,3 +1,4 @@
+import type { Channel } from './lookup';
 import type { Text } from './types';
 
 export interface Person {
@@ -5,12 +6,19 @@ export interface Person {
   name: Text;
   speaker: string;     // who is meant when several people talk in a video
   channel: string;     // the name of the YouTube channel
-  handle: string;      // youtube.com/@handle
+  handle?: string;     // youtube.com/@handle
   channelId: string;   // starts with UC; in the source of the channel's page, as "externalId"
 }
 
+/** Someone whose channel was added on the screen. The id cannot change, so the videos stay with their person. */
+export const personOf = ({ channelId, name }: Channel): Person => ({
+  id: channelId, name: { en: name, he: name }, speaker: `the host of the YouTube channel "${name}"`, channel: name, channelId,
+});
+
+export const channelUrl = ({ handle, channelId }: Person) => `https://www.youtube.com/${handle ? `@${handle}` : `channel/${channelId}`}`;
+
 /**
- * The investors whose videos the Investors screen summarizes. Edit freely. Each new video is one request to Gemini, and
+ * The investors that the Investors screen starts with. Others are added and removed on the screen itself. Edit freely. Each new video is one request to Gemini, and
  * only the regular videos of a channel are read: no Shorts and no live streams.
  */
 export const PEOPLE: Person[] = [

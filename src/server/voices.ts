@@ -7,11 +7,11 @@ import { countCallsSince, recordCall } from '@/src/store/cache';
 import type { Database } from '@/src/store/db';
 import { getNewsState, setNewsState } from '@/src/store/news';
 import { findTicker } from '@/src/store/tickers';
-import { forgetFailures, listVideos, recordFailure, saveNotes, saveVideos, type StoredVideo } from '@/src/store/voices';
+import { forgetFailures, listChannels, listVideos, recordFailure, saveNotes, saveVideos, type StoredVideo } from '@/src/store/voices';
 import { feedUrl, parseVideoFeed, videoUrl } from '@/src/voices/feed';
-import { PEOPLE, type Person } from '@/src/voices/people';
+import { channelUrl, PEOPLE, personOf, type Person } from '@/src/voices/people';
 import { drawPicture, linkOf, type ReadVideo } from '@/src/voices/picture';
-import type { PersonOnStock, Picture, StockTalk, VoicesPage } from '@/src/voices/types';
+import type { PersonOnStock, Picture, Point, StockTalk, VoicesPage } from '@/src/voices/types';
 import { watchVideo } from '@/src/voices/watch';
 import { DAY, MINUTE } from './cached';
 import { ensureTickers, isFixtureMode, liveDeps, type LiveDeps } from './live';
@@ -24,9 +24,10 @@ const RETRY = 30 * MINUTE;         // after a failure; four times longer after e
 const BETWEEN_VIDEOS = MINUTE;     // the free tier limits what is sent in a minute, and the news uses the same key
 const BETWEEN_PAID = MINUTE / 12;
 const CALLS = 'gemini-video';
-const VERSION = 1;                 // raise it when the prompt of the picture changes, to write it again
+const VERSION = 2;                 // raise it when the prompt of the picture changes, to write it again
 const PICTURE = 'voices:picture';
 const CHECKED = 'voices:checked';
+const UNFOLLOWED = 'voices:unfollowed'; // ids of people in people.ts whom the reader removed
 
 const TOO_MANY = 'The daily number of videos was reached. The others will be summarized tomorrow.';
 const NO_FEED = 'Some channels could not be checked.';
@@ -35,7 +36,7 @@ export interface VoicesDeps {
   live: LiveDeps;
   fetchText: (url: string) => Promise<string>;
   generate: Generate | null;
-  people: Person[];
+  people: Person[];            // the list that the screen starts with
   videosADay: number;          // Infinity without a limit
   rest: () => Promise<void>;   // waits between two videos
 }
@@ -51,7 +52,7 @@ export const voicesDeps = (): VoicesDeps => {
   };
 };
 
-interface State { task?: Promise<void>; pausedUntil: number; note?: string; feedNote?: string; }
+interface State { task?: Promise<void>; again?: boolean; pausedUntil: number; note?: string; feedNote?: string; }
 interface StoredPicture { key: string; picture: Picture; }
 
 // On globalThis, because the timer and the pages are separate bundles of the server, and a video must not be paid for twice.
@@ -64,9 +65,20 @@ function stateOf(db: Database): State {
 
 const isRead = (video: StoredVideo): video is StoredVideo & ReadVideo => video.notes !== null;
 
-/** The videos of the people in the list from the last days. */
-function recentVideos({ live: { db, now }, people }: VoicesDeps): StoredVideo[] {
-  const known = new Set(people.map(({ id }) => id));
+export const unfollowed = (db: Database) => getNewsState<string[]>(db, UNFOLLOWED) ?? [];
+export const setUnfollowed = (db: Database, ids: string[]) => setNewsState(db, UNFOLLOWED, ids);
+
+/** The people that the reader follows now: the first list without those who were removed, and then those who were added. */
+export function followed({ live: { db }, people }: VoicesDeps): Person[] {
+  const removed = unfollowed(db);
+  const start = people.filter(({ id }) => !removed.includes(id));
+  return [...start, ...listChannels(db).filter(({ channelId }) => start.every((person) => person.channelId !== channelId)).map(personOf)];
+}
+
+/** The videos of the last days of the people one follows, and those that were added by hand. */
+function recentVideos(deps: VoicesDeps): StoredVideo[] {
+  const { live: { db, now } } = deps;
+  const known = new Set(followed(deps).map(({ id }) => id));
   return listVideos(db, new Date(now().getTime() - WINDOW_DAYS * DAY)).filter(({ personId }) => known.has(personId));
 }
 
@@ -92,13 +104,22 @@ function stockTalk(videos: ReadVideo[], db: Database): StockTalk[] {
   return [...talks.values()].sort((a, b) => b.opinions.length - a.opinions.length); // equal ones stay in the order of the videos
 }
 
+/** The picture without people who were removed since it was written. A point about them goes too, until it is written again. */
+function pictureOf({ madeAt, agree, disagree, people }: Picture, known: Person[]): Picture {
+  const isKnown = (personId: string) => known.some(({ id }) => id === personId);
+  const keep = (points: Point[]) => points.filter(({ links }) => links.every(({ personId }) => isKnown(personId)));
+  return { madeAt, agree: keep(agree), disagree: keep(disagree), people: Object.fromEntries(Object.entries(people).filter(([id]) => isKnown(id))) };
+}
+
 /** What is stored, without asking anyone. */
 export function readVoices(given?: VoicesDeps): VoicesPage {
   if (!given && isFixtureMode()) return sample as VoicesPage;
   const deps = given ?? voicesDeps();
-  const { live: { db }, generate, people } = deps;
+  const { live: { db }, generate } = deps;
+  const people = followed(deps);
   const videos = recentVideos(deps);
   const read = videos.filter(isRead);
+  const stored = read.length > 0 ? getNewsState<StoredPicture>(db, PICTURE)?.picture : null;
   const { task, note, feedNote } = stateOf(db);
   const notes = generate ? [note, feedNote].filter(Boolean).join(' ') : 'Add GEMINI_API_KEY to .env.local to see what is said in the videos.';
   return {
@@ -108,10 +129,10 @@ export function readVoices(given?: VoicesDeps): VoicesPage {
     waiting: videos.length - read.length,
     ...(notes && { note: notes }),
     days: WINDOW_DAYS,
-    picture: read.length > 0 ? getNewsState<StoredPicture>(db, PICTURE)?.picture ?? null : null,
-    people: people.map(({ id, name, channel, handle }) => ({
-      id, name, channel, url: `https://www.youtube.com/@${handle}`,
-      videos: videos.filter(({ personId }) => personId === id).map((video) => ({ ...linkOf(video), url: videoUrl(video.id), read: isRead(video) })),
+    picture: stored ? pictureOf(stored, people) : null,
+    people: people.map((person) => ({
+      id: person.id, name: person.name, channel: person.channel, url: channelUrl(person),
+      videos: videos.filter(({ personId }) => personId === person.id).map((video) => ({ ...linkOf(video), id: video.id, url: videoUrl(video.id), read: isRead(video) })),
     })),
     stocks: stockTalk(read, db),
   };
@@ -124,9 +145,10 @@ export function voicesOnStock(ticker: string, given?: VoicesDeps): PersonOnStock
     return (stocks.find((talk) => talk.ticker === ticker)?.opinions ?? [])
       .map((opinion) => ({ person: opinion.personId, name: people.find(({ id }) => id === opinion.personId)!.name, opinions: [opinion] }));
   }
-  const { live: { db, now }, people } = given ?? voicesDeps();
+  const deps = given ?? voicesDeps();
+  const { live: { db, now } } = deps;
   const videos = listVideos(db, new Date(now().getTime() - STOCK_DAYS * DAY)).filter(isRead);
-  return people.map(({ id, name }) => ({
+  return followed(deps).map(({ id, name }) => ({
     person: id, name,
     opinions: videos.filter(({ personId }) => personId === id).flatMap((video) => video.notes.stocks
       .filter((stock) => stock.ticker === ticker)
@@ -135,7 +157,9 @@ export function voicesOnStock(ticker: string, given?: VoicesDeps): PersonOnStock
     .sort((a, b) => b.opinions[0].link.publishedAt.localeCompare(a.opinions[0].link.publishedAt));
 }
 
-async function checkChannels({ live: { db, now }, fetchText, people }: VoicesDeps, state: State): Promise<void> {
+async function checkChannels(deps: VoicesDeps, state: State): Promise<void> {
+  const { live: { db, now }, fetchText } = deps;
+  const people = followed(deps);
   let failed = 0;
   await Promise.all(people.map(async ({ id, channelId, channel }) => {
     try {
@@ -146,7 +170,7 @@ async function checkChannels({ live: { db, now }, fetchText, people }: VoicesDep
     }
   }));
   state.feedNote = failed > 0 ? NO_FEED : undefined;
-  if (failed < people.length) setNewsState(db, CHECKED, now().toISOString());
+  if (failed < people.length || people.length === 0) setNewsState(db, CHECKED, now().toISOString());
 }
 
 /** Limits, credit that ran out and lost connections have nothing to do with the video, so they do not count against it. */
@@ -159,19 +183,22 @@ function pause(state: State, now: Date, error: unknown): void {
   state.pausedUntil = now.getTime() + RETRY;
 }
 
-/** Watches the videos that wait, the newest first. Returns false when Gemini cannot be asked for now. */
+/** Watches the videos that wait: first those that were added by hand, which no limit holds back, and then the newest. Returns false when Gemini cannot be asked for now. */
 async function watchWaiting(deps: VoicesDeps, state: State, generate: Generate): Promise<boolean> {
-  const { live: { db, now }, people, rest, videosADay: limit } = deps;
-  const next = () => recentVideos(deps).find((video) => isDue(video, now()));
+  const { live: { db, now }, rest, videosADay: limit } = deps;
+  const next = () => {
+    const due = recentVideos(deps).filter((video) => isDue(video, now()));
+    return due.find(({ kept }) => kept) ?? due.at(0);
+  };
   for (let video = next(); video; video = next()) {
-    if (countCallsSince(db, CALLS, new Date(now().getTime() - DAY)) >= limit) {
+    if (!video.kept && countCallsSince(db, CALLS, new Date(now().getTime() - DAY)) >= limit) {
       state.note = TOO_MANY;
       return true;
     }
     recordCall(db, CALLS, now());
     const { id, personId, title } = video;
     try {
-      saveNotes(db, id, await watchVideo(video, people.find((person) => person.id === personId)!, generate));
+      saveNotes(db, id, await watchVideo(video, followed(deps).find((person) => person.id === personId)!, generate));
       state.note = undefined;
     } catch (error) {
       console.warn(`The video "${title}" could not be summarized:`, error);
@@ -187,12 +214,12 @@ async function watchWaiting(deps: VoicesDeps, state: State, generate: Generate):
 }
 
 async function updatePicture(deps: VoicesDeps, state: State, generate: Generate): Promise<void> {
-  const { live: { db, now }, people } = deps;
+  const { live: { db, now } } = deps;
   const videos = recentVideos(deps).filter(isRead);
   const key = keyOf(videos);
   if (videos.length === 0 || getNewsState<StoredPicture>(db, PICTURE)?.key === key) return;
   try {
-    setNewsState(db, PICTURE, { key, picture: await drawPicture(videos, now(), generate, people) } satisfies StoredPicture);
+    setNewsState(db, PICTURE, { key, picture: await drawPicture(videos, now(), generate, followed(deps)) } satisfies StoredPicture);
   } catch (error) {
     console.warn('The picture of what everyone thinks could not be written:', error);
     pause(state, now(), error);
@@ -219,14 +246,24 @@ async function round(deps: VoicesDeps, state: State, force: boolean): Promise<vo
 /**
  * Asks the channels for new videos, and summarizes those that were not yet. `done` is
  * settled when all of it is finished, which can take many minutes. Only one round runs at a time.
+ * `force` does not wait for the next check. `changed` says that people or videos were added or removed, so that a round
+ * that is already running is followed by another one.
  */
-export function startVoices(options: { force?: boolean } = {}, given?: VoicesDeps): { done: Promise<void> } {
+export function startVoices(options: { force?: boolean; changed?: boolean } = {}, given?: VoicesDeps): { done: Promise<void> } {
   if (!given && isFixtureMode()) return { done: Promise.resolve() };
   const deps = given ?? voicesDeps();
   const state = stateOf(deps.live.db);
-  state.task ??= round(deps, state, options.force === true)
+  if (options.changed && state.task) state.again = true;
+  const rounds = async () => {
+    await round(deps, state, options.force === true);
+    while (state.again) {
+      state.again = false;
+      await round(deps, state, false);
+    }
+  };
+  state.task ??= rounds()
     .catch((error) => console.warn('The videos could not be updated:', error))
-    .finally(() => { state.task = undefined; });
+    .finally(() => { state.task = undefined; state.again = false; });
   return { done: state.task };
 }
 

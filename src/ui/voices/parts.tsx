@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 import { isolateLatin } from '@/src/i18n/bidi';
-import { formatDay } from '@/src/i18n/labels';
+import { formatDate, formatDay } from '@/src/i18n/labels';
 import { useLang, useMessages } from '@/src/i18n/LanguageProvider';
 import type { Mood, Text, VideoLink } from '@/src/voices/types';
 
@@ -13,7 +13,7 @@ export function Said({ text }: { text: Text }): JSX.Element {
   return <>{lang === 'he' ? isolateLatin(text.he) : text.en}</>;
 }
 
-/** Who said it and when, as a link to the video. */
+/** Who said it and when, as a link to the video. One that was added by hand can be old, so its year is written too. */
 export function Credit({ link, names }: { link: VideoLink; names: Names }): JSX.Element {
   const lang = useLang();
   const t = useMessages().voices;
@@ -23,7 +23,7 @@ export function Credit({ link, names }: { link: VideoLink; names: Names }): JSX.
       href={link.url} title={link.title} aria-label={t.watch(name, link.title)} target="_blank" rel="noopener noreferrer"
       className="inline-block text-sm text-muted underline decoration-panel-border underline-offset-4 hover:text-text"
     >
-      <bdi>{name}</bdi>, {formatDay(link.publishedAt, lang)}
+      <bdi>{name}</bdi>, {link.kept ? formatDate(link.publishedAt, lang) : formatDay(link.publishedAt, lang)}
     </a>
   );
 }

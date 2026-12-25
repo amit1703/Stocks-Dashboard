@@ -113,13 +113,15 @@ The prompts are in `src/news/summarize.ts` and `src/news/translate.ts`.
 
 ## Investors
 
-`/investors` shows what a few investors say in their YouTube videos of the last 10 days: where they agree and differ, whether each one is bullish or bearish, and what they think of each stock. The same by person is folded, and opens on the person's name. Every opinion names the person and links to the video, for a stock to the moment in it. The people are in `src/voices/people.ts`, and you can edit the list. The screen needs `GEMINI_API_KEY`.
+`/investors` shows what a few investors say in their YouTube videos of the last 10 days: where they agree and differ, whether each one is bullish or bearish, and what they think of each stock. The same by person is folded, and opens on the person's name. Every opinion names the person and links to the video, for a stock to the moment in it. The screen starts with the people in `src/voices/people.ts`; the others are added on the screen. The screen needs `GEMINI_API_KEY`.
 
 - **It works by itself.** While the dashboard runs, also with no page open, it checks the channels every half hour and summarizes each new video once. The timer starts in `instrumentation.ts`. After a break it catches up on the videos of the last 10 days.
+- **Add a YouTuber** takes a link to a channel, or to any of its videos, and follows the channel. A channel with more than 40 videos a month is added only after you saw what it costs. "Stop following", under the person's name, removes anyone; the summaries stay stored, so following again costs nothing for them.
+- **Add a video** takes a link to one video of someone in the list, of any age. It counts in the views of that person, with its full date, until you remove it. A video of someone else offers to follow them first. Reading the links is in `src/voices/link.ts` and `src/voices/lookup.ts`, and needs no key.
 - New videos come from YouTube's own feed of each channel, without a key. Only regular videos are read, no Shorts and no live streams.
 - Gemini gets the public address of the video and watches it itself. Nothing about you or your watchlist is sent. On the free tier Google uses what it receives to improve its products.
 - There is no daily limit by default. The free tier of Gemini allows 8 hours of YouTube video a day, so with a free key set `VIDEOS_A_DAY=12` in `.env.local`. Videos are then sent a minute apart, and when the limit is reached the page says so and the work goes on later. When prepaid credit is used up the page says that too; Google does not move such a key to the free tier by itself.
-- On the paid tier, four people with about 45 videos a month cost up to about $2 a month with the default model, by the prices of December 2026.
+- On the paid tier, four people with about 45 videos a month cost up to about $2 a month with the default model, by the prices of December 2026. That is about 3 cents for a video of 20 to 30 minutes; one of an hour costs about twice as much.
 - A video that fails is tried again after half an hour, and then less and less often. "Check now" tries at once.
 - The model can misunderstand, or mix up who said what when several people talk. A point of the general picture is dropped when it has no video, or a figure that the notes of its videos do not contain.
 - `npm run voices-check` summarizes the newest video of the first person in the list and prints the result, without storing it.

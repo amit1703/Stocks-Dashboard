@@ -16,7 +16,8 @@ export interface VideoNotes {
 export interface NotedPoint { text: Text; at: number | null; }
 export interface NotedStock extends NotedPoint { ticker: string; name: string; mood: StockMood; }
 
-export interface VideoLink { personId: string; title: string; url: string; publishedAt: string; }
+/** `kept`: the reader added the video by hand. It can be old, so its date is written in full. */
+export interface VideoLink { personId: string; title: string; url: string; publishedAt: string; kept?: boolean; }
 export interface Point { text: Text; links: VideoLink[]; }   // links: the videos the text is based on, never empty
 
 /** The picture of everyone together, written from the notes of the videos. */
@@ -35,7 +36,7 @@ export interface PersonOnStock { person: string; name: Text; opinions: StockOpin
 
 export interface VoicePerson {
   id: string; name: Text; channel: string; url: string;
-  videos: (VideoLink & { read: boolean })[];   // newest first
+  videos: (VideoLink & { id: string; read: boolean })[];   // newest first
 }
 
 export interface VoicesPage {
@@ -49,3 +50,15 @@ export interface VoicesPage {
   people: VoicePerson[];
   stocks: StockTalk[];       // those that most people talk about come first
 }
+
+/** Why a pasted link was not added. */
+export type AddError =
+  | 'no_link' | 'other_site' | 'playlist' | 'channel_link'  // it is not what was asked for
+  | 'not_found' | 'no_videos' | 'unavailable'
+  | 'already'                                               // `name` is followed, or has this video
+  | 'many_videos'                                           // a channel that would cost much: send it again with `sure`
+  | 'unknown_channel'                                       // the video is of `name`, who is not in the list: send it again with `follow`
+  | 'sample';
+export interface AddProblem { error: AddError; name?: string; videosAMonth?: number; }
+/** `waiting`: how many videos are now summarized because of it. */
+export interface Added { name: string; waiting: number; videosAMonth?: number | null; page: VoicesPage; }

@@ -1,7 +1,9 @@
+import type { Channel } from '@/src/voices/lookup';
 import type { Video, VideoNotes } from '@/src/voices/types';
 import type { Database } from './db';
 
-export interface StoredVideo extends Video { notes: VideoNotes | null; failures: number; triedAt: string | null; }
+/** `kept`: the reader added it by hand, so it does not leave the screen with time. */
+export interface StoredVideo extends Video { notes: VideoNotes | null; failures: number; triedAt: string | null; kept: boolean; }
 
 /** Adds videos that are new. A title that was changed is updated; the notes stay. */
 export function saveVideos(db: Database, videos: Video[]): void {
@@ -10,11 +12,12 @@ export function saveVideos(db: Database, videos: Video[]): void {
   db.transaction(() => { for (const video of videos) insert.run(video); })();
 }
 
-/** Newest first. */
+/** The videos since then and those that were added by hand, the newest first. */
 export function listVideos(db: Database, since: Date): StoredVideo[] {
-  const rows = db.prepare(`SELECT id, person AS personId, title, published_at AS publishedAt, notes, failures, tried_at AS triedAt
-    FROM voice_videos WHERE published_at >= ? ORDER BY published_at DESC, id`).all(since.toISOString()) as (Omit<StoredVideo, 'notes'> & { notes: string | null })[];
-  return rows.map((row) => ({ ...row, notes: row.notes === null ? null : JSON.parse(row.notes) as VideoNotes }));
+  const rows = db.prepare(`SELECT id, person AS personId, title, published_at AS publishedAt, notes, failures, tried_at AS triedAt, video_id IS NOT NULL AS kept
+    FROM voice_videos LEFT JOIN voice_kept ON video_id = id WHERE published_at >= ? OR video_id IS NOT NULL ORDER BY published_at DESC, id`)
+    .all(since.toISOString()) as (Omit<StoredVideo, 'notes' | 'kept'> & { notes: string | null; kept: number })[];
+  return rows.map((row) => ({ ...row, kept: row.kept === 1, notes: row.notes === null ? null : JSON.parse(row.notes) as VideoNotes }));
 }
 
 export const saveNotes = (db: Database, id: string, notes: VideoNotes): void => {
@@ -27,3 +30,15 @@ export const recordFailure = (db: Database, id: string, now: Date): void => {
 
 /** Lets every video that failed be tried again at once. */
 export const forgetFailures = (db: Database): void => { db.prepare('UPDATE voice_videos SET failures = 0, tried_at = NULL WHERE notes IS NULL').run(); };
+
+export const keepVideo = (db: Database, id: string): void => { db.prepare('INSERT OR IGNORE INTO voice_kept (video_id) VALUES (?)').run(id); };
+/** Its summary stays, so adding the video again costs nothing. */
+export const letVideoGo = (db: Database, id: string): void => { db.prepare('DELETE FROM voice_kept WHERE video_id = ?').run(id); };
+export const isKept = (db: Database, id: string): boolean => db.prepare('SELECT 1 FROM voice_kept WHERE video_id = ?').get(id) !== undefined;
+
+/** The channels that were added on the screen, in the order they were added. */
+export const listChannels = (db: Database): Channel[] => db.prepare('SELECT channel_id AS channelId, name FROM voice_people ORDER BY position').all() as Channel[];
+export const addChannel = (db: Database, channel: Channel): void => {
+  db.prepare('INSERT OR IGNORE INTO voice_people (channel_id, name) VALUES (@channelId, @name)').run(channel);
+};
+export const removeChannel = (db: Database, channelId: string): void => { db.prepare('DELETE FROM voice_people WHERE channel_id = ?').run(channelId); };

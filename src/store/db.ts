@@ -30,6 +30,10 @@ const SCHEMA = `
     id TEXT PRIMARY KEY, person TEXT NOT NULL, title TEXT NOT NULL, published_at TEXT NOT NULL,
     notes TEXT, failures INTEGER NOT NULL DEFAULT 0, tried_at TEXT
   );
+  CREATE TABLE IF NOT EXISTS voice_kept (video_id TEXT PRIMARY KEY);
+  CREATE TABLE IF NOT EXISTS voice_people (
+    position INTEGER PRIMARY KEY AUTOINCREMENT, channel_id TEXT NOT NULL UNIQUE, name TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS technical_marks (
     id INTEGER PRIMARY KEY AUTOINCREMENT, ticker TEXT NOT NULL, kind TEXT NOT NULL, value REAL NOT NULL,
     UNIQUE (ticker, kind, value)
