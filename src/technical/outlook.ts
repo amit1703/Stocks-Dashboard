@@ -12,15 +12,15 @@ const CLEAR_CHANNEL_FIT = 0.8;    // of the movement that the channel explains
 const CLEAR_CHANNEL_WIDTH = 12;   // percent from its middle to its edge; a wider one holds any price
 const CLEAR_CHANNEL_SLOPE = 2;
 
-/** weakening: the averages still rise, and the price fell below the fast one. recovering: the other way round. */
-export type Momentum = 'strong' | 'weakening' | 'recovering' | 'weak';
+/** By the two fast averages. weakening: the averages still rise, and the price fell below the fast one. recovering: the other way round. */
+export type ShortTerm = 'strong' | 'weakening' | 'recovering' | 'weak';
 export type VolumeState = 'high' | 'normal' | 'low';
 export type YearPlace = 'nearHigh' | 'upper' | 'middle' | 'lower' | 'nearLow';
 
 /** The state of a stock in four words. Null where the history is too short. */
-export interface Outlook { trend: TrendState | null; momentum: Momentum | null; volume: VolumeState | null; place: YearPlace; }
+export interface Outlook { trend: { state: TrendState; horizon: 'long' | 'medium' } | null; shortTerm: ShortTerm | null; volume: VolumeState | null; place: YearPlace; }
 
-function momentumOf({ emaCross, pctFrom: { ema9 } }: Readout): Momentum | null {
+function shortTermOf({ emaCross, pctFrom: { ema9 } }: Readout): ShortTerm | null {
   if (!emaCross || ema9 === null) return null;
   if (emaCross.state === 'above') return ema9 >= 0 ? 'strong' : 'weakening';
   return ema9 > 0 ? 'recovering' : 'weak';
@@ -37,8 +37,8 @@ function placeOf({ close, high52w, low52w }: Readout): YearPlace {
 export function outlookOf(readout: Readout): Outlook {
   const { trend, relVolume } = readout;
   return {
-    trend: trend.long ?? trend.medium,
-    momentum: momentumOf(readout),
+    trend: trend.long ? { state: trend.long, horizon: 'long' } : trend.medium && { state: trend.medium, horizon: 'medium' },
+    shortTerm: shortTermOf(readout),
     volume: relVolume === null ? null : relVolume >= STRONG_VOLUME ? 'high' : relVolume <= LOW_VOLUME ? 'low' : 'normal',
     place: placeOf(readout),
   };

@@ -187,14 +187,14 @@ test('two requests at the same time fetch once', async () => {
 test('an opinion is written once for a day and a language', async () => {
   const { deps: live } = setup();
   const text = 'A sentence.';
-  const generate = vi.fn<Generate>(async () => ({ stance: 'neutral', summary: text, trend: text, momentum: text, volume: text, levels: text, watchFor: text }));
+  const generate = vi.fn<Generate>(async () => ({ watchFor: text }));
   const deps = { live, generate, model: 'test-model' };
   const [first, again] = await Promise.all([getOpinion('NVDA', 'en', deps), getOpinion('nvda', 'en', deps)]);
-  expect(first).toMatchObject({ stance: 'neutral', model: 'test-model', lang: 'en', asOfT: DAILY.at(-1)!.t });
+  expect(first).toMatchObject({ watchFor: text, model: 'test-model', lang: 'en', asOfT: DAILY.at(-1)!.t });
   expect(again).toEqual(first);
   expect(await getOpinion('NVDA', 'en', deps)).toEqual(first);
   expect(generate).toHaveBeenCalledTimes(1);
-  generate.mockResolvedValue({ stance: 'neutral', summary: 'א.', trend: 'א.', momentum: 'א.', volume: 'א.', levels: 'א.', watchFor: 'א.' });
+  generate.mockResolvedValue({ watchFor: 'א.' });
   await getOpinion('NVDA', 'he', deps);
   expect(generate).toHaveBeenCalledTimes(2);
   await expect(getOpinion('NVDA', 'en', { ...deps, generate: null })).rejects.toBeInstanceOf(NoGeminiKeyError);

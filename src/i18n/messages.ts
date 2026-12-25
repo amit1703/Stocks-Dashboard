@@ -3,9 +3,9 @@ import type { NewsSourceId } from '@/src/news/types';
 import type { PointFlag } from '@/src/contract/types';
 import type { ResultsState } from '@/src/review/types';
 import type { Concern, Obstacle } from '@/src/strength/strength';
-import type { Momentum, VolumeState, YearPlace } from '@/src/technical/outlook';
+import type { ShortTerm, VolumeState, YearPlace } from '@/src/technical/outlook';
 import type { SetupEvent, SetupGroup } from '@/src/technical/setups';
-import { STRONG_VOLUME, type CandleSourceId, type Channel, type Level, type Stance, type Timeframe, type TrendLine, type TrendState } from '@/src/technical/types';
+import { STRONG_VOLUME, type CandleSourceId, type Channel, type Level, type Timeframe, type TrendLine, type TrendState } from '@/src/technical/types';
 import type { KeyLineRole } from '@/src/ui/technical/chartModel';
 import type { OverlaySwitch } from '@/src/ui/technical/overlays';
 import type { Mood } from '@/src/voices/types';
@@ -33,6 +33,10 @@ function monthsInHebrew(sessions: number): string {
   const count = Math.round(sessions / 21);
   return sessions >= 252 ? 'שנה לפחות' : count > 2 ? `${count} חודשים` : count === 2 ? 'חודשיים' : `${sessions} ימי מסחר`;
 }
+
+/** How far the price is from something, in words. Under a twentieth of a percent it would read as 0.0%. */
+const apart = (pct: number, above: string, below: string, at: string): string =>
+  (Math.abs(pct) < 0.05 ? at : `${isolate(`${Math.abs(pct).toFixed(1)}%`)} ${pct > 0 ? above : below}`);
 
 /** The text of the interface. Explanations are in content/, and sentences about the figures in src/explain/phrases.ts. */
 const en = {
@@ -324,9 +328,10 @@ const en = {
       leaveFullScreen: 'Leave full screen',
       outlook: {
         title: 'The picture now',
-        trend: 'Trend', trends: { up: 'rising', down: 'falling', sideways: 'sideways' } satisfies Record<TrendState, string>,
-        momentum: 'Momentum',
-        momentums: { strong: 'strong', weakening: 'weakening', recovering: 'recovering', weak: 'weak' } satisfies Record<Momentum, string>,
+        trend: { long: 'Long trend', medium: 'Medium trend' }, trends: { up: 'rising', down: 'falling', sideways: 'sideways' } satisfies Record<TrendState, string>,
+        // Not "momentum": that word is kept for CCI.
+        shortTerm: 'Short term',
+        shortTerms: { strong: 'strong', weakening: 'weakening', recovering: 'recovering', weak: 'weak' } satisfies Record<ShortTerm, string>,
         volume: 'Volume', volumes: { high: 'high', normal: 'normal', low: 'low' } satisfies Record<VolumeState, string>,
         place: 'Price',
         places: {
@@ -364,8 +369,9 @@ const en = {
       removeAnchor: (date: string) => `Remove the VWAP from ${date}`,
 
       readout: 'The state of the chart',
+      readoutOpen: 'Details: the figures behind the picture',
       readoutNote: 'All figures here are from daily candles.',
-      groups: { trend: 'Trend', averages: 'Price against its averages', momentum: 'Momentum and range', levels: 'Levels' },
+      groups: { trend: 'Trend', averages: 'Price against its averages', momentum: 'Momentum, volume and range' },
       trends: { short: 'Short', medium: 'Medium', long: 'Long' },
       trendStates: { up: 'Up', down: 'Down', sideways: 'Sideways' } satisfies Record<TrendState, string>,
       channelPosition: 'Place in the channel (0% bottom, 100% top)',
@@ -377,11 +383,11 @@ const en = {
       relVolume: 'Volume against its 50-day average',
       high52w: '52-week high',
       low52w: '52-week low',
-      nearestSupport: 'Nearest support',
-      nearestResistance: 'Nearest resistance',
+      fromAverage: (pct: number): string => apart(pct, 'above it', 'below it', 'at it'),
+      fromHigh: (pct: number): string => apart(pct, 'above the high', 'below the high', 'at the high'),
+      fromLow: (pct: number): string => apart(pct, 'above the low', 'below the low', 'at the low'),
       notEnoughHistory: 'not enough history',
       noChannel: 'no clear channel',
-      noLevel: 'none near the price',
 
       levelsTitle: 'Support and resistance',
       levelsNote: 'The chart shows the two nearest on each side, those you added, and the line that the sentence above the chart is about. A thicker line has more touches, or more recent ones. A weak level is old, or the price did not clearly turn there twice in the last year, so it is listed and not drawn.',
@@ -505,16 +511,14 @@ const en = {
     },
     // Workstream F: the AI opinion.
     opinion: {
-      title: 'AI reading',
-      intro: 'An AI reads the figures of this page and says in plain words what they show. It sees no chart and no news.',
-      ask: 'Ask AI for a technical reading',
+      title: 'What would change the picture',
+      intro: 'An AI reads the figures of this page and says what would change the picture over the chart. It sees no chart and no news.',
+      ask: 'Ask AI what would change it',
       asking: 'Reading the figures…',
       askAgain: 'Ask again',
-      stances: { bullish: 'Bullish', neutral: 'Neutral', bearish: 'Bearish' } satisfies Record<Stance, string>,
-      fields: { trend: 'Trend', momentum: 'Momentum', volume: 'Volume', levels: 'Support and resistance', watchFor: 'What would change this' },
-      writtenBy: (model: string, time: string) => `Written by ${model} from the figures above, ${time}. Not advice.`,
-      noKey: 'Add GEMINI_API_KEY to .env.local to get a reading.',
-      failed: 'The reading could not be loaded. Try again.',
+      writtenBy: (model: string, time: string) => `Written by ${model} from the figures of this page, ${time}. Not advice.`,
+      noKey: 'Add GEMINI_API_KEY to .env.local to get an answer.',
+      failed: 'The answer could not be loaded. Try again.',
     },
   },
 };
@@ -806,8 +810,8 @@ const he: Messages = {
       leaveFullScreen: 'יציאה ממסך מלא',
       outlook: {
         title: 'התמונה עכשיו',
-        trend: 'מגמה', trends: { up: 'עולה', down: 'יורדת', sideways: 'מדשדשת' },
-        momentum: 'מומנטום', momentums: { strong: 'חזק', weakening: 'נחלש', recovering: 'מתאושש', weak: 'חלש' },
+        trend: { long: 'מגמה ארוכה', medium: 'מגמה בינונית' }, trends: { up: 'עולה', down: 'יורדת', sideways: 'מדשדשת' },
+        shortTerm: 'הטווח הקצר', shortTerms: { strong: 'חזק', weakening: 'נחלש', recovering: 'מתאושש', weak: 'חלש' },
         volume: 'נפח', volumes: { high: 'גבוה', normal: 'רגיל', low: 'נמוך' },
         place: 'מחיר',
         places: {
@@ -844,8 +848,9 @@ const he: Messages = {
       removeAnchor: (date) => isolateLatin(`הסרת ה-VWAP מ-${date}`),
 
       readout: 'מצב הגרף',
+      readoutOpen: 'פירוט: המספרים שמאחורי התמונה',
       readoutNote: 'כל הנתונים כאן מחושבים מנרות יומיים.',
-      groups: { trend: 'מגמה', averages: 'המחיר מול הממוצעים', momentum: 'מומנטום וטווח', levels: 'רמות' },
+      groups: { trend: 'מגמה', averages: 'המחיר מול הממוצעים', momentum: 'מומנטום, נפח וטווח' },
       trends: { short: 'טווח קצר', medium: 'טווח בינוני', long: 'טווח ארוך' },
       trendStates: { up: 'עולה', down: 'יורדת', sideways: 'מדשדשת' },
       channelPosition: isolateLatin('המיקום בתעלה (0% למטה, 100% למעלה)'),
@@ -857,11 +862,11 @@ const he: Messages = {
       relVolume: 'נפח המסחר מול ממוצע 50 יום',
       high52w: 'שיא של 52 שבועות',
       low52w: 'שפל של 52 שבועות',
-      nearestSupport: 'התמיכה הקרובה',
-      nearestResistance: 'ההתנגדות הקרובה',
+      fromAverage: (pct) => apart(pct, 'מעל הממוצע', 'מתחת לממוצע', 'על הממוצע'),
+      fromHigh: (pct) => apart(pct, 'מעל השיא', 'מתחת לשיא', 'בשיא'),
+      fromLow: (pct) => apart(pct, 'מעל השפל', 'מתחת לשפל', 'בשפל'),
       notEnoughHistory: 'אין מספיק היסטוריה',
       noChannel: 'אין תעלה ברורה',
-      noLevel: 'אין קרוב למחיר',
 
       levelsTitle: 'תמיכה והתנגדות',
       levelsNote: 'בגרף מופיעות שתי הרמות הקרובות בכל צד, הרמות שהוספת, והקו שעליו מדבר המשפט שמעל הגרף. קו עבה יותר מסמן יותר נגיעות, או נגיעות חדשות יותר. רמה חלשה היא רמה ישנה, או מחיר שהמניה לא הסתובבה בו בבירור פעמיים בשנה האחרונה. היא מופיעה ברשימה ולא בגרף.',
@@ -983,16 +988,14 @@ const he: Messages = {
     },
     // Workstream F: the AI opinion.
     opinion: {
-      title: 'ניתוח של AI',
-      intro: isolateLatin('AI קורא את המספרים שבעמוד הזה ואומר במילים פשוטות מה רואים בהם. הוא לא רואה את הגרף ולא חדשות.'),
-      ask: isolateLatin('לקבל ניתוח טכני מ-AI'),
+      title: 'מה ישנה את התמונה',
+      intro: isolateLatin('AI קורא את המספרים שבעמוד הזה ואומר מה ישנה את התמונה שמעל הגרף. הוא לא רואה את הגרף ולא חדשות.'),
+      ask: isolateLatin('לשאול AI מה ישנה את התמונה'),
       asking: 'קורא את המספרים…',
       askAgain: 'לשאול שוב',
-      stances: { bullish: 'שורי', neutral: 'ניטרלי', bearish: 'דובי' },
-      fields: { trend: 'מגמה', momentum: 'מומנטום', volume: 'מחזור מסחר', levels: 'תמיכה והתנגדות', watchFor: 'מה ישנה את התמונה' },
-      writtenBy: (model, time) => `נכתב על ידי ${isolate(model)} לפי המספרים שלמעלה (${time}). לא המלצה.`,
-      noKey: `כדי לקבל ניתוח צריך להוסיף מפתח לקובץ ההגדרות.${settingLine('GEMINI_API_KEY')}`,
-      failed: 'לא ניתן היה לטעון את הניתוח. אפשר לנסות שוב.',
+      writtenBy: (model, time) => `נכתב על ידי ${isolate(model)} לפי המספרים שבעמוד הזה (${time}). לא המלצה.`,
+      noKey: `כדי לקבל תשובה צריך להוסיף מפתח לקובץ ההגדרות.${settingLine('GEMINI_API_KEY')}`,
+      failed: 'לא ניתן היה לטעון את התשובה. אפשר לנסות שוב.',
     },
   },
 };

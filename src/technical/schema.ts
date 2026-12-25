@@ -88,9 +88,7 @@ export const technicalPageDataSchema: z.ZodType<TechnicalPageData> = z.object({
 });
 
 export const opinionSchema: z.ZodType<Opinion> = z.object({
-  stance: z.enum(['bullish', 'neutral', 'bearish']),
-  summary: z.string(), trend: z.string(), momentum: z.string(), volume: z.string(), levels: z.string(), watchFor: z.string(),
-  lang: z.enum(['en', 'he']), model: z.string(), asOfT: time, createdAt: z.iso.datetime(),
+  watchFor: z.string(), lang: z.enum(['en', 'he']), model: z.string(), asOfT: time, createdAt: z.iso.datetime(),
 });
 
 export const markSchema = z.object({

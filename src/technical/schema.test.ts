@@ -48,10 +48,10 @@ test.each(breakages)('rejects %s', (_name, breakIt) => {
 });
 
 test('the opinion and mark schemas take only the listed values', () => {
-  const opinion = { stance: 'bullish', summary: 'a', trend: 'b', momentum: 'c', volume: 'd', levels: 'e', watchFor: 'f',
+  const opinion = { watchFor: 'f',
     lang: 'he', model: 'm', asOfT: T, createdAt: '2026-12-24T21:30:00.000Z' };
   expect(opinionSchema.parse(opinion)).toEqual(opinion);
-  expect(opinionSchema.safeParse({ ...opinion, stance: 'buy' }).success).toBe(false);
+  expect(opinionSchema.safeParse({ ...opinion, watchFor: undefined }).success).toBe(false);
   const mark = { id: 1, ticker: 'NVDA', kind: 'level', value: 170.5 };
   expect(markSchema.parse(mark)).toEqual(mark);
   expect(markSchema.safeParse({ ...mark, kind: 'note' }).success).toBe(false);
