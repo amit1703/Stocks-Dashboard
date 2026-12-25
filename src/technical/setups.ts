@@ -1,5 +1,6 @@
 import { analyzeDaily } from './assemble';
 import { atr } from './indicators';
+import { PULLBACK, TOUCHES_APART } from './levels';
 import { findPivots } from './pivots';
 import { STRONG_VOLUME, type Candle, type Mark, type TechSettings } from './types';
 
@@ -8,8 +9,6 @@ const RECENT_BARS = 5;          // how long a break stays news, and over how lon
 const HELD_BARS = 63;           // a line counts when no close was beyond it for three months
 const OWN_HELD_BARS = 10;       // the same for a line that the owner added
 const TOUCH_RANGE = 1;          // how far short of the line a turn still touches it, in average daily ranges
-const TOUCHES_APART = 15;       // sessions between the first touch and the last
-const PULLBACK = 2;             // how far the price fell back between two touches, in average daily ranges
 const YEAR_HIGH_AGE = 20;       // a high of the year is a line only after the price has stayed under it for a while
 const YEAR_HIGH_PULLBACK = 3;
 const CLEAR_BREAK = 0.25;       // how far beyond the line the price must be, in average daily ranges

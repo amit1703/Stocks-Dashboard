@@ -31,7 +31,7 @@ function rounded<T>(value: T): T {
 export function opinionInput({ ticker, name, asOf, readout, levels, trendLines, channel }: TechnicalPageData): OpinionInput {
   return rounded({
     ticker, name, asOf: dayOf(asOf.t), sessionComplete: asOf.complete, readout,
-    levels: levels.map(({ kind, price, touches }) => ({
+    levels: levels.filter(({ weak }) => !weak).map(({ kind, price, touches }) => ({
       kind, price, touches: touches.length, lastTouch: touches.length > 0 ? dayOf(Math.max(...touches.map(({ t }) => t))) : 'none',
     })),
     trendLines: trendLines.map(({ kind, valueNow, touches, slopePctPerMonth }) => ({ kind, valueNow, touches, slopePctPerMonth })),

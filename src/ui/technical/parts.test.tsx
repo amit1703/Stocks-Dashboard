@@ -65,6 +65,20 @@ test('levels are listed by price, with the price between resistance and support'
   expect(support).toHaveTextContent('S1');
 });
 
+test('a weak level is marked and takes no number, and a side without a level says why', () => {
+  const [resistance] = page.levels;
+  const weak = { ...resistance, id: 'weak', price: resistance.price * 1.01, weak: true as const };
+  const { rerender } = render(<LevelsList page={{ ...page, levels: [weak, resistance] }} marks={[]} onChanged={vi.fn()} />);
+  const rows = screen.getAllByTestId('level-row');
+  expect(rows[0]).toHaveTextContent(/^R \$[\d.]+ weak/);
+  expect(rows[1]).toHaveTextContent(/^R1 /);
+  expect(screen.getByText('There is no support below the price.')).toBeInTheDocument();
+  const atHigh = { ...page.readout, high52w: { price: 1, pctAway: 1.2 } };
+  rerender(<LevelsList page={{ ...page, levels: [], hiddenLevels: [page.levels[1]], readout: atHigh }} marks={[]} onChanged={vi.fn()} />);
+  expect(screen.getByText(/^There is no resistance above the price, because the stock is at its high/)).toBeInTheDocument();
+  expect(screen.queryByText(/no support/)).toBeNull();   // it is there, and hidden
+});
+
 test('every column of the levels has a heading, also the one with the buttons', () => {
   render(<LevelsList page={page} marks={[]} onChanged={vi.fn()} />);
   expect(screen.getAllByRole('columnheader').map((heading) => heading.textContent)).toEqual(['Level', 'From the price', 'Touches', 'Last touch', 'Actions']);

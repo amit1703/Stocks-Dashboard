@@ -1,4 +1,5 @@
 import { slopePctPerMonth } from './indicators';
+import type { Setup } from './setups';
 import { longTrend, mediumTrend, shortTrend } from './trend';
 import type { AnchoredVwap, Candle, Channel, Level, Pivot, Readout } from './types';
 
@@ -43,7 +44,7 @@ export function buildReadout(
   const away = (price: number) => ({ price, pctAway: pct(price, close) });
   const pctFrom = (line: Line) => (line[last] === null ? null : pct(close, line[last]));
   const nearest = (kind: Level['kind']) => {
-    const level = levels.filter((l) => l.kind === kind)
+    const level = levels.filter((l) => l.kind === kind && !l.weak)
       .sort((a, b) => Math.abs(a.price - close) - Math.abs(b.price - close)).at(0);
     return level ? { ...away(level.price), touches: level.touches.length } : null;
   };
@@ -72,4 +73,13 @@ export function buildReadout(
     channelPosition: channel?.position ?? null,
     avwaps: avwaps.flatMap(({ anchorT, last: vwap }) => (vwap === null ? [] : [{ anchorT, pctAway: pct(close, vwap) }])),
   };
+}
+
+/** The readout beside a setup: a price that the setup calls the next support or resistance is the nearest one here too. */
+export function withSetup(readout: Readout, setup: Pick<Setup, 'events'> | null): Readout {
+  const next = (side: 'above' | 'below') => {
+    const event = setup?.events.find((one) => one.kind === 'near' && one.side === side);
+    return event?.kind === 'near' ? { price: event.line.price, pctAway: event.pctAway, touches: event.line.touches.length } : null;
+  };
+  return { ...readout, nearestResistance: next('above') ?? readout.nearestResistance, nearestSupport: next('below') ?? readout.nearestSupport };
 }
