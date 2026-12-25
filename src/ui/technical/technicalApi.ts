@@ -22,6 +22,11 @@ export async function fetchInterestingCharts(strength: TechSettings['pivotStreng
   return (await send(`/api/technical/interesting?strength=${strength}`)).json();
 }
 
+/** When the company reported its results, in unix seconds. */
+export async function fetchEarnings(ticker: string): Promise<number[]> {
+  return (await send(`${urlOf(ticker)}/earnings`)).json();
+}
+
 export async function fetchMarks(ticker: string): Promise<Mark[]> {
   return (await send(`${urlOf(ticker)}/marks`)).json();
 }

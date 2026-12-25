@@ -13,6 +13,7 @@ import levels from '@/content/technical/levels.json';
 import trendLines from '@/content/technical/trendLines.json';
 import channel from '@/content/technical/channel.json';
 import volume from '@/content/technical/volume.json';
+import earnings from '@/content/technical/earnings.json';
 import sma200dHe from '@/content/he/technical/sma200d.json';
 import sma200wHe from '@/content/he/technical/sma200w.json';
 import ema21He from '@/content/he/technical/ema21.json';
@@ -25,9 +26,10 @@ import levelsHe from '@/content/he/technical/levels.json';
 import trendLinesHe from '@/content/he/technical/trendLines.json';
 import channelHe from '@/content/he/technical/channel.json';
 import volumeHe from '@/content/he/technical/volume.json';
+import earningsHe from '@/content/he/technical/earnings.json';
 
 /** What a chart can draw and explain: its lines, and the drawings that are not a single line. */
-export type OverlayId = LineId | 'volumeProfile' | 'anchoredVwap' | 'levels' | 'trendLines' | 'channel' | 'volume';
+export type OverlayId = LineId | 'volumeProfile' | 'anchoredVwap' | 'levels' | 'trendLines' | 'channel' | 'volume' | 'earnings';
 
 export const LEARN_PARTS = ['definition', 'calculation', 'howToRead', 'watchFor', 'ourRule'] as const;
 
@@ -40,13 +42,13 @@ export interface OverlayContent {
 }
 
 const CONTENT: Record<OverlayId, OverlayContent> = {
-  sma200d, sma200w, ema21, ema9, volumeAvg50, cci20, volumeProfile, anchoredVwap, levels, trendLines, channel, volume,
+  sma200d, sma200w, ema21, ema9, volumeAvg50, cci20, volumeProfile, anchoredVwap, levels, trendLines, channel, volume, earnings,
 };
 
 const HEBREW: Record<OverlayId, OverlayContent> = {
   sma200d: sma200dHe, sma200w: sma200wHe, ema21: ema21He, ema9: ema9He, volumeAvg50: volumeAvg50He, cci20: cci20He,
   volumeProfile: volumeProfileHe, anchoredVwap: anchoredVwapHe, levels: levelsHe, trendLines: trendLinesHe, channel: channelHe,
-  volume: volumeHe,
+  volume: volumeHe, earnings: earningsHe,
 };
 
 export const OVERLAYS_WITH_HELP = Object.keys(CONTENT) as OverlayId[];
