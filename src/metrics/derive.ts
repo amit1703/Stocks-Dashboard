@@ -12,7 +12,7 @@ export type MetricFact = RawFact & { splitAdjusted?: boolean; derived?: boolean;
 const QUARTERS_KEPT = 24;
 const YEARS_KEPT = 6;
 
-const POINT_IN_TIME: readonly BaseMetricId[] = ['cash', 'shortTermInvestments', 'totalDebt', 'inventory'];
+const POINT_IN_TIME: readonly BaseMetricId[] = ['cash', 'shortTermInvestments', 'totalDebt', 'inventory', 'backlog'];
 const MAX_DAYS_FROM_PERIOD_END = 3;
 
 interface Cell extends PeriodValue { start: string; end: string }

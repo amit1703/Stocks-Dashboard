@@ -12,8 +12,8 @@ export const isSecNotFound = (error: unknown) =>
 const MIN_INTERVAL_MS = 110; // the SEC allows 10 requests per second
 let nextSlot = 0;
 
-/** GET a JSON file from the SEC, identified by SEC_CONTACT and spaced to stay under its rate limit. */
-export async function fetchSecJson(url: string): Promise<unknown> {
+/** GET from the SEC, identified by SEC_CONTACT and spaced to stay under its rate limit. */
+async function fetchSec(url: string): Promise<Response> {
   const now = Date.now();
   const slot = Math.max(now, nextSlot);
   nextSlot = slot + MIN_INTERVAL_MS;
@@ -24,5 +24,9 @@ export async function fetchSecJson(url: string): Promise<unknown> {
     signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) throw new SecRequestError(url, response.status);
-  return response.json();
+  return response;
 }
+
+export const fetchSecJson = async (url: string): Promise<unknown> => (await fetchSec(url)).json();
+/** A page of a filing. */
+export const fetchSecText = async (url: string): Promise<string> => (await fetchSec(url)).text();

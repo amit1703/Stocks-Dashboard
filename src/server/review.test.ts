@@ -11,7 +11,7 @@ vi.mock('./company', async (original) => ({ ...await original<typeof import('./c
 const text = 'א.';
 const setup = () => {
   const generate = vi.fn<Generate>(async () => ({ summary: text, growth: text, profitability: text, cash: text, balance: text, watchFor: text }));
-  const live = { db: openDb(':memory:'), now: () => new Date('2026-12-25T12:00:00Z') } as ReadingDeps['live'];
+  const live = { db: openDb(':memory:'), fetchSecJson: async () => ({}), now: () => new Date('2026-12-25T12:00:00Z') } as unknown as ReadingDeps['live'];
   return { generate, deps: { live, generate, model: 'test-model' } satisfies ReadingDeps };
 };
 const page = () => loadSamplePage('NVDA')!;
@@ -23,7 +23,9 @@ test('a review is written once for a report and a language, also when two tabs a
   const [first, again] = await Promise.all([getReview('NVDA', 'he', deps), getReview('nvda', 'he', deps)]);
   expect(first).toMatchObject({ summary: text, period: 'Q3 FY27', lang: 'he', model: 'test-model', createdAt: '2026-12-25T12:00:00.000Z' });
   expect(again).toEqual(first);
-  expect(await readReview('NVDA', 'he', deps)).toEqual(first);
+  // There is no release here. That is told to the one who asked, and the summary of the figures stands without it.
+  expect(first).toMatchObject({ report: null, reportProblem: expect.stringContaining('could not be read') });
+  expect(await readReview('NVDA', 'he', deps)).toEqual({ ...first, reportProblem: undefined });
   expect(generate).toHaveBeenCalledTimes(1);
   expect(await readReview('NVDA', 'en', deps)).toBeNull();
 });
@@ -49,7 +51,7 @@ test('without a key a stored review still shows, and a new one is refused', asyn
   const { deps } = setup();
   const first = await getReview('NVDA', 'he', deps);
   const keyless = { ...deps, generate: null };
-  expect(await getReview('NVDA', 'he', keyless)).toEqual(first);
+  expect(await getReview('NVDA', 'he', keyless)).toEqual({ ...first, reportProblem: undefined });
   await expect(getReview('NVDA', 'en', keyless)).rejects.toBeInstanceOf(NoGeminiKeyError);
 });
 

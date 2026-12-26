@@ -33,7 +33,7 @@ function setup(more: Partial<LiveDeps> = {}) {
   const alphaVantage = { id: 'alphavantage' as const, fetchFacts: vi.fn(async () => [TSM_QUARTER]) };
   const fetchCandles = vi.fn(async (): Promise<Candle[] | null> => fromCloses([160, 200]));
   const deps: LiveDeps = { db: openDb(':memory:'), fetchSecJson: secFetch, hasSecContact: true,
-    manual: { id: 'manual', fetchFacts: async () => [] }, alphaVantage, reportCalendar: null,
+    manual: { id: 'manual', fetchFacts: async () => [] }, alphaVantage, askAlphaVantage: null, fetchSecText: async () => '', reportCalendar: null,
     candleSources: [{ id: 'yahoo', fetchCandles }], now: () => new Date(time), ...more };
   return { deps, secFetch, alphaVantage, fetchCandles, wait: (ms: number) => { time += ms; } };
 }

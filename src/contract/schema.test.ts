@@ -48,14 +48,14 @@ test('accepts a company with no quarterly periods', () => {
 });
 
 const breakages: [string, (page: CompanyPageData) => void][] = [
-  ['11 cards', (p) => { p.quarterly.cards.pop(); }],
+  ['12 cards', (p) => { p.quarterly.cards.pop(); }],
   ['cards out of order', (p) => { p.quarterly.cards.reverse(); }],
   ['tiles out of order', (p) => { p.annual.tiles.reverse(); }],
   ['a series with fewer points than periods', (p) => { p.quarterly.cards[0].series[0].points = []; }],
   ['a point for a different period', (p) => { p.quarterly.cards[0].series[0].points[0].period = 'FY2020-Q1'; }],
-  ['a percent series with changeUnit pct', (p) => { p.quarterly.cards[2].series[0].changeUnit = 'pct'; }],
+  ['a percent series with changeUnit pct', (p) => { p.quarterly.cards[3].series[0].changeUnit = 'pct'; }],
   ['a unit that does not belong to the metric', (p) => { p.quarterly.cards[0].series[0].unit = 'shares'; }],
-  ['a notReported card that has a value', (p) => { p.quarterly.cards[10].status = 'notReported'; }],
+  ['a notReported card that has a value', (p) => { p.quarterly.cards[11].status = 'notReported'; }],
   ['a QoQ change in the annual view', (p) => { p.annual.cards[0].series[0].points[0].qoq = 0.1; }],
   ['a tile with a QoQ change in the annual view', (p) => { p.annual.tiles[0].qoq = 0.1; }],
   ['an annual period in the quarterly view', (p) => { p.quarterly.periods[0].fiscalQuarter = null; }],

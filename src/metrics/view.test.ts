@@ -16,7 +16,7 @@ const range = (n: number, f: (i: number) => number | null = (i) => 100 + i) => A
 const complete = (n: number) => ({ revenue: range(n), costOfRevenue: range(n, () => 40), operatingIncome: range(n, () => 20),
   netIncome: range(n, () => 10), epsDiluted: range(n, () => 1), sharesDiluted: range(n, () => 10), operatingCashFlow: range(n, () => 30),
   capex: range(n, () => 5), rnd: range(n, () => 5), sbc: range(n, () => 5), cash: range(n, () => 50), totalDebt: range(n, () => 5),
-  inventory: range(n, () => 5) });
+  inventory: range(n, () => 5), backlog: range(n, () => 500) });
 
 describe('recorded filings', () => {
   const pages = (['NVDA', 'MSFT', 'AMD', 'SNOW', 'NBIS', 'TSM'] as const).map((ticker) => {
@@ -39,9 +39,9 @@ describe('recorded filings', () => {
     const { quarterly, annual } = page('NVDA');
     expect(quarterly.periods).toHaveLength(20);
     expect(annual.periods.map((p) => p.key)).toEqual(['FY2022', 'FY2023', 'FY2024', 'FY2025', 'FY2026']);
-    expect(quarterly.cards.filter((c) => c.status !== 'ok').map((c) => c.id)).toEqual(['freeCashFlow', 'capex']);
+    expect(quarterly.cards.filter((c) => c.status !== 'ok').map((c) => c.id)).toEqual(['backlog', 'freeCashFlow', 'capex']); // its backlog is under a quarter of revenue
     expect(card(quarterly, 'capex').note).toBe('No figure was published for Capex in Q1 FY23, Q2 FY23, Q3 FY23.');
-    expect(annual.cards.filter((c) => c.status !== 'ok')).toEqual([]);
+    expect(annual.cards.filter((c) => c.status !== 'ok').map((c) => c.id)).toEqual(['backlog']);
     expect(quarterly.tiles[0]).toEqual({ id: 'revenue', metric: 'revenue', unit: 'currency', changeUnit: 'pct', value: 115_844_000_000,
       qoq: expect.closeTo(115_844 / 96_221 - 1), yoy: expect.closeTo(115_844 / 57_006 - 1), period: 'FY2027-Q3' });
   });

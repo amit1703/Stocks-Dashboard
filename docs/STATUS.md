@@ -40,9 +40,11 @@ Opened in a browser at 1280 px and 375 px on a production build: the home page, 
 - `start.command`, `restore.command` and the daily backup, on December 25, 2026, on Linux with real git, npm and Next.js: a first start, an update, an update that does not start, a second click, closing the window, a tab that stayed open across an update, and a restore.
 
 - The monthly limit of the AI, on December 25, 2026, under `next dev` with a simulated Gemini, real channels, headlines and prices: the count, the stop at the limit on the investors, news, home and chart screens, and the videos going on after the limit was raised. The summary of the reports was checked only in tests.
+- The backlog chart, on December 26, 2026, on recorded SEC figures of the sample companies: shown for Microsoft, Snowflake and Nebius, and left out for Nvidia and AMD, where it is small.
 
 ## Not verified
 
+- **The report on the company's release.** Checked only in tests and with a hand-written answer, in Hebrew at desktop and phone size. The SEC gives its filings only to requests with a contact address, so no filing was read by the code itself, and there was no Gemini key. The transcripts and the expectations of Alpha Vantage were tried only for IBM, with its public demo key. Whether it has them for Nebius and CoreWeave is unknown. The price of about 5 agorot is calculated from the longest text that is sent, and was not measured.
 - **`start.command` and `restore.command` on a Mac**: the double-click, the shortcut on the desktop, opening the browser, and Hebrew in the Terminal window.
 - **How close the estimate of the AI's cost is to Google's bill.** Compare the two after some days of use.
 - **What Gemini writes about a video.** Google accepted the form of the request, but there was no valid key, so no real video was summarized. How well it tells the speakers of a podcast apart, the Hebrew, the time a video takes and the real limits of the free tier are unknown. `npm run voices-check` tries one video.

@@ -1,0 +1,14 @@
+{
+  "what": "Revenue that customers have already signed for and the company has not yet delivered.",
+  "primaryMetric": "backlog",
+  "learnMore": {
+    "definition": "Backlog is the part of signed contracts that has not become revenue yet. Reports call it remaining performance obligations, or RPO.",
+    "calculation": "It is taken directly from the company's report, as it stood on the last day of the period. Only companies with long contracts report it.",
+    "whyItMatters": "Revenue shows what was already delivered, and backlog shows what is still to come. When backlog grows faster than revenue, customers are signing for more than the company delivers today.",
+    "watchFor": "One very large contract can make the backlog jump, so check how much of it comes from a few customers. A contract can run for many years, and the report says how much is expected within the next twelve months."
+  },
+  "typeNotes": {
+    "hyperscaler": "Cloud contracts are signed years ahead, so the backlog can be many times the yearly revenue. It turns into revenue only when the data centers and the power for them are ready.",
+    "software": "Customers who pay by use and not by contract are not in the backlog. For such a company it shows only part of the demand."
+  }
+}

@@ -31,6 +31,8 @@ export const SEC_CONCEPTS: Record<BaseMetricId, string[]> = {
     'LongTermNotesPayable', 'LongTermDebtAndCapitalLeaseObligations', 'NotesPayableCurrent', 'DebtCurrent',
     'DebtLongtermAndShorttermCombinedAmount'],
   inventory: ['InventoryNet', 'ifrs-full:Inventories'],
+  // The revenue of signed contracts that is still to come. Only companies with long contracts report it.
+  backlog: ['RevenueRemainingPerformanceObligation'],
 };
 
 /**

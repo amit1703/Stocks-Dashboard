@@ -1,11 +1,11 @@
 import type { RawFact, StatementSource } from '@/src/sources/types';
 import { companyName, tickersNamed } from '@/src/companies/names';
 import type { SearchResult, SourceId, StockPrice } from '@/src/contract/types';
-import { createAlphaVantageSource, fetchAlphaVantageJson } from '@/src/sources/alphavantage';
+import { alphaVantageQuery, createAlphaVantageSource, fetchAlphaVantageJson, type AlphaVantageQuery } from '@/src/sources/alphavantage';
 import { fetchReportCalendar, type ReportCalendar } from '@/src/sources/alphavantage/calendar';
 import { createManualSource } from '@/src/sources/manual';
 import { pausing } from '@/src/sources/pausing';
-import { createSecSource, fetchSecJson } from '@/src/sources/sec';
+import { createSecSource, fetchSecJson, fetchSecText } from '@/src/sources/sec';
 import { createTwelveDataCandleSource } from '@/src/sources/twelvedata';
 import { createYahooCandleSource } from '@/src/sources/yahoo';
 import { countCallsToday, getCachedAnyAge, putCached, recordCall } from '@/src/store/cache';
@@ -22,10 +22,12 @@ import { loadCompanyRecord, loadReportCalendar, storedNextReport } from './repor
 export interface LiveDeps {
   db: Database;
   fetchSecJson: (url: string) => Promise<unknown>;
+  fetchSecText: (url: string) => Promise<string>;
   /** The SEC refuses its ticker list to requests without a contact address. */
   hasSecContact: boolean;
   manual: StatementSource;
   alphaVantage: StatementSource | null;   // null without a key
+  askAlphaVantage: AlphaVantageQuery | null; // the same, for one request; ask it through alphaVantageCall
   reportCalendar: (() => Promise<ReportCalendar>) | null;   // null without an Alpha Vantage key
   candleSources: CandleSource[];          // in the order in which they are asked
   now: () => Date;
@@ -45,15 +47,17 @@ function createDeps(): LiveDeps {
   const db = openDb();
   const now = () => new Date();
   const { ALPHAVANTAGE_API_KEY: avKey, TWELVEDATA_API_KEY: twelveDataKey, SEC_CONTACT } = process.env;
+  const countedFetch = (url: string) => {
+    recordCall(db, 'alphavantage');
+    return fetchAlphaVantageJson(url);
+  };
   return {
-    db, fetchSecJson,
+    db, fetchSecJson, fetchSecText,
     hasSecContact: Boolean(SEC_CONTACT),
     manual: createManualSource(),
     // One company takes three requests, and each one, answered or not, counts towards the daily quota.
-    alphaVantage: avKey ? createAlphaVantageSource(avKey, (url) => {
-      recordCall(db, 'alphavantage');
-      return fetchAlphaVantageJson(url);
-    }) : null,
+    alphaVantage: avKey ? createAlphaVantageSource(avKey, countedFetch) : null,
+    askAlphaVantage: avKey ? alphaVantageQuery(avKey, countedFetch) : null,
     reportCalendar: avKey ? () => {
       recordCall(db, 'alphavantage');
       return fetchReportCalendar(avKey);
@@ -77,6 +81,13 @@ export const formatDay = (iso: string) => DATE.format(new Date(iso));
 /** Nothing stored and no answer, with the reason when it is known. */
 export const unavailable = (deps: LiveDeps, cause: unknown) =>
   new UpstreamUnavailableError(deps.hasSecContact ? 'upstream_unavailable' : 'sec_contact_missing', cause);
+
+/** One request to Alpha Vantage, in line with the others and within the limit of the day. */
+export const alphaVantageCall = (deps: LiveDeps, service: string, params: Record<string, string>): Promise<unknown> => inLine(deps.db, async () => {
+  if (!deps.askAlphaVantage) throw new Error('No Alpha Vantage key');
+  if (countCallsToday(deps.db, 'alphavantage', deps.now()) >= MAX_ALPHA_VANTAGE_CALLS) throw new Error('Daily limit reached');
+  return deps.askAlphaVantage(service, params);
+});
 
 // ---- tickers -------------------------------------------------------------------------------------
 

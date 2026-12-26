@@ -10,6 +10,7 @@ import { translateNote } from '@/src/i18n/notes';
 import { GeminiError, type Generate, type Prompt } from '@/src/news/gemini';
 import { getOverride } from '@/src/store/overrides';
 import { assessStrength, CHECKS } from '@/src/strength/strength';
+import { figuresIn } from './figures';
 import { REVIEW_SECTIONS, type Review, type ReviewSection } from './types';
 
 export const REVIEW_VERSION = 3; // raise it when the prompt changes, to write the reviews again
@@ -17,7 +18,7 @@ export const REVIEW_VERSION = 3; // raise it when the prompt changes, to write t
 const HISTORY = 8; // periods the model sees
 // Not valuation: it moves with the price every day, and a review stays until there are new results.
 const CARDS: Record<ReviewSection, CardId[]> = {
-  growth: ['revenue', 'revenueGrowth'],
+  growth: ['revenue', 'revenueGrowth', 'backlog'],
   profitability: ['margins', 'earnings'],
   cash: ['freeCashFlow', 'capex', 'rnd', 'sbc'],
   balance: ['cashDebt', 'shares', 'inventory'],
@@ -130,11 +131,6 @@ export function reviewPrompt(input: ReviewInput, lang: Lang): Prompt {
   };
   return { part: 'review', system: `${SYSTEM}\n${WRITE_IN[lang]}`, input, schema: { type: 'object', required: Object.keys(properties), properties } };
 }
-
-/** The figures of a text in one form: '$1,200.50' is 1200.5, and '75.0%' and '75 percent' are both 75%. */
-const figuresIn = (text: string): string[] => [...text.replace(/(?<=\d),(?=\d{3}(?!\d))/g, '')
-  .matchAll(/(\d+(?:\.\d+)?)(\s*%|\s+percent\b|\s+אחוז(?:ים)?(?![א-ת]))?/g)]
-  .map(([, number, percent]) => `${Number(number)}${percent ? '%' : ''}`);
 
 const answerSchema = z.record(z.string(), z.string());
 

@@ -6,7 +6,7 @@ export type GroupId = keyof Messages['groups'];
 
 /** The charts in reading order, under the questions they answer. The order is that of CARD_IDS. */
 const CARD_GROUPS: { id: GroupId; cards: CardId[] }[] = [
-  { id: 'growth', cards: ['revenue', 'revenueGrowth'] },
+  { id: 'growth', cards: ['revenue', 'revenueGrowth', 'backlog'] },
   { id: 'profitability', cards: ['margins', 'earnings'] },
   { id: 'cash', cards: ['freeCashFlow', 'capex', 'rnd', 'sbc'] },
   { id: 'balance', cards: ['cashDebt', 'shares', 'inventory'] },

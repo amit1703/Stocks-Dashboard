@@ -29,7 +29,7 @@ const cardIds = () => screen.getAllByTestId(/^card-/).map((c) => c.dataset.testi
 const bars = (card: HTMLElement) => card.querySelectorAll('.recharts-bar-rectangle path');
 
 test('shows all cards in order, each with its title, and the source once', () => {
-  show(sample('NVDA'));
+  show(sample('MSFT'));
   expect(cardIds()).toEqual([...DRAWN]);
   for (const id of DRAWN) {
     const card = within(screen.getByTestId(`card-${id}`));
@@ -41,7 +41,7 @@ test('shows all cards in order, each with its title, and the source once', () =>
 
 test('leaves out a card the company does not report and names it at the bottom', () => {
   show(sample('SNOW'));
-  expect(cardIds()).toHaveLength(10);
+  expect(cardIds()).toHaveLength(11);
   expect(cardIds()).not.toContain('inventory');
   const list = screen.getByRole('region', { name: 'Not reported by this company' });
   expect(list).toHaveTextContent('Inventory');
@@ -61,7 +61,7 @@ test('an unavailable card shows its note instead of a chart, and does not open i
 
 test('a narrow screen opens with one chart of each group, and a button names, opens and closes the rest', () => {
   fold(sample('NVDA'));
-  expect(cardIds()).toEqual([...DRAWN]);
+  expect(cardIds()).toEqual(DRAWN.filter((id) => id !== 'backlog')); // too small next to its revenue
   expect(unfolded()).toEqual(['revenue', 'margins', 'freeCashFlow', 'cashDebt']);
   fireEvent.click(screen.getByRole('button', { name: '3 more charts: Capex, R&D, Stock-based compensation' }));
   expect(unfolded()).toEqual(['revenue', 'margins', 'freeCashFlow', 'capex', 'rnd', 'sbc', 'cashDebt']);

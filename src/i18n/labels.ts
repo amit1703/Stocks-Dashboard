@@ -17,6 +17,7 @@ const METRICS_HE: Record<MetricId, string> = {
   shortTermInvestments: 'השקעות לטווח קצר',
   totalDebt: 'סך החוב',
   inventory: 'מלאי',
+  backlog: 'צבר הזמנות',
   freeCashFlow: 'תזרים חופשי',
   revenueGrowthYoY: 'צמיחת הכנסות שנתית',
   revenueGrowthQoQ: 'צמיחת הכנסות רבעונית',
@@ -46,6 +47,7 @@ const CARDS_HE: Record<CardId, string> = {
   cashDebt: 'מזומן מול חוב',
   shares: 'מספר המניות',
   inventory: 'מלאי',
+  backlog: 'צבר הזמנות',
   valuation: 'מכפילי שווי',
 };
 

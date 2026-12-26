@@ -38,7 +38,7 @@ To bring one back, stop the dashboard and double-click `restore.command`. What w
 | Variable | What it is for |
 | --- | --- |
 | `SEC_CONTACT` | A name and email address, sent to the SEC with every request as it requires. The only setting that is needed |
-| `ALPHAVANTAGE_API_KEY` | Quarterly figures of foreign companies, and the days of the next reports. Nebius's quarters work without it |
+| `ALPHAVANTAGE_API_KEY` | Quarterly figures of foreign companies, the days of the next reports, and the expectations and the call in the AI summary. Nebius's quarters work without it |
 | `FINNHUB_API_KEY` | More news about the companies in the watchlist |
 | `GEMINI_API_KEY` | An AI summary for each news category and for the reports of a company, headlines in Hebrew, the AI's note on what would change a chart, and the whole Today screen |
 | `GEMINI_MODEL` | Another Gemini model than the default, `gemini-3.5-flash-lite` |
@@ -91,6 +91,16 @@ Above the charts, a button asks Gemini for a summary of the latest reports: what
 - The model gets the figures of the last eight quarters and the results of the checks, as the page shows them. It gets no company name, price or news. Valuation is left out, because it changes every day.
 - A figure that is not in what the model got makes the server ask once more, and a part that is still wrong is left out. Latin letters in a Hebrew answer also make it ask once more. This catches invented figures, not a real figure under the wrong name, so each heading leads to its charts.
 - The prompt is in `src/review/review.ts`; raise `REVIEW_VERSION` with it.
+
+The same button also brings what happened in the latest report, from what the company itself published: a few sentences in the summary, and under "More details" the figures that the company puts forward, such as ARR or contracted power, and an analysis of its forecasts, what drove the results, what the management stressed and the weak points.
+
+- The texts are the results release and its first attachment, from the SEC, and the transcript of the call when `ALPHAVANTAGE_API_KEY` is set and has it. They are public, and are sent to Google with the company's name in them. They need `SEC_CONTACT`.
+- A US company marks its results filing. A foreign one, such as Nebius, does not, so the largest of its recent 6-K filings that reads like results is taken.
+- A figure that is not in the texts removes the part it is in, and a key figure must stand in words that are really there. This does not catch every mistake, so the release is linked.
+- With an Alpha Vantage key, revenue and EPS stand next to what analysts expected. A new report takes up to three of the 25 daily requests: two for the expectations and one for the call.
+- It is stored until the next release. By the prices of December 2026 it costs about 5 agorot with the default model, and twice that when the model has to be asked again. It counts towards the monthly limit. The texts are cut at the lengths in `LONGEST`, in `src/review/report.ts`, where the prompt is too; raise `REPORT_VERSION` with it.
+
+The backlog chart shows signed revenue that is still to come (remaining performance obligations). It is left out when it is smaller than the revenue of one quarter. Nebius's backlog is typed in `data/manual-quarters/NBIS.json`, so it has to be added there after each report, like its other quarters.
 
 Up to five headlines about the company are at the bottom of this page. They come from the company's SEC filings, Yahoo Finance and Finnhub, also for a company that is not in the watchlist, and are fetched at most every 30 minutes.
 

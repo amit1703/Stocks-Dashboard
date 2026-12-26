@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { BASE_METRICS, METRIC_UNITS, type BaseMetricId } from '@/src/contract/ids';
 import type { RawFact, StatementSource } from '@/src/sources/types';
 
-const POINT_IN_TIME: ReadonlySet<BaseMetricId> = new Set(['cash', 'shortTermInvestments', 'totalDebt', 'inventory']);
+const POINT_IN_TIME: ReadonlySet<BaseMetricId> = new Set(['cash', 'shortTermInvestments', 'totalDebt', 'inventory', 'backlog']);
 
 const metricSchema = z.enum(BASE_METRICS);
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);

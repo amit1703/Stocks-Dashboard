@@ -35,7 +35,7 @@ function setup(answers: Partial<Record<'1d' | '1h', Answer>> = {}) {
     return answer;
   });
   const deps: LiveDeps = {
-    db: openDb(':memory:'), hasSecContact: true, manual: { id: 'manual', fetchFacts: async () => [] }, alphaVantage: null, reportCalendar: null,
+    db: openDb(':memory:'), hasSecContact: true, manual: { id: 'manual', fetchFacts: async () => [] }, alphaVantage: null, askAlphaVantage: null, fetchSecText: async () => '', reportCalendar: null,
     fetchSecJson: async (url) => {
       if (url.endsWith('company_tickers.json')) return TICKERS;
       throw new Error(`Not expected: ${url}`);
