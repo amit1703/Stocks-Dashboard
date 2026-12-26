@@ -19,13 +19,13 @@ function links(pathname: string) {
 
 test('the bar has six screens, in this order', () => {
   expect(Object.entries(links('/').hrefs)).toEqual([
-    ['Home', '/'], ['Watchlist', '/watchlist'], ['Fundamentals', '/stock'], ['Technical', '/technical'], ['News', '/news'], ['Investors', '/investors'],
+    ['Home', '/'], ['Watchlist', '/watchlist'], ['Fundamentals', '/stock'], ['Technical', '/technical'], ['News', '/news'], ['Investors', '/investors'], ['Buyers', '/buyers'],
   ]);
 });
 
 test.each([
   ['/', 'Home'], ['/watchlist', 'Watchlist'], ['/stock', 'Fundamentals'], ['/stock/NVDA', 'Fundamentals'], ['/stock/NVDA/revenue', 'Fundamentals'],
-  ['/technical', 'Technical'], ['/technical/NVDA', 'Technical'], ['/technical/learn/cci20', 'Technical'], ['/news', 'News'], ['/investors', 'Investors'],
+  ['/technical', 'Technical'], ['/technical/NVDA', 'Technical'], ['/technical/learn/cci20', 'Technical'], ['/news', 'News'], ['/investors', 'Investors'], ['/buyers/learn', 'Buyers'],
 ])('on %s only %s is marked', (pathname, name) => {
   expect(links(pathname).current).toEqual([name]);
 });
@@ -53,5 +53,5 @@ test('the line under the open screen is one mark, which can travel to another sc
 test('the bar is in Hebrew', () => {
   path.current = '/technical';
   render(<LanguageProvider lang="he"><NavLinks /></LanguageProvider>);
-  expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual(['בית', 'רשימת מעקב', 'פונדמנטלי', 'טכני', 'חדשות', 'משקיעים']);
+  expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual(['בית', 'רשימת מעקב', 'פונדמנטלי', 'טכני', 'חדשות', 'משקיעים', 'מי קונה ומוכר']);
 });

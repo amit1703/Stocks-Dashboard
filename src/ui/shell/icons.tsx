@@ -10,6 +10,7 @@ const PATHS = {
   technical: 'M7 3v3M7 14v4M17 6v3M17 16v5M5 6h4v8H5zM15 9h4v7h-4z',
   news: 'M5 5h14v14H5zM8 9h8M8 12.5h8M8 16h5',
   investors: 'M5 5h14v10H10l-4 4v-4H5z',
+  buyers: 'M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5',
 };
 export type IconName = keyof typeof PATHS;
 

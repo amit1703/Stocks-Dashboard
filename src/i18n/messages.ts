@@ -1,4 +1,6 @@
 import type { AiPart } from '@/src/ai/spending';
+import { FUNDS } from '@/src/buyers/funds';
+import type { Move, Role, Verdict } from '@/src/buyers/types';
 import { formatValue } from '@/src/contract/format';
 import type { NewsSourceId } from '@/src/news/types';
 import type { PointFlag } from '@/src/contract/types';
@@ -37,6 +39,9 @@ function monthsInHebrew(sessions: number): string {
 /** How far the price is from something, in words. Under a twentieth of a percent it would read as 0.0%. */
 const apart = (pct: number, above: string, below: string, at: string): string =>
   (Math.abs(pct) < 0.05 ? at : `${isolate(`${Math.abs(pct).toFixed(1)}%`)} ${pct > 0 ? above : below}`);
+
+/** What a verdict on the trades of insiders is about. dollars: null where a report has no price. */
+interface VerdictFacts { people: number; dollars: string | null; part: string | null; planned: boolean }
 
 /** About 10 agorot for the summary of one video, with a paid key. */
 const shekels = (videos: number): string => (videos < 10 ? `בערך ${videos * 10} אגורות` : `בערך ${isolate(String(videos < 100 ? videos / 10 : Math.round(videos / 10)))} ש"ח`);
@@ -365,6 +370,102 @@ const en = {
       more: 'More from them',
     },
     madeBy: 'Written by AI that watched the videos. It can misunderstand, or mix up who said what, so open the video before relying on it.',
+  },
+
+  buyers: {
+    menu: 'Buyers',
+    short: 'Buyers',
+    title: 'Who is buying and selling',
+    intro: 'What people did with real money, from their own reports to the SEC. A trade is a fact. Why it was made is mostly a guess, so each one stands here with what it may mean and what it does not.',
+    show: 'What to show',
+    parts: { insiders: 'Company insiders', funds: 'Big funds' },
+    more: 'How to read this, in full',
+    failed: 'This could not be loaded.',
+    noContact: 'The SEC answers only when SEC_CONTACT is set in .env.local.',
+    tryAgain: 'Try again',
+    noWatchlist: 'Your watchlist is empty. This part is about the companies in it.',
+    toWatchlist: 'To the watchlist',
+    source: 'The report at the SEC',
+    toStock: (ticker: string) => `To the page of ${ticker}`,
+    insiders: {
+      about: 'Managers and directors of the companies in your watchlist, in the last six months.',
+      loading: (done: number, all: number) => `Reading the reports: ${done} of ${all} companies. The first time takes a minute or two.`,
+      standsOut: 'Stands out',
+      nothing: 'Nothing stands out in your watchlist now. That is the usual state.',
+      routine: 'Routine or quiet',
+      routineNote: 'Press a company for the trades themselves.',
+      roles: { ceo: 'Chief executive', cfo: 'Finance chief', officer: 'Senior manager', director: 'Director', holder: 'Large shareholder' } satisfies Record<Role, string> as Record<Role, string>,
+      facts: {
+        severalBought: ({ people, dollars }) => `${people} managers or directors bought shares${dollars ? `, for ${dollars} together` : ''}, at least two of them within a month.`,
+        oneBought: ({ dollars, planned }) => `One manager or director bought shares${dollars ? ` for ${dollars}` : ''}${planned ? ', by a plan that was set in advance' : ''}.`,
+        largeSale: ({ people, dollars, part }) => `${people === 1 ? 'One manager or director' : `${people} managers or directors`} sold ${part ? `${part} of the holding` : 'much of what they held'}${dollars ? `, for ${dollars}` : ''}. It was not marked as planned in advance.`,
+        planned: ({ people, dollars }) => `${people === 1 ? 'One person' : `${people} people`} sold${dollars ? ` for ${dollars}` : ''}, all of it planned in advance.`,
+        mixedSales: ({ people, dollars }) => `${people === 1 ? 'One person' : `${people} people`} sold${dollars ? ` for ${dollars}` : ''}, part of it planned in advance, and nobody a large part.`,
+        smallSales: ({ people, dollars }) => `${people === 1 ? 'One person' : `${people} people`} sold a small part of what they held${dollars ? `, for ${dollars}` : ''}.`,
+        smallBuys: () => 'Only very small purchases.',
+        holder: () => 'Only a large shareholder traded, who does not manage the company.',
+        pay: () => 'Only shares that were received as pay, or that went to pay the tax on them.',
+        quiet: () => 'Nothing was reported.',
+        none: () => 'The SEC has no such reports about this company. Until 2026 foreign companies did not have to file them.',
+      } satisfies Record<Verdict, (about: VerdictFacts) => string> as Record<Verdict, (about: VerdictFacts) => string>,
+      meaning: {
+        severalBought: 'This is rare. People sell for many reasons, but they buy mainly when they think the price is low. They can still be wrong, or early.',
+        oneBought: 'Worth a look, because it is their own money. One person is thin evidence.',
+        largeSale: 'Worth noticing, but it is not a verdict on the company. People also sell to pay tax, to buy a home or to spread their risk.',
+      } satisfies Partial<Record<Verdict, string>> as Partial<Record<Verdict, string>>,
+      alsoSold: (people: number) => (people === 1 ? 'In the same months one manager or director sold.' : `In the same months ${people} of the managers and directors sold.`),
+      bought: (dollars: string | null, shares: string) => `bought ${dollars ? `for ${dollars}` : `${shares} shares`}`,
+      sold: (dollars: string | null, shares: string) => `sold ${dollars ? `for ${dollars}` : `${shares} shares`}`,
+      part: (percent: string) => `${percent} of the holding`,
+      days: (days: number, from: string, to: string) => (days === 1 ? from : `${days} days, ${from} to ${to}`),
+      planned: 'planned in advance',
+      onlyLatest: (read: number, reports: number) => `By ${read} of the ${reports} reports, the latest first.`,
+      failedFor: (tickers: string) => `The reports of ${tickers} could not be loaded.`,
+    },
+    funds: {
+      about: (quarter: string, filed: string) => `What ${FUNDS.length} well-known funds held on ${quarter}, against the quarter before. The reports came until ${filed}, so some of this may have changed since.`,
+      loading: (done: number, all: number) => `Reading the reports: ${done} of ${all} funds.`,
+      watched: 'In your watchlist',
+      watchedNote: 'Press a stock to see what each fund did.',
+      notHeld: (tickers: string) => `None of the funds reported shares of ${tickers}.`,
+      noneHeld: 'None of the funds reported shares of a company in your watchlist.',
+      tally: (up: number, down: number, same: number) =>
+        `${[up && `${up} bought`, down && `${down} sold`, same && `${same} did not change`].filter(Boolean).join(', ')}.`,
+      heaviest: (fund: string, percent: string) => `It weighs most in ${fund}: ${percent} of its shares.`,
+      each: 'Each fund',
+      size: (count: number, total: string) => `${count} companies, ${total} in all`,
+      largest: 'Largest holdings',
+      changes: 'Main changes in the quarter',
+      noChanges: 'No large changes.',
+      noBefore: 'There is no earlier report to compare with.',
+      onDay: (quarter: string, filed: string) => `Held on ${quarter}, reported on ${filed}.`,
+      elsewhere: (quarter: string) => `Since ${quarter} another company reports for this fund, so this is its last report of its own.`,
+      weight: (percent: string) => `${percent} of the fund`,
+      weightBefore: (percent: string) => `was ${percent} of the fund`,
+      options: 'also has options on it',
+      move: (move: Move, change: number | null) => {
+        const percent = `${Math.round(Math.abs(change ?? 0) * 100)}%`;
+        if (move === 'added') return change! >= 2 ? `holds ${Math.round(change! + 1)} times as many` : `added ${percent}`;
+        if (move === 'reduced') return change! <= -0.9 ? 'sold almost all' : `reduced by ${percent}`;
+        return { new: 'new', sold: 'sold all', same: 'no change' }[move];
+      },
+      failedFor: (names: string) => `The reports of ${names} could not be loaded.`,
+    },
+    read: {
+      title: 'How to read this',
+      insiders: [
+        'A purchase says more than a sale. There are many reasons to sell, and only one common reason to buy.',
+        'A sale that was planned in advance was decided months ago, so it says nothing about today.',
+        'Managers receive much of their pay in shares. Selling some of them every quarter is ordinary.',
+        'Insiders are often early or wrong. This is one more thing to check, and not a reason to act.',
+      ],
+      funds: [
+        'The picture is old: it shows the last day of the quarter, and is published up to 45 days later.',
+        'It has only stocks listed in the US. Cash, bonds, foreign stocks and bets on a fall are not in it.',
+        'A large part of the fund says more than a purchase that is a tenth of a percent of it.',
+        'The fund does not say why it bought, or when it will sell. Copying it means copying half a decision.',
+      ],
+    },
   },
 
   loadingCompany: 'Loading company data…',
@@ -980,6 +1081,103 @@ const he: Messages = {
       more: 'עוד מהם',
     },
     madeBy: isolateLatin('נכתב על ידי AI שצפה בסרטונים. הוא יכול לטעות בהבנה או לבלבל בין הדוברים, ולכן כדאי לפתוח את הסרטון לפני שמסתמכים על מה שכתוב כאן.'),
+  },
+
+  buyers: {
+    menu: 'מי קונה ומוכר',
+    short: 'קונים',
+    title: 'מי קונה ומוכר',
+    intro: isolateLatin('מה אנשים עשו עם כסף אמיתי, לפי מה שהם עצמם דיווחו ל-SEC. העסקה היא עובדה. הסיבה לה היא לרוב ניחוש, ולכן ליד כל עסקה כתוב מה היא יכולה להגיד ומה לא.'),
+    show: 'מה להציג',
+    parts: { insiders: 'מנהלים בחברות', funds: 'קרנות גדולות' },
+    more: 'ההסבר המלא',
+    failed: 'לא ניתן היה לטעון את המידע.',
+    noContact: `ה-${isolate('SEC')} עונה רק כשיש פרטי קשר בקובץ ההגדרות.${settingLine('SEC_CONTACT')}`,
+    tryAgain: 'לנסות שוב',
+    noWatchlist: 'רשימת המעקב ריקה. החלק הזה עוסק בחברות שבה.',
+    toWatchlist: 'לרשימת המעקב',
+    source: isolateLatin('הדיווח ב-SEC'),
+    toStock: (ticker) => `לעמוד של ${isolate(ticker)}`,
+    insiders: {
+      about: 'מנהלים וחברי דירקטוריון בחברות שברשימת המעקב שלך, בחצי השנה האחרונה.',
+      loading: (done, all) => `קורא את הדיווחים: ${done} מתוך ${all} חברות. בפעם הראשונה זה לוקח דקה או שתיים.`,
+      standsOut: 'מה בולט',
+      nothing: 'כרגע שום דבר לא בולט ברשימת המעקב שלך. זה המצב הרגיל.',
+      routine: 'שגרה או שקט',
+      routineNote: 'לחיצה על חברה פותחת את העסקאות עצמן.',
+      roles: { ceo: 'מנכ״ל/ית', cfo: 'סמנכ״ל/ית כספים', officer: 'הנהלה בכירה', director: 'דירקטוריון', holder: 'בעל/ת מניות גדול/ה' },
+      facts: {
+        severalBought: ({ people, dollars }) => `${people} מנהלים או חברי דירקטוריון קנו מניות${dollars ? `, יחד ב-${isolate(dollars)}` : ''}. לפחות שניים מהם באותו חודש.`,
+        oneBought: ({ dollars, planned }) => `אדם אחד מההנהלה או מהדירקטוריון קנה מניות${dollars ? ` ב-${isolate(dollars)}` : ''}${planned ? ', לפי תוכנית שנקבעה מראש' : ''}.`,
+        largeSale: ({ people, dollars, part }) => `${people === 1 ? 'אדם אחד מההנהלה או מהדירקטוריון מכר' : `${people} אנשים מההנהלה או מהדירקטוריון מכרו`} ${part ? `${isolate(part)} מההחזקה` : 'חלק גדול מההחזקה'}${dollars ? `, ב-${isolate(dollars)}` : ''}. המכירה לא סומנה כמתוכננת מראש.`,
+        planned: ({ people, dollars }) => `${people === 1 ? 'אדם אחד מכר' : `${people === 2 ? 'שני' : people} אנשים מכרו`}${dollars ? ` ב-${isolate(dollars)}` : ''}, והכול תוכנן מראש.`,
+        mixedSales: ({ people, dollars }) => `${people === 1 ? 'אדם אחד מכר' : `${people === 2 ? 'שני' : people} אנשים מכרו`}${dollars ? ` ב-${isolate(dollars)}` : ''}, חלק מזה תוכנן מראש, ואף אחד לא מכר חלק גדול.`,
+        smallSales: ({ people, dollars }) => `${people === 1 ? 'אדם אחד מכר' : `${people === 2 ? 'שני' : people} אנשים מכרו`} חלק קטן מההחזקה${dollars ? `, ב-${isolate(dollars)}` : ''}.`,
+        smallBuys: () => 'רק קניות קטנות מאוד.',
+        holder: () => 'רק בעל מניות גדול קנה או מכר, והוא לא מנהל את החברה.',
+        pay: () => 'רק מניות שהתקבלו כחלק מהשכר, או שהלכו לתשלום המס עליהן.',
+        quiet: () => 'לא היו דיווחים.',
+        none: () => isolateLatin('אין ל-SEC דיווחים כאלה על החברה. עד 2026 חברות זרות לא היו חייבות להגיש אותם.'),
+      },
+      meaning: {
+        severalBought: 'זה נדיר. מוכרים מהרבה סיבות, אבל קונים בעיקר כשחושבים שהמחיר נמוך. גם הם יכולים לטעות, או להקדים.',
+        oneBought: 'שווה מבט, כי זה כסף פרטי. אדם אחד הוא עדיין סימן חלש.',
+        largeSale: 'כדאי לשים לב, אבל זה לא פסק דין על החברה. אנשים מוכרים גם כדי לשלם מס, לקנות בית או לפזר סיכון.',
+      },
+      alsoSold: (people) => (people === 1 ? 'באותם חודשים אדם אחד מההנהלה או מהדירקטוריון גם מכר.' : `באותם חודשים ${people} אנשים מההנהלה ומהדירקטוריון מכרו.`),
+      bought: (dollars, shares) => (dollars ? `קנייה ב-${isolate(dollars)}` : `קנייה של ${isolate(shares)} מניות`),
+      sold: (dollars, shares) => (dollars ? `מכירה ב-${isolate(dollars)}` : `מכירה של ${isolate(shares)} מניות`),
+      part: (percent) => `${isolate(percent)} מההחזקה`,
+      days: (days, from, to) => (days === 1 ? from : `${days} ימים, ${from} עד ${to}`),
+      planned: 'תוכנן מראש',
+      onlyLatest: (read, reports) => `לפי ${read} מתוך ${reports} הדיווחים, מהאחרון אחורה.`,
+      failedFor: (tickers) => `לא ניתן היה לטעון את הדיווחים של ${isolate(tickers)}.`,
+    },
+    funds: {
+      about: (quarter, filed) => `מה ${FUNDS.length} קרנות מוכרות החזיקו ב-${quarter}, לעומת הרבעון שלפניו. הדיווחים הגיעו עד ${filed}, ולכן ייתכן שחלק מזה כבר השתנה.`,
+      loading: (done, all) => `קורא את הדיווחים: ${done} מתוך ${all} קרנות.`,
+      watched: 'ברשימת המעקב שלך',
+      watchedNote: 'לחיצה על מניה מראה מה כל קרן עשתה.',
+      notHeld: (tickers) => `אף אחת מהקרנות לא דיווחה על מניות של ${isolate(tickers)}.`,
+      noneHeld: 'אף אחת מהקרנות לא דיווחה על מניות של חברה מרשימת המעקב שלך.',
+      tally: (up, down, same) => `${[
+        up && (up === 1 ? 'קרן אחת קנתה' : `${up} קנו`), down && (down === 1 ? 'אחת מכרה' : `${down} מכרו`), same && (same === 1 ? 'אחת לא שינתה' : `${same} לא שינו`),
+      ].filter(Boolean).join(', ')}.`,
+      heaviest: (fund, percent) => `המשקל הגדול ביותר הוא אצל ${isolate(fund)}: ${isolate(percent)} מהמניות שלה.`,
+      each: 'כל קרן בנפרד',
+      size: (count, total) => `${count} חברות, ${isolate(total)} בסך הכול`,
+      largest: 'ההחזקות הגדולות',
+      changes: 'השינויים העיקריים ברבעון',
+      noChanges: 'אין שינויים גדולים.',
+      noBefore: 'אין דיווח קודם להשוות אליו.',
+      onDay: (quarter, filed) => `נכון ל-${quarter}, דווח ב-${filed}.`,
+      elsewhere: (quarter) => `מאז ${quarter} חברה אחרת מדווחת בשם הקרן, ולכן זה הדיווח האחרון שלה עצמה.`,
+      weight: (percent) => `${isolate(percent)} מהקרן`,
+      weightBefore: (percent) => `היה ${isolate(percent)} מהקרן`,
+      options: 'יש לה גם אופציות על המניה',
+      move: (move, change) => {
+        const percent = isolate(`${Math.round(Math.abs(change ?? 0) * 100)}%`);
+        if (move === 'added') return change! >= 2 ? `מחזיקה פי ${Math.round(change! + 1)} מניות` : `הגדילה ב-${percent}`;
+        if (move === 'reduced') return change! <= -0.9 ? 'מכרה כמעט הכול' : `הקטינה ב-${percent}`;
+        return { new: 'חדשה', sold: 'מכרה הכול', same: 'בלי שינוי' }[move];
+      },
+      failedFor: (names) => `לא ניתן היה לטעון את הדיווחים של ${isolate(names)}.`,
+    },
+    read: {
+      title: 'איך קוראים את זה',
+      insiders: [
+        'קנייה אומרת יותר ממכירה. יש הרבה סיבות למכור, ורק סיבה נפוצה אחת לקנות.',
+        'מכירה שתוכננה מראש הוחלטה לפני חודשים, ולכן היא לא אומרת כלום על היום.',
+        'מנהלים מקבלים חלק גדול מהשכר במניות. למכור מהן בכל רבעון זה רגיל.',
+        'גם מנהלים מקדימים או טועים. זה עוד דבר לבדוק, ולא סיבה לפעול.',
+      ],
+      funds: [
+        'התמונה ישנה: היא מראה את היום האחרון של הרבעון, ומתפרסמת עד 45 יום אחריו.',
+        'יש בה רק מניות שנסחרות בארה״ב. מזומן, אג״ח, מניות זרות והימורים על ירידה לא מופיעים.',
+        'החזקה שהיא חלק גדול מהקרן אומרת יותר מקנייה ששווה עשירית אחוז ממנה.',
+        'הקרן לא מסבירה למה קנתה ומתי תמכור. מי שמעתיק אותה מעתיק חצי החלטה.',
+      ],
+    },
   },
 
   loadingCompany: 'טוען את נתוני החברה…',

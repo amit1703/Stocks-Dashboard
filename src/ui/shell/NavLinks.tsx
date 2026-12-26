@@ -22,6 +22,7 @@ export function useScreens(): Screen[] {
     { id: 'technical', name: nav.technical, short: nav.technical, href: '/technical', current: screen === 'technical' },
     { id: 'news', name: t.news, short: t.news, href: newsPath(), current: screen === 'news' },
     { id: 'investors', name: t.voices.menu, short: t.voices.menu, href: '/investors', current: screen === 'investors' },
+    { id: 'buyers', name: t.buyers.menu, short: t.buyers.short, href: '/buyers', current: screen === 'buyers' },
   ];
 }
 

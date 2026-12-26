@@ -21,7 +21,7 @@ const TECHNICAL = new Set([
   'sma', 'ema', 'average-200', 'vwap', 'anchored-vwap', 'volume-profile', 'cci', 'overbought', 'oversold', 'momentum', 'atr', 'support', 'resistance',
   'price-level', 'breakout', 'breakdown', 'trend-line', 'price-trend', 'channel', 'pivot', 'candle', 'volume', 'unusual-volume', 'range-52w',
 ]);
-const MARKET = new Set(['sp500', 'nasdaq', 'vix', 'fear-greed', 'aaii', 'bullish', 'bearish', 'macro']);
+const MARKET = new Set(['sp500', 'nasdaq', 'vix', 'fear-greed', 'aaii', 'bullish', 'bearish', 'macro', 'insider', 'form-4', 'planned-sale', '13f']);
 
 export type GlossaryPart = 'fundamentals' | 'technical' | 'market';
 export const partOf = (id: string): GlossaryPart => (TECHNICAL.has(id) ? 'technical' : MARKET.has(id) ? 'market' : 'fundamentals');
