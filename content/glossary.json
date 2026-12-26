@@ -442,5 +442,29 @@
     "term": "Macro",
     "short": "The economy as a whole, and not one company.",
     "long": "Macro news is about interest rates, inflation, jobs, trade and politics. It can move almost all stocks together, including companies whose own business did not change."
+  },
+  {
+    "id": "insider",
+    "term": "Insider",
+    "short": "A manager, a director or an owner of over 10% of a company.",
+    "long": "An insider knows the company from within, so the law makes each of them report every purchase and sale of its shares within two business days. Trading on secret information is forbidden, so these reports show what people do when they are allowed to trade."
+  },
+  {
+    "id": "form-4",
+    "term": "Form 4",
+    "short": "The report of an insider to the SEC about a trade in the shares of the company.",
+    "long": "Form 4 says who traded, when, how many shares and at what price, and how many are left. Most of these reports are about shares received as pay, so only purchases and sales on the market count on this site."
+  },
+  {
+    "id": "planned-sale",
+    "term": "Planned in advance",
+    "short": "A trade by a written plan that was set months before, known as a 10b5-1 plan.",
+    "long": "A manager can set a plan that says when shares will be sold and how many, and then the sales happen on their own. The waiting time before the first one is about three months. So such a sale says little about what the manager thinks now."
+  },
+  {
+    "id": "13f",
+    "term": "13F",
+    "short": "The report of a large fund on the US stocks it held at the end of a quarter.",
+    "long": "A manager of at least $100M in US stocks files a 13F within 45 days after each quarter. It lists shares and some options, but not cash, foreign stocks or bets on a fall."
   }
 ]

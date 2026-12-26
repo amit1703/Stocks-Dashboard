@@ -29,15 +29,15 @@ export function TopBar(): JSX.Element {
     <>
       <header className="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur">
         {/* As high as --bar in globals.css says, less the line under it. */}
-        <div className="mx-auto flex min-h-14 max-w-[1296px] flex-wrap items-center gap-x-2 px-5 py-1.5 sm:px-8 md:min-h-17 md:gap-x-7 md:gap-y-2 md:py-3 lg:gap-x-10 xl:px-12">
+        <div className="mx-auto flex min-h-14 max-w-[1296px] flex-wrap items-center gap-x-2 px-5 py-1.5 sm:px-8 md:min-h-17 md:gap-x-4 md:gap-y-2 md:py-3 lg:gap-x-8 xl:gap-x-10 xl:px-12">
           <Link href="/" aria-label={t.appName} className="flex min-h-11 items-center hover:text-soft"><Mark /></Link>
-          <NavLinks className="flex flex-wrap gap-x-5 text-[15px] max-md:hidden lg:gap-x-7" />
-          <search ref={search} className={`min-w-0 max-lg:order-last max-lg:basis-full max-md:pb-2 lg:ms-auto lg:w-56 xl:w-72 ${searching ? '' : 'max-lg:hidden'}`}>
+          <NavLinks className="flex flex-wrap gap-x-3.5 text-[15px] max-md:hidden lg:gap-x-6 xl:gap-x-7" />
+          <search ref={search} className={`min-w-0 max-xl:order-last max-xl:basis-full max-md:pb-2 xl:ms-auto xl:w-72 ${searching ? '' : 'max-xl:hidden'}`}>
             <SearchBox />
           </search>
           <button
             type="button" aria-label={t.searchOpen} aria-expanded={searching} onClick={() => setSearching(!searching)}
-            className="ms-auto flex size-11 cursor-pointer items-center justify-center text-soft hover:text-text lg:hidden"
+            className="ms-auto flex size-11 cursor-pointer items-center justify-center text-soft hover:text-text xl:hidden"
           >
             <Icon name="search" />
           </button>

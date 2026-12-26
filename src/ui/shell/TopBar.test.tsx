@@ -41,10 +41,10 @@ test('in Hebrew the glossary has a short name', () => {
 test('on a narrow screen a button opens the search box and the cursor moves into it, and a second press folds it', async () => {
   render(<TopBar />);
   expect(opener()).toHaveAttribute('aria-expanded', 'false');
-  expect(box().closest('search')).toHaveClass('max-lg:hidden');
+  expect(box().closest('search')).toHaveClass('max-xl:hidden');
   await userEvent.click(opener());
   expect(opener()).toHaveAttribute('aria-expanded', 'true');
-  expect(box().closest('search')).not.toHaveClass('max-lg:hidden');
+  expect(box().closest('search')).not.toHaveClass('max-xl:hidden');
   expect(box()).toHaveFocus();
   await userEvent.click(opener());
   expect(opener()).toHaveAttribute('aria-expanded', 'false');

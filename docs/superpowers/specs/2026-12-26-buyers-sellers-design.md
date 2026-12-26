@@ -133,6 +133,15 @@ Berkshire 13F of this check).
    the filings on sec.gov and at one fund against its filing. Screenshots to `/mnt/project-files/screenshots/buyers/`.
    Update `docs/STATUS.md`. Draft pull request.
 
+## Changed while building
+
+- One line for each person over the whole window, instead of one for each day: shorter, and it shows what the person did in all.
+- Purchases of the employee stock plan and sales for tax are left out by their footnotes. Without that TSM would show dozens of monthly purchases as if they were decisions.
+- An unplanned sale of $100M or more stands out whatever part of the holding it is. A purchase under $10,000 does not.
+- A ninth fund, Situational Awareness, because it holds what the others do not (Nebius, CoreWeave). It mostly has options, so options are mentioned beside each holding.
+- Pershing Square reports through its parent since June 2026, so the number of the parent (2026053) is used.
+- 13F amendments are read. Holdings are matched by name, because the SEC's file with CUSIP and symbol is a large download every two weeks and the names were enough.
+
 ## Left to the builder
 
 Exact wording, the icon, how many trades to cap per stock when folded open, and whether a `4/A` is handled or

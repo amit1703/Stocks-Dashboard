@@ -47,7 +47,7 @@ To bring one back, stop the dashboard and double-click `restore.command`. What w
 
 ## Screens
 
-The menu has Home, Watchlist, Fundamentals, Technical, News and Investors, and each always leads to the same place: Fundamentals to the strong companies and Technical to the interesting charts. The glossary is at the top of every page, beside the language. On the page of a stock, two buttons beside its name move between its fundamentals and its chart.
+The menu has Home, Watchlist, Fundamentals, Technical, News, Investors and Buyers, and each always leads to the same place: Fundamentals to the strong companies and Technical to the interesting charts. The glossary is at the top of every page, beside the language. On the page of a stock, two buttons beside its name move between its fundamentals and its chart.
 
 Search finds a company by its ticker, by its name, and for the well-known ones also by its name in Hebrew. The Hebrew names are in `src/companies/otherNames.ts`. Every screen shows the same short name for a company: from the two lists of large companies, from `src/companies/names.ts`, or else the SEC's name without "Inc" and the like.
 
@@ -159,6 +159,17 @@ The prompts are in `src/news/summarize.ts` and `src/news/translate.ts`.
 On the page of a stock, beside its news at the bottom, is what these people think of it: bullish or bearish, and why. What they said before that, up to 90 days back, is folded under each one. It comes from the stored summaries, so it costs nothing.
 
 The prompts are in `src/voices/watch.ts` and `src/voices/picture.ts`, and the limits are constants at the top of `src/server/voices.ts`.
+
+## Buyers and sellers
+
+`/buyers` is a trial screen. It shows what people did with real money, by two public records of the SEC, and what each may mean. It needs `SEC_CONTACT`, uses no AI and costs nothing.
+
+- **Company insiders**: what the managers and directors of the companies in your watchlist bought and sold on the market in the last six months (Form 4). Shares received as pay, monthly purchases of the employee plan and sales that pay the tax on shares do not count. The rules for what stands out are constants at the top of `src/buyers/verdict.ts`; after changing one, update `content/buyers.json` and `content/he/buyers.json`, which `/buyers/learn` shows.
+- **Big funds**: what the funds of `src/buyers/funds.ts` held at the end of the last quarter against the one before (Form 13F). To add a fund, add its number at the SEC (CIK) there. Changes are counted in shares and not in value, and splits are taken into account. Options are only mentioned.
+
+A report is read once and kept in `data/app.db`. The list of new reports is checked every 12 hours for companies and once a day for funds. The first visit takes a minute or two with a long watchlist.
+
+To remove the screen, delete `app/buyers`, `app/api/buyers`, `src/buyers`, `src/ui/buyers`, `src/server/buyers.ts`, `src/explain/buyersContent.ts` and `fixtures/buyers.json` with their tests, and the entry `buyers` in `src/ui/shell/NavLinks.tsx`, `src/ui/shell/icons.tsx` and `src/i18n/messages.ts`.
 
 ## Technical
 

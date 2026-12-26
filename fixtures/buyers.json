@@ -1,0 +1,1182 @@
+{
+ "insiders": [
+  {
+   "ticker": "NVDA",
+   "name": "NVIDIA",
+   "verdict": "largeSale",
+   "people": 1,
+   "dollars": 946627633.4799001,
+   "part": 0.13335816627154617,
+   "planned": false,
+   "trades": [
+    {
+     "name": "Mark A Stevens",
+     "role": "director",
+     "side": "sell",
+     "planned": false,
+     "days": 6,
+     "from": "2026-08-31",
+     "to": "2026-09-18",
+     "shares": 4236740,
+     "dollars": 946627633.4799001,
+     "part": 0.13335816627154617,
+     "url": "https://www.sec.gov/Archives/edgar/data/1045810/000119903926000016/0001199039-26-000016-index.htm"
+    },
+    {
+     "name": "Timothy S. Teter",
+     "role": "officer",
+     "side": "sell",
+     "planned": true,
+     "days": 4,
+     "from": "2026-08-31",
+     "to": "2026-12-14",
+     "shares": 120923,
+     "dollars": 21781203.9984,
+     "part": 0.03938099253141006,
+     "url": "https://www.sec.gov/Archives/edgar/data/1045810/000169684126000022/0001696841-26-000022-index.htm"
+    },
+    {
+     "name": "Colette Kress",
+     "role": "cfo",
+     "side": "sell",
+     "planned": true,
+     "days": 2,
+     "from": "2026-09-17",
+     "to": "2026-12-10",
+     "shares": 42369,
+     "dollars": 8629537.294499999,
+     "part": 0.008508075633497106,
+     "url": "https://www.sec.gov/Archives/edgar/data/1045810/000158867026000018/0001588670-26-000018-index.htm"
+    },
+    {
+     "name": "John Dabiri",
+     "role": "director",
+     "side": "sell",
+     "planned": true,
+     "days": 1,
+     "from": "2026-12-07",
+     "to": "2026-12-07",
+     "shares": 439,
+     "dollars": 56947.08,
+     "part": 0.028554702744893978,
+     "url": "https://www.sec.gov/Archives/edgar/data/1045810/000181822426000008/0001818224-26-000008-index.htm"
+    }
+   ],
+   "sellers": 4,
+   "reports": 41,
+   "read": 41
+  },
+  {
+   "ticker": "NBIS",
+   "name": "Nebius",
+   "verdict": "oneBought",
+   "people": 1,
+   "dollars": 330439.85,
+   "part": null,
+   "planned": true,
+   "trades": [
+    {
+     "name": "Arne Grimme",
+     "role": "director",
+     "side": "buy",
+     "planned": true,
+     "days": 11,
+     "from": "2026-10-15",
+     "to": "2026-10-29",
+     "shares": 2014,
+     "dollars": 330439.85,
+     "part": null,
+     "url": "https://www.sec.gov/Archives/edgar/data/1513845/000151384526000145/0001513845-26-000145-index.htm"
+    },
+    {
+     "name": "Ophir Nave",
+     "role": "officer",
+     "side": "sell",
+     "planned": true,
+     "days": 1,
+     "from": "2026-10-05",
+     "to": "2026-10-05",
+     "shares": 500000,
+     "dollars": 117765467.66,
+     "part": 0.5237329590388453,
+     "url": "https://www.sec.gov/Archives/edgar/data/1513845/000151384526000126/0001513845-26-000126-index.htm"
+    },
+    {
+     "name": "Charles E Ryan",
+     "role": "director",
+     "side": "sell",
+     "planned": true,
+     "days": 1,
+     "from": "2026-08-14",
+     "to": "2026-08-14",
+     "shares": 50000,
+     "dollars": 13276633.01,
+     "part": 0.15502289688186946,
+     "url": "https://www.sec.gov/Archives/edgar/data/1513845/000151384526000092/0001513845-26-000092-index.htm"
+    },
+    {
+     "name": "Marc Boroditsky",
+     "role": "officer",
+     "side": "sell",
+     "planned": true,
+     "days": 5,
+     "from": "2026-06-15",
+     "to": "2026-11-11",
+     "shares": 47886,
+     "dollars": 9513002,
+     "part": 0.12705698805474333,
+     "url": "https://www.sec.gov/Archives/edgar/data/1513845/000151384526000149/0001513845-26-000149-index.htm"
+    },
+    {
+     "name": "Boynton John Wilson Iv",
+     "role": "director",
+     "side": "sell",
+     "planned": true,
+     "days": 8,
+     "from": "2026-07-15",
+     "to": "2026-12-01",
+     "shares": 39069,
+     "dollars": 6853736.109999999,
+     "part": 0.09097450227034579,
+     "url": "https://www.sec.gov/Archives/edgar/data/1513845/000151384526000158/0001513845-26-000158-index.htm"
+    }
+   ],
+   "sellers": 4,
+   "reports": 38,
+   "read": 38
+  }
+ ],
+ "funds": [
+  {
+   "id": "berkshire",
+   "quarter": "2026-09-30",
+   "filed": "2026-11-16",
+   "url": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526463399/0001193125-26-463399-index.htm",
+   "before": "2026-06-30",
+   "count": 27,
+   "total": 304196581325,
+   "largest": [
+    {
+     "name": "Apple",
+     "ticker": "AAPL",
+     "move": "same",
+     "change": 0,
+     "value": 75901188420,
+     "weight": 0.24951361415501272,
+     "options": false
+    },
+    {
+     "name": "American Express",
+     "ticker": "AXP",
+     "move": "same",
+     "change": 0,
+     "value": 46104813870,
+     "weight": 0.1515625641457889,
+     "options": false
+    },
+    {
+     "name": "Alphabet",
+     "ticker": "GOOGL",
+     "move": "same",
+     "change": 0,
+     "value": 36374651401,
+     "weight": 0.11957613475654993,
+     "options": false
+    },
+    {
+     "name": "Coca Cola",
+     "ticker": "KO",
+     "move": "same",
+     "change": 0,
+     "value": 34432000000,
+     "weight": 0.11318996370709788,
+     "options": false
+    },
+    {
+     "name": "Bank of America",
+     "ticker": "BAC",
+     "move": "reduced",
+     "change": -0.056957897999626694,
+     "value": 24812509222,
+     "weight": 0.08156735067147454,
+     "options": false
+    }
+   ],
+   "changes": [
+    {
+     "name": "Lennar",
+     "ticker": "LEN",
+     "move": "added",
+     "change": 0.9826784146409306,
+     "value": 2168384103,
+     "weight": 0.007128232978671527,
+     "options": false
+    },
+    {
+     "name": "Verisign",
+     "ticker": "VRSN",
+     "move": "reduced",
+     "change": -0.3412441545382141,
+     "value": 1670101573,
+     "weight": 0.005490204938285231,
+     "options": false
+    },
+    {
+     "name": "Bending Spoons SPA",
+     "ticker": "BSP",
+     "move": "new",
+     "change": null,
+     "value": 689379305,
+     "weight": 0.0022662296268986513,
+     "options": false
+    },
+    {
+     "name": "Capital One",
+     "ticker": "COF",
+     "move": "reduced",
+     "change": -0.6166666666666667,
+     "value": 222030500,
+     "weight": 0.0007298915031618493,
+     "options": false
+    }
+   ],
+   "watched": []
+  },
+  {
+   "id": "pershing",
+   "quarter": "2026-09-30",
+   "filed": "2026-11-16",
+   "url": "https://www.sec.gov/Archives/edgar/data/2026053/000117266126005427/0001172661-26-005427-index.htm",
+   "before": "2026-06-30",
+   "count": 16,
+   "total": 30796550126,
+   "largest": [
+    {
+     "name": "Pershing Square",
+     "ticker": "PS",
+     "move": "same",
+     "change": 0,
+     "value": 10309165762,
+     "weight": 0.33475066914382995,
+     "options": false
+    },
+    {
+     "name": "Uber",
+     "ticker": "UBER",
+     "move": "same",
+     "change": -0.0016873699972616008,
+     "value": 2347719794,
+     "weight": 0.07623320743377475,
+     "options": false
+    },
+    {
+     "name": "Amazon",
+     "ticker": "AMZN",
+     "move": "same",
+     "change": -0.006781757332005922,
+     "value": 2119214838,
+     "weight": 0.06881338426965078,
+     "options": false
+    },
+    {
+     "name": "Microsoft",
+     "ticker": "MSFT",
+     "move": "reduced",
+     "change": -0.3451013657755372,
+     "value": 2084825149,
+     "weight": 0.06769671084813768,
+     "options": false
+    },
+    {
+     "name": "Meta",
+     "ticker": "META",
+     "move": "reduced",
+     "change": -0.11350311727369489,
+     "value": 2054651769,
+     "weight": 0.06671694591094343,
+     "options": false
+    }
+   ],
+   "changes": [
+    {
+     "name": "Microsoft",
+     "ticker": "MSFT",
+     "move": "reduced",
+     "change": -0.3451013657755372,
+     "value": 2084825149,
+     "weight": 0.06769671084813768,
+     "options": false
+    },
+    {
+     "name": "Intercontinental Exchange IN",
+     "ticker": null,
+     "move": "new",
+     "change": null,
+     "value": 1008855725,
+     "weight": 0.03275872527514935,
+     "options": false
+    },
+    {
+     "name": "Alcon",
+     "ticker": "ALC",
+     "move": "new",
+     "change": null,
+     "value": 954175943,
+     "weight": 0.030983208804106814,
+     "options": false
+    },
+    {
+     "name": "Hertz Global Hldgs",
+     "ticker": "HTZ",
+     "move": "sold",
+     "change": null,
+     "value": 33955972,
+     "weight": 0.001330487451346147,
+     "options": false
+    }
+   ],
+   "watched": []
+  },
+  {
+   "id": "duquesne",
+   "quarter": "2026-09-30",
+   "filed": "2026-11-16",
+   "url": "https://www.sec.gov/Archives/edgar/data/1536411/000153641126000011/0001536411-26-000011-index.htm",
+   "before": "2026-06-30",
+   "count": 59,
+   "total": 4148873000,
+   "largest": [
+    {
+     "name": "Natera",
+     "ticker": "NTRA",
+     "move": "same",
+     "change": -0.008046935856129367,
+     "value": 1306335000,
+     "weight": 0.31486502479106976,
+     "options": false
+    },
+    {
+     "name": "Seagate Technology Hldngs Pl",
+     "ticker": null,
+     "move": "added",
+     "change": 1.8015573770491802,
+     "value": 315247000,
+     "weight": 0.07598376715797278,
+     "options": true
+    },
+    {
+     "name": "Fox",
+     "ticker": "FOXA",
+     "move": "added",
+     "change": 0.2965776117298746,
+     "value": 226450000,
+     "weight": 0.0545810874423006,
+     "options": false
+    },
+    {
+     "name": "Amazon",
+     "ticker": "AMZN",
+     "move": "added",
+     "change": 0.42651403249630726,
+     "value": 192493000,
+     "weight": 0.04639645513371945,
+     "options": true
+    },
+    {
+     "name": "Ypf Sociedad Anonima",
+     "ticker": "YPF",
+     "move": "added",
+     "change": 0.12838904876458201,
+     "value": 177555000,
+     "weight": 0.042795959288221164,
+     "options": false
+    }
+   ],
+   "changes": [
+    {
+     "name": "Seagate Technology Hldngs Pl",
+     "ticker": null,
+     "move": "added",
+     "change": 1.8015573770491802,
+     "value": 315247000,
+     "weight": 0.07598376715797278,
+     "options": true
+    },
+    {
+     "name": "Fox",
+     "ticker": "FOXA",
+     "move": "added",
+     "change": 0.2965776117298746,
+     "value": 226450000,
+     "weight": 0.0545810874423006,
+     "options": false
+    },
+    {
+     "name": "Amazon",
+     "ticker": "AMZN",
+     "move": "added",
+     "change": 0.42651403249630726,
+     "value": 192493000,
+     "weight": 0.04639645513371945,
+     "options": true
+    },
+    {
+     "name": "Unity Software",
+     "ticker": "U",
+     "move": "added",
+     "change": 4.355258972502149,
+     "value": 161935000,
+     "weight": 0.03903108145272222,
+     "options": false
+    },
+    {
+     "name": "Sea",
+     "ticker": "SE",
+     "move": "added",
+     "change": 0.4480932444165633,
+     "value": 155072000,
+     "weight": 0.03737689729234903,
+     "options": false
+    },
+    {
+     "name": "Insmed",
+     "ticker": "INSM",
+     "move": "reduced",
+     "change": -0.2330612273547228,
+     "value": 124715000,
+     "weight": 0.030059970502832937,
+     "options": true
+    }
+   ],
+   "watched": []
+  },
+  {
+   "id": "appaloosa",
+   "quarter": "2026-09-30",
+   "filed": "2026-11-16",
+   "url": "https://www.sec.gov/Archives/edgar/data/1656456/000165645626000004/0001656456-26-000004-index.htm",
+   "before": "2026-06-30",
+   "count": 24,
+   "total": 7559628593,
+   "largest": [
+    {
+     "name": "Micron",
+     "ticker": "MU",
+     "move": "added",
+     "change": 0.28205128205128216,
+     "value": 1331387500,
+     "weight": 0.17611810998662378,
+     "options": false
+    },
+    {
+     "name": "Amazon",
+     "ticker": "AMZN",
+     "move": "reduced",
+     "change": -0.10499999999999998,
+     "value": 1114946250,
+     "weight": 0.14748690842198364,
+     "options": false
+    },
+    {
+     "name": "TSMC",
+     "ticker": "TSM",
+     "move": "reduced",
+     "change": -0.045454545454545414,
+     "value": 718499250,
+     "weight": 0.095044252658829,
+     "options": false
+    },
+    {
+     "name": "Space Exploration Techn",
+     "ticker": "SPCX",
+     "move": "added",
+     "change": 16.25924,
+     "value": 556547062,
+     "weight": 0.07362095308694751,
+     "options": false
+    },
+    {
+     "name": "Uber",
+     "ticker": "UBER",
+     "move": "reduced",
+     "change": -0.04926793631095949,
+     "value": 501150650,
+     "weight": 0.06629302535630535,
+     "options": false
+    }
+   ],
+   "changes": [
+    {
+     "name": "Micron",
+     "ticker": "MU",
+     "move": "added",
+     "change": 0.28205128205128216,
+     "value": 1331387500,
+     "weight": 0.17611810998662378,
+     "options": false
+    },
+    {
+     "name": "Space Exploration Techn",
+     "ticker": "SPCX",
+     "move": "added",
+     "change": 16.25924,
+     "value": 556547062,
+     "weight": 0.07362095308694751,
+     "options": false
+    },
+    {
+     "name": "NVIDIA",
+     "ticker": "NVDA",
+     "move": "added",
+     "change": 0.3114754098360655,
+     "value": 456760000,
+     "weight": 0.06042095777336822,
+     "options": false
+    },
+    {
+     "name": "Meta",
+     "ticker": "META",
+     "move": "reduced",
+     "change": -0.2222222222222222,
+     "value": 380719500,
+     "weight": 0.0503621964116776,
+     "options": false
+    },
+    {
+     "name": "Alphabet",
+     "ticker": "GOOGL",
+     "move": "reduced",
+     "change": -0.45945945945945943,
+     "value": 340740000,
+     "weight": 0.04507364294530494,
+     "options": false
+    },
+    {
+     "name": "Lam Research",
+     "ticker": "LRCX",
+     "move": "added",
+     "change": 0.6339869281045751,
+     "value": 205318750,
+     "weight": 0.02715989912389602,
+     "options": false
+    }
+   ],
+   "watched": [
+    {
+     "name": "NVIDIA",
+     "ticker": "NVDA",
+     "move": "added",
+     "change": 0.3114754098360655,
+     "value": 456760000,
+     "weight": 0.06042095777336822,
+     "options": false
+    }
+   ]
+  },
+  {
+   "id": "baupost",
+   "quarter": "2026-09-30",
+   "filed": "2026-11-13",
+   "url": "https://www.sec.gov/Archives/edgar/data/1061768/000106176826000015/0001061768-26-000015-index.htm",
+   "before": "2026-06-30",
+   "count": 21,
+   "total": 5045853000,
+   "largest": [
+    {
+     "name": "Amazon",
+     "ticker": "AMZN",
+     "move": "same",
+     "change": 0,
+     "value": 932781000,
+     "weight": 0.18486091449750913,
+     "options": false
+    },
+    {
+     "name": "Elevance Health INC Formerly",
+     "ticker": "ELV",
+     "move": "same",
+     "change": 0,
+     "value": 495805000,
+     "weight": 0.09825989778140584,
+     "options": false
+    },
+    {
+     "name": "Restaurant Brands Intl",
+     "ticker": "QSR",
+     "move": "same",
+     "change": 0,
+     "value": 480104000,
+     "weight": 0.09514823360886653,
+     "options": false
+    },
+    {
+     "name": "Genuine Parts",
+     "ticker": "GPC",
+     "move": "added",
+     "change": 0.10006469761499459,
+     "value": 389540000,
+     "weight": 0.07720002941029,
+     "options": false
+    },
+    {
+     "name": "Ferguson Enterprises",
+     "ticker": "FERG",
+     "move": "added",
+     "change": 0.08341410484256784,
+     "value": 349868000,
+     "weight": 0.06933773140041931,
+     "options": false
+    }
+   ],
+   "changes": [
+    {
+     "name": "Alphabet",
+     "ticker": "GOOGL",
+     "move": "reduced",
+     "change": -0.30759564438736353,
+     "value": 323679000,
+     "weight": 0.06414752867354638,
+     "options": false
+    },
+    {
+     "name": "Union Pacific",
+     "ticker": "UNP",
+     "move": "reduced",
+     "change": -0.32900425596531113,
+     "value": 216451000,
+     "weight": 0.0428968105095412,
+     "options": false
+    },
+    {
+     "name": "Honeywell Aerospace",
+     "ticker": "HONA",
+     "move": "new",
+     "change": null,
+     "value": 175426000,
+     "weight": 0.03476637151339922,
+     "options": false
+    },
+    {
+     "name": "Teleflex",
+     "ticker": "TFX",
+     "move": "sold",
+     "change": null,
+     "value": 178605000,
+     "weight": 0.03297818459991436,
+     "options": false
+    },
+    {
+     "name": "Norwegian Cruise Line Hldgs",
+     "ticker": "NCLH",
+     "move": "sold",
+     "change": null,
+     "value": 163180000,
+     "weight": 0.03013006446075992,
+     "options": false
+    },
+    {
+     "name": "Siteone Landscape Supply",
+     "ticker": "SITE",
+     "move": "new",
+     "change": null,
+     "value": 112436000,
+     "weight": 0.022282852869475192,
+     "options": false
+    }
+   ],
+   "watched": []
+  },
+  {
+   "id": "coatue",
+   "quarter": "2026-09-30",
+   "filed": "2026-11-16",
+   "url": "https://www.sec.gov/Archives/edgar/data/1135730/000091957426007862/0000919574-26-007862-index.htm",
+   "before": "2026-06-30",
+   "count": 70,
+   "total": 54495247703,
+   "largest": [
+    {
+     "name": "TSMC",
+     "ticker": "TSM",
+     "move": "added",
+     "change": 0.058594985190681514,
+     "value": 4305233363,
+     "weight": 0.07900199640276144,
+     "options": false
+    },
+    {
+     "name": "Micron",
+     "ticker": "MU",
+     "move": "added",
+     "change": 0.04218671284985476,
+     "value": 3488055247,
+     "weight": 0.06400659496053598,
+     "options": false
+    },
+    {
+     "name": "Microsoft",
+     "ticker": "MSFT",
+     "move": "added",
+     "change": 1.1993254345699116,
+     "value": 3312369235,
+     "weight": 0.060782717294037586,
+     "options": false
+    },
+    {
+     "name": "Meta",
+     "ticker": "META",
+     "move": "added",
+     "change": 0.787171502679284,
+     "value": 3273811333,
+     "weight": 0.06007517115698466,
+     "options": false
+    },
+    {
+     "name": "Lam Research",
+     "ticker": "LRCX",
+     "move": "added",
+     "change": 0.05130770696459064,
+     "value": 3260800115,
+     "weight": 0.05983641239271752,
+     "options": false
+    }
+   ],
+   "changes": [
+    {
+     "name": "Microsoft",
+     "ticker": "MSFT",
+     "move": "added",
+     "change": 1.1993254345699116,
+     "value": 3312369235,
+     "weight": 0.060782717294037586,
+     "options": false
+    },
+    {
+     "name": "Meta",
+     "ticker": "META",
+     "move": "added",
+     "change": 0.787171502679284,
+     "value": 3273811333,
+     "weight": 0.06007517115698466,
+     "options": false
+    },
+    {
+     "name": "Intel",
+     "ticker": "INTC",
+     "move": "added",
+     "change": 0.2952805385158441,
+     "value": 1881864606,
+     "weight": 0.034532636978846176,
+     "options": false
+    },
+    {
+     "name": "Salesforce",
+     "ticker": "CRM",
+     "move": "new",
+     "change": null,
+     "value": 1844015745,
+     "weight": 0.0338381019029387,
+     "options": false
+    },
+    {
+     "name": "SK Hynix",
+     "ticker": "SKHY",
+     "move": "new",
+     "change": null,
+     "value": 1749208071,
+     "weight": 0.03209835985209596,
+     "options": false
+    },
+    {
+     "name": "Eaton",
+     "ticker": "ETN",
+     "move": "reduced",
+     "change": -0.24576067015335878,
+     "value": 1610284082,
+     "weight": 0.02954907354079891,
+     "options": false
+    }
+   ],
+   "watched": [
+    {
+     "name": "NVIDIA",
+     "ticker": "NVDA",
+     "move": "added",
+     "change": 0.03251801716773217,
+     "value": 1427854597,
+     "weight": 0.02620145163449538,
+     "options": false
+    }
+   ]
+  },
+  {
+   "id": "altimeter",
+   "quarter": "2026-09-30",
+   "filed": "2026-11-16",
+   "url": "https://www.sec.gov/Archives/edgar/data/1541617/000154161726000010/0001541617-26-000010-index.htm",
+   "before": "2026-06-30",
+   "count": 16,
+   "total": 9797175663,
+   "largest": [
+    {
+     "name": "NVIDIA",
+     "ticker": "NVDA",
+     "move": "added",
+     "change": 0.06293880049362688,
+     "value": 2285186039,
+     "weight": 0.23324947082762132,
+     "options": false
+    },
+    {
+     "name": "Meta",
+     "ticker": "META",
+     "move": "added",
+     "change": 0.2536646026907947,
+     "value": 1231865441,
+     "weight": 0.12573679225251225,
+     "options": false
+    },
+    {
+     "name": "Cerebras Systems",
+     "ticker": "CBRS",
+     "move": "reduced",
+     "change": -0.17598982538082508,
+     "value": 1010646202,
+     "weight": 0.10315689304386008,
+     "options": false
+    },
+    {
+     "name": "Tesla",
+     "ticker": "TSLA",
+     "move": "new",
+     "change": null,
+     "value": 679617266,
+     "weight": 0.06936869250662123,
+     "options": false
+    },
+    {
+     "name": "Snowflake",
+     "ticker": "SNOW",
+     "move": "same",
+     "change": 0,
+     "value": 654077450,
+     "weight": 0.06676183754366966,
+     "options": false
+    }
+   ],
+   "changes": [
+    {
+     "name": "Meta",
+     "ticker": "META",
+     "move": "added",
+     "change": 0.2536646026907947,
+     "value": 1231865441,
+     "weight": 0.12573679225251225,
+     "options": false
+    },
+    {
+     "name": "Tesla",
+     "ticker": "TSLA",
+     "move": "new",
+     "change": null,
+     "value": 679617266,
+     "weight": 0.06936869250662123,
+     "options": false
+    },
+    {
+     "name": "CoreWeave",
+     "ticker": "CRWV",
+     "move": "reduced",
+     "change": -0.21354924802776565,
+     "value": 416142793,
+     "weight": 0.04247579172961084,
+     "options": false
+    },
+    {
+     "name": "Qualcomm",
+     "ticker": "QCOM",
+     "move": "sold",
+     "change": null,
+     "value": 347865327,
+     "weight": 0.03538929598960328,
+     "options": false
+    },
+    {
+     "name": "Micron",
+     "ticker": "MU",
+     "move": "added",
+     "change": 0.24159984726995032,
+     "value": 277077715,
+     "weight": 0.02828138685380638,
+     "options": false
+    },
+    {
+     "name": "Applied Materials",
+     "ticker": "AMAT",
+     "move": "sold",
+     "change": null,
+     "value": 189389850,
+     "weight": 0.019267150068901714,
+     "options": false
+    }
+   ],
+   "watched": [
+    {
+     "name": "NVIDIA",
+     "ticker": "NVDA",
+     "move": "added",
+     "change": 0.06293880049362688,
+     "value": 2285186039,
+     "weight": 0.23324947082762132,
+     "options": false
+    }
+   ]
+  },
+  {
+   "id": "tiger",
+   "quarter": "2026-09-30",
+   "filed": "2026-11-16",
+   "url": "https://www.sec.gov/Archives/edgar/data/1167483/000091957426008062/0000919574-26-008062-index.htm",
+   "before": "2026-06-30",
+   "count": 45,
+   "total": 20173101170,
+   "largest": [
+    {
+     "name": "NVIDIA",
+     "ticker": "NVDA",
+     "move": "added",
+     "change": 0.07154596311578065,
+     "value": 2740560000,
+     "weight": 0.1358521913366283,
+     "options": false
+    },
+    {
+     "name": "Amazon",
+     "ticker": "AMZN",
+     "move": "reduced",
+     "change": -0.041771629807969335,
+     "value": 2311877799,
+     "weight": 0.11460200291059165,
+     "options": false
+    },
+    {
+     "name": "Meta",
+     "ticker": "META",
+     "move": "reduced",
+     "change": -0.20361542657570542,
+     "value": 1630449026,
+     "weight": 0.08082292416322621,
+     "options": false
+    },
+    {
+     "name": "TSMC",
+     "ticker": "TSM",
+     "move": "reduced",
+     "change": -0.3579350822616968,
+     "value": 1429664790,
+     "weight": 0.07086985674399411,
+     "options": false
+    },
+    {
+     "name": "Microsoft",
+     "ticker": "MSFT",
+     "move": "same",
+     "change": 0,
+     "value": 1162699678,
+     "weight": 0.05763613973884611,
+     "options": false
+    }
+   ],
+   "changes": [
+    {
+     "name": "Meta",
+     "ticker": "META",
+     "move": "reduced",
+     "change": -0.20361542657570542,
+     "value": 1630449026,
+     "weight": 0.08082292416322621,
+     "options": false
+    },
+    {
+     "name": "TSMC",
+     "ticker": "TSM",
+     "move": "reduced",
+     "change": -0.3579350822616968,
+     "value": 1429664790,
+     "weight": 0.07086985674399411,
+     "options": false
+    },
+    {
+     "name": "Alphabet",
+     "ticker": "GOOGL",
+     "move": "reduced",
+     "change": -0.4231142670970722,
+     "value": 1152398929,
+     "weight": 0.05712552171769037,
+     "options": false
+    },
+    {
+     "name": "Cerebras Systems",
+     "ticker": "CBRS",
+     "move": "added",
+     "change": 0.4826098699566521,
+     "value": 789893545,
+     "weight": 0.03915578166904122,
+     "options": false
+    },
+    {
+     "name": "Lam Research",
+     "ticker": "LRCX",
+     "move": "reduced",
+     "change": -0.3066722090599163,
+     "value": 720533795,
+     "weight": 0.03571755224583549,
+     "options": false
+    },
+    {
+     "name": "Sea",
+     "ticker": "SE",
+     "move": "reduced",
+     "change": -0.43406879700158096,
+     "value": 691997494,
+     "weight": 0.03430298039793155,
+     "options": false
+    }
+   ],
+   "watched": [
+    {
+     "name": "NVIDIA",
+     "ticker": "NVDA",
+     "move": "added",
+     "change": 0.07154596311578065,
+     "value": 2740560000,
+     "weight": 0.1358521913366283,
+     "options": false
+    }
+   ]
+  },
+  {
+   "id": "situational",
+   "quarter": "2026-09-30",
+   "filed": "2026-11-16",
+   "url": "https://www.sec.gov/Archives/edgar/data/2045724/000093583626000610/0000935836-26-000610-index.htm",
+   "before": "2026-06-30",
+   "count": 5,
+   "total": 532680878,
+   "largest": [
+    {
+     "name": "Sharonai Holdings",
+     "ticker": "SHAZ",
+     "move": "reduced",
+     "change": -0.25215344264506745,
+     "value": 440673870,
+     "weight": 0.8272755569048229,
+     "options": false
+    },
+    {
+     "name": "Cleanspark",
+     "ticker": "CLSK",
+     "move": "reduced",
+     "change": -0.7540734102147263,
+     "value": 38885094,
+     "weight": 0.07299885467260944,
+     "options": false
+    },
+    {
+     "name": "IREN",
+     "ticker": "IREN",
+     "move": "reduced",
+     "change": -0.9442834616779917,
+     "value": 21579080,
+     "weight": 0.04051033346836227,
+     "options": false
+    },
+    {
+     "name": "Bitdeer Technologies Group",
+     "ticker": "BTDR",
+     "move": "reduced",
+     "change": -0.4375211152945965,
+     "value": 20294143,
+     "weight": 0.03809812560983276,
+     "options": false
+    },
+    {
+     "name": "Fermi",
+     "ticker": "FRMI",
+     "move": "new",
+     "change": null,
+     "value": 11248691,
+     "weight": 0.021117129344372675,
+     "options": false
+    }
+   ],
+   "changes": [
+    {
+     "name": "Sharonai Holdings",
+     "ticker": "SHAZ",
+     "move": "reduced",
+     "change": -0.25215344264506745,
+     "value": 440673870,
+     "weight": 0.8272755569048229,
+     "options": false
+    },
+    {
+     "name": "Sandisk",
+     "ticker": "SNDK",
+     "move": "sold",
+     "change": null,
+     "value": 5673738513,
+     "weight": 0.28130936824052133,
+     "options": true
+    },
+    {
+     "name": "Micron",
+     "ticker": "MU",
+     "move": "sold",
+     "change": null,
+     "value": 5573819392,
+     "weight": 0.27635528289815753,
+     "options": false
+    },
+    {
+     "name": "Bloom Energy",
+     "ticker": "BE",
+     "move": "sold",
+     "change": null,
+     "value": 1898778982,
+     "weight": 0.09414327336921462,
+     "options": true
+    },
+    {
+     "name": "Cleanspark",
+     "ticker": "CLSK",
+     "move": "reduced",
+     "change": -0.7540734102147263,
+     "value": 38885094,
+     "weight": 0.07299885467260944,
+     "options": false
+    },
+    {
+     "name": "TSMC",
+     "ticker": "TSM",
+     "move": "sold",
+     "change": null,
+     "value": 1265099645,
+     "weight": 0.06272484730849594,
+     "options": false
+    }
+   ],
+   "watched": [
+    {
+     "name": "Nebius",
+     "ticker": "NBIS",
+     "move": "sold",
+     "change": null,
+     "value": 1232894684,
+     "weight": 0.0611280946184728,
+     "options": true
+    }
+   ]
+  }
+ ]
+}
