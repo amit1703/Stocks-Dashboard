@@ -2,7 +2,7 @@ import type { StatementSource } from '../types';
 import { fetchSecJson, isSecNotFound } from './client';
 import { parseCompanyFacts } from './parse';
 
-export { fetchSecJson, isSecNotFound, SecRequestError } from './client';
+export { fetchSecJson, fetchSecText, isSecNotFound, SecRequestError } from './client';
 export { parseCompanyFacts } from './parse';
 
 export function createSecSource(fetchJson: (url: string) => Promise<unknown> = fetchSecJson): StatementSource {

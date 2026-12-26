@@ -25,7 +25,7 @@ function setup(more: Partial<LiveDeps> = {}) {
     return FACTS[ticker];
   });
   const deps: LiveDeps = { db: openDb(':memory:'), fetchSecJson: secFetch, hasSecContact: true,
-    manual: { id: 'manual', fetchFacts: async () => [] }, alphaVantage: null, reportCalendar: null, candleSources: [], now: () => new Date(time), ...more };
+    manual: { id: 'manual', fetchFacts: async () => [] }, alphaVantage: null, askAlphaVantage: null, fetchSecText: async () => '', reportCalendar: null, candleSources: [], now: () => new Date(time), ...more };
   const factRequests = (ticker: string) => secFetch.mock.calls.filter(([url]) => url.includes(`companyfacts/CIK${String(cikOf(ticker)).padStart(10, '0')}`)).length;
   return { deps, secFetch, seen, factRequests, wait: (ms: number) => { time += ms; } };
 }

@@ -2,6 +2,7 @@ import type { NextReport } from '@/src/contract/types';
 import { parseResultsTimes } from '@/src/news/filings';
 import type { ReportCalendar } from '@/src/sources/alphavantage/calendar';
 import { isSecNotFound } from '@/src/sources/sec';
+import { parseReleases, type Release } from '@/src/sources/sec/release';
 import { estimateNextReport } from '@/src/sources/sec/results';
 import { getCachedAnyAge, putCached } from '@/src/store/cache';
 import type { TickerRow } from '@/src/store/tickers';
@@ -9,16 +10,17 @@ import { newYorkTime } from '@/src/technical/candles';
 import { cached, DAY, HOUR, once } from './cached';
 import { unavailable, type LiveDeps } from './live';
 
-const RECORD = 'sec-company';
+const RECORD = 'sec-company-2'; // the number changes when a record holds more than before
 const CALENDAR = 'report-calendar';
 
 /** resultsAt: when the company filed its quarterly results, newest first. Foreign companies file none. */
-export interface CompanyRecord { sic: string | null; resultsAt: string[]; }
-const NO_RECORD: CompanyRecord = { sic: null, resultsAt: [] };
+/** releases: the filings that may hold results, also those of foreign companies. */
+export interface CompanyRecord { sic: string | null; resultsAt: string[]; releases: Release[]; }
+const NO_RECORD: CompanyRecord = { sic: null, resultsAt: [], releases: [] };
 
 function parseRecord(json: unknown): CompanyRecord {
   const { sic, filings } = (json ?? {}) as { sic?: string; filings?: unknown };
-  return { sic: sic ?? null, resultsAt: filings ? parseResultsTimes(json) : [] };
+  return { sic: sic ?? null, resultsAt: filings ? parseResultsTimes(json) : [], releases: filings ? parseReleases(json) : [] };
 }
 
 const fetchRecord = ({ cik }: TickerRow, deps: LiveDeps) => once(deps.db, `${RECORD}/${cik}`, () =>

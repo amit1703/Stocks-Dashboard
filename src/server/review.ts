@@ -1,14 +1,16 @@
 import { createHash } from 'node:crypto';
-import { sampleReview } from '@/fixtures/review';
+import { sampleReport, sampleReview } from '@/fixtures/review';
 import type { CompanyPageData } from '@/src/contract/types';
 import type { Lang } from '@/src/i18n/lang';
 import { REVIEW_VERSION, reviewedPeriod, reviewInput, writeReview, type ReviewInput } from '@/src/review/review';
-import type { Review } from '@/src/review/types';
+import { GeminiError } from '@/src/news/gemini';
+import type { Review, ReviewAnswer } from '@/src/review/types';
 import { getCachedAnyAge, putCached } from '@/src/store/cache';
 import { once } from './cached';
 import { CompanyNotFoundError, getCompanyPage } from './company';
 import { NoGeminiKeyError, readingDeps, type ReadingDeps } from './gemini';
 import { isFixtureMode } from './live';
+import { againstExpectations, getReport, readReport } from './report';
 
 const SOURCE = 'review';
 
@@ -31,19 +33,19 @@ function storedFor({ key, figures }: Asked, { live }: ReadingDeps): Review | nul
   return stored?.figures === figures ? stored.review : null;
 }
 
-/** The review of the latest results, when one was already written. Asks the model for nothing. */
-export async function readReview(ticker: string, lang: Lang, given?: ReadingDeps): Promise<Review | null> {
+/** The review of the latest results, when one was already written, with the report on what the company said. Asks the model for nothing. */
+export async function readReview(ticker: string, lang: Lang, given?: ReadingDeps): Promise<ReviewAnswer | null> {
   if (!given && isFixtureMode()) return null;
   const deps = given ?? readingDeps();
-  return storedFor(await ask(ticker, lang, deps), deps);
+  const asked = await ask(ticker, lang, deps);
+  const review = storedFor(asked, deps);
+  if (!review) return null;
+  const report = await readReport(asked.page, lang, deps.live);
+  return { ...review, report, expectations: report && await againstExpectations(asked.page, report, deps.live) };
 }
 
-/** The stored review of the latest results, or a new one from the model. */
-export async function getReview(ticker: string, lang: Lang, given?: ReadingDeps): Promise<Review> {
-  if (!given && isFixtureMode()) return sampleReview(reviewedPeriod(await getCompanyPage(ticker)), lang);
-  const deps = given ?? readingDeps();
+async function writeOrRead(asked: Asked, lang: Lang, deps: ReadingDeps): Promise<Review> {
   const { live, generate, model } = deps;
-  const asked = await ask(ticker, lang, deps);
   return once(live.db, `${SOURCE}/${asked.key}/${asked.figures}`, async () => {
     const stored = storedFor(asked, deps);
     if (stored) return stored;
@@ -53,4 +55,24 @@ export async function getReview(ticker: string, lang: Lang, given?: ReadingDeps)
     putCached(live.db, SOURCE, asked.key, { figures: asked.figures, review } satisfies Stored, live.now());
     return review;
   });
+}
+
+const NO_REPORT = "The company's own report on these results could not be read.";
+
+/**
+ * The stored review of the latest results, or a new one from the model, and the same for the report on what the company
+ * said. The figures can be summarized without the report, so its failure is only a note.
+ */
+export async function getReview(ticker: string, lang: Lang, given?: ReadingDeps): Promise<ReviewAnswer> {
+  if (!given && isFixtureMode()) return { ...sampleReview(reviewedPeriod(await getCompanyPage(ticker)), lang), ...sampleReport(lang) };
+  const deps = given ?? readingDeps();
+  const asked = await ask(ticker, lang, deps);
+  const [review, report] = await Promise.allSettled([writeOrRead(asked, lang, deps), getReport(asked.page, lang, deps)]);
+  if (review.status === 'rejected') throw review.reason;
+  if (report.status === 'rejected') {
+    const { reason } = report;
+    if (!(reason instanceof GeminiError)) console.warn(`No report on ${ticker}:`, reason);
+    return { ...review.value, report: null, expectations: null, reportProblem: reason instanceof GeminiError ? reason.message : NO_REPORT };
+  }
+  return { ...review.value, report: report.value, expectations: report.value && await againstExpectations(asked.page, report.value, deps.live) };
 }

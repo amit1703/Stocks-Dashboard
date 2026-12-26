@@ -92,6 +92,7 @@ const RULES: Rule[] = [
   [LIMIT_REACHED, 'הגענו לגבול ההוצאות החודשי של ה-AI.'],
   ['Gemini answered in English instead of Hebrew.', 'Gemini ענה באנגלית במקום בעברית.'],
   ['Gemini could not be reached.', 'לא ניתן היה להתחבר ל-Gemini.'],
+  ["The company's own report on these results could not be read.", 'לא ניתן היה לקרוא את הדוח שהחברה פרסמה על התוצאות האלה.'],
   ['Gemini gave no usable answer.', 'לא התקבלה תשובה תקינה מ-Gemini.'],
   // The videos of the Investors screen
   ['Add GEMINI_API_KEY to .env.local to see what is said in the videos.', `כדי לראות מה נאמר בסרטונים צריך להוסיף מפתח לקובץ ההגדרות.${settingLine('GEMINI_API_KEY')}`],

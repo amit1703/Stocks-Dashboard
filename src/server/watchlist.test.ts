@@ -27,7 +27,7 @@ async function setup(more: Partial<LiveDeps> = {}) {
   });
   const deps: LiveDeps = {
     db: openDb(':memory:'), fetchSecJson: secFetch, hasSecContact: true, manual: { id: 'manual', fetchFacts: async () => [] },
-    alphaVantage: null, reportCalendar, candleSources: [{ id: 'yahoo', fetchCandles }], now: () => new Date(time), ...more,
+    alphaVantage: null, askAlphaVantage: null, fetchSecText: async () => '', reportCalendar, candleSources: [{ id: 'yahoo', fetchCandles }], now: () => new Date(time), ...more,
   };
   for (const ticker of ['NVDA', 'AMD']) await addToWatchlist(ticker, deps);
   return { deps, fetchCandles, reportCalendar, secFetch, wait: (ms: number) => { time += ms; }, setClose: (value: number) => { close = value; } };

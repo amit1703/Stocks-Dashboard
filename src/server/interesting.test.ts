@@ -25,7 +25,7 @@ function setup(answer: (ticker: string) => Candle[] | null | Promise<Candle[]>, 
   const fetchCandles = vi.fn(async (ticker: string) => fetchFrom(ticker));
   const second = vi.fn(async () => quiet);
   const deps: LiveDeps = {
-    db: openDb(':memory:'), hasSecContact: false, manual: { id: 'manual', fetchFacts: async () => [] }, alphaVantage: null, reportCalendar: null,
+    db: openDb(':memory:'), hasSecContact: false, manual: { id: 'manual', fetchFacts: async () => [] }, alphaVantage: null, askAlphaVantage: null, fetchSecText: async () => '', reportCalendar: null,
     fetchSecJson: async () => { throw down; },
     candleSources: [{ id: 'yahoo', fetchCandles }, { id: 'twelvedata', fetchCandles: second }], now: () => new Date(time),
   };
