@@ -60,6 +60,7 @@ const SERVER_TEXTS = [
   'Alpha Vantage could not provide quarters right now: its daily limit may be used up. Try again tomorrow.',
   'Alpha Vantage has no quarters for it either.',
   'Alpha Vantage does not provide EPS.',
+  'The backlog is small next to revenue, so it is not shown.',
   'Prices could not be updated. Showing those of Dec 23, 2026.',
   'Yahoo Finance did not answer, so these prices are from Twelve Data.',
   'The 200-day average needs 200 days of trading; this stock has 30.',

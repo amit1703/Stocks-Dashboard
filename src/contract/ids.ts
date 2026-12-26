@@ -1,12 +1,12 @@
 export const BASE_METRICS = ['revenue','costOfRevenue','grossProfit','operatingIncome','netIncome',
   'epsDiluted','sharesDiluted','operatingCashFlow','capex','rnd','sbc','cash',
-  'shortTermInvestments','totalDebt','inventory'] as const;
+  'shortTermInvestments','totalDebt','inventory','backlog'] as const;
 export const DERIVED_METRICS = ['freeCashFlow','revenueGrowthYoY','revenueGrowthQoQ','grossMargin',
   'operatingMargin','netMargin','fcfMargin','capexPctRevenue','rndPctRevenue','sbcPctRevenue',
   'cashAndInvestments','inventoryGrowthYoY','pe','ps','pfcf'] as const;
 export type BaseMetricId = typeof BASE_METRICS[number];
 export type MetricId = BaseMetricId | typeof DERIVED_METRICS[number];
-export const CARD_IDS = ['revenue','revenueGrowth','margins','earnings','freeCashFlow','capex',
+export const CARD_IDS = ['revenue','revenueGrowth','backlog','margins','earnings','freeCashFlow','capex',
   'rnd','sbc','cashDebt','shares','inventory','valuation'] as const;      // display order
 export type CardId = typeof CARD_IDS[number];
 export const TILE_IDS = ['revenue','grossMargin','operatingMargin','netMargin',
@@ -25,6 +25,9 @@ export const CARD_DEFS: Record<CardId, CardDef> = {
   revenueGrowth: { id: 'revenueGrowth', title: 'Revenue growth', series: [
     { metric: 'revenueGrowthYoY', kind: 'line', axis: 'left' },
     { metric: 'revenueGrowthQoQ', kind: 'line', axis: 'left' },
+  ] },
+  backlog: { id: 'backlog', title: 'Backlog', series: [
+    { metric: 'backlog', kind: 'bar', axis: 'left' },
   ] },
   margins: { id: 'margins', title: 'Margins', series: [
     { metric: 'grossMargin', kind: 'line', axis: 'left' },
@@ -86,6 +89,7 @@ export const METRIC_UNITS: Record<MetricId, Unit> = {
   shortTermInvestments: 'currency',
   totalDebt: 'currency',
   inventory: 'currency',
+  backlog: 'currency',
   freeCashFlow: 'currency',
   revenueGrowthYoY: 'percent',
   revenueGrowthQoQ: 'percent',
@@ -119,6 +123,7 @@ export const METRIC_LABELS: Record<MetricId, string> = {
   shortTermInvestments: 'Short-term investments',
   totalDebt: 'Total debt',
   inventory: 'Inventory',
+  backlog: 'Backlog',
   freeCashFlow: 'Free cash flow',
   revenueGrowthYoY: 'Revenue growth YoY',
   revenueGrowthQoQ: 'Revenue growth QoQ',

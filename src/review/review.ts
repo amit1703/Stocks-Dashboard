@@ -17,7 +17,7 @@ export const REVIEW_VERSION = 3; // raise it when the prompt changes, to write t
 const HISTORY = 8; // periods the model sees
 // Not valuation: it moves with the price every day, and a review stays until there are new results.
 const CARDS: Record<ReviewSection, CardId[]> = {
-  growth: ['revenue', 'revenueGrowth'],
+  growth: ['revenue', 'revenueGrowth', 'backlog'],
   profitability: ['margins', 'earnings'],
   cash: ['freeCashFlow', 'capex', 'rnd', 'sbc'],
   balance: ['cashDebt', 'shares', 'inventory'],

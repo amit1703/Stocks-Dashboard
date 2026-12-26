@@ -96,6 +96,7 @@ const SUBJECTS: Record<MetricId, [subject: string, form: keyof typeof FORMS]> = 
   shortTermInvestments: ['ההשקעות לטווח קצר', 'fp'],
   totalDebt: ['סך החוב', 'ms'],
   inventory: ['המלאי', 'ms'],
+  backlog: ['צבר ההזמנות', 'ms'],
   freeCashFlow: ['תזרים המזומנים החופשי', 'ms'],
   revenueGrowthYoY: ['קצב הצמיחה השנתי של ההכנסות', 'ms'],
   revenueGrowthQoQ: ['קצב הצמיחה הרבעוני של ההכנסות', 'ms'],

@@ -58,9 +58,10 @@ test('NVDA: known latest quarter, gaps only in capex, split-adjusted history', (
   expect(values(quarterly, 'revenue', 'revenue').at(-1)).toBe(115_844_000_000);
   expect(quarterly.periods.at(-1)!.calendarLabel).toBe('Aug–Oct 2026');
   expect(quarterly.cards.filter((c) => c.status !== 'ok').map((c) => [c.id, c.note])).toEqual([
+    ['backlog', 'The backlog is small next to revenue, so it is not shown.'],
     ['freeCashFlow', 'No figure was published for Free cash flow in Q1 FY23, Q2 FY23, Q3 FY23.'],
     ['capex', 'No figure was published for Capex in Q1 FY23, Q2 FY23, Q3 FY23.']]);
-  expect(annual.cards.every((c) => c.status === 'ok')).toBe(true);
+  expect(annual.cards.filter((c) => c.status !== 'ok').map((c) => c.id)).toEqual(['backlog']);
   expect(price).toMatchObject({ currency: 'USD', source: 'sample' });
   expect(values(quarterly, 'valuation', 'pe').filter((v) => v !== null)).toHaveLength(1);
   for (const [id, metric] of [['shares', 'sharesDiluted'], ['earnings', 'epsDiluted']] as const) {

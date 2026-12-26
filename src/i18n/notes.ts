@@ -30,6 +30,7 @@ const RULES: Rule[] = [
   ['Missing: ([^.]+)\\.', (list) => `חסר: ${inText(list)}.`],
   ['Not reported: ([^.]+)\\.', (list) => `לא דווח: ${hebrewMetrics(list)}.`],
   ['Not enough history yet: ([^.]+)\\.', (list) => `עדיין אין מספיק היסטוריה: ${hebrewMetrics(list)}.`],
+  ['The backlog is small next to revenue, so it is not shown.', 'צבר ההזמנות קטן לעומת ההכנסות, ולכן הוא לא מוצג.'],
   ['Some figures are missing in every period.', 'בכל תקופה חסרים חלק מהנתונים.'],
   ['There is not enough history to show this yet.', 'עדיין אין מספיק היסטוריה כדי להציג את זה.'],
   ['No quarterly figures are available for this company.', 'אין נתונים רבעוניים לחברה הזאת.'],

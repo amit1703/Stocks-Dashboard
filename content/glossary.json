@@ -144,6 +144,12 @@
     "long": "Inventory includes finished goods, unfinished goods and raw materials. It is recorded at what it cost the company. If it can no longer bring in that amount, its recorded value is cut, which lowers profit."
   },
   {
+    "id": "backlog",
+    "term": "Backlog",
+    "short": "Revenue that customers signed for and the company has not delivered yet.",
+    "long": "Backlog is the part of signed contracts that has not become revenue yet. Reports call it remaining performance obligations, or RPO. It shows how much future revenue is already agreed."
+  },
+  {
     "id": "debt",
     "term": "Debt",
     "short": "Borrowed money that has to be repaid, usually with interest.",

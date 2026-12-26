@@ -22,7 +22,7 @@ const BALANCE_FIELDS: Partial<Record<BaseMetricId, string>> = {
   inventory: 'inventory',
   sharesDiluted: 'commonStockSharesOutstanding',
 };
-const POINT_IN_TIME: ReadonlySet<BaseMetricId> = new Set(['cash', 'shortTermInvestments', 'totalDebt', 'inventory']);
+const POINT_IN_TIME: ReadonlySet<BaseMetricId> = new Set(['cash', 'shortTermInvestments', 'totalDebt', 'inventory', 'backlog']);
 
 const reportSchema = z.object({ fiscalDateEnding: z.string(), reportedCurrency: z.string() }).catchall(z.unknown());
 const statementSchema = z.object({ quarterlyReports: z.array(reportSchema).default([]) });

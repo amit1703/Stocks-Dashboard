@@ -7,6 +7,8 @@ import { computeValuation } from './valuation';
 const QUARTERS_SHOWN = 20;
 const YEARS_SHOWN = 5;
 const MAX_NAMED_GAPS = 4;
+// A backlog under the revenue of one quarter is service contracts and the like, and says little about demand.
+const SMALL_BACKLOG = 'The backlog is small next to revenue, so it is not shown.';
 
 export interface ViewOptions {
   price: number | null;
@@ -55,9 +57,11 @@ function describeGaps(gaps: Series[], periods: Period[]): string {
 }
 
 function availability(id: CardId, series: Series[], periods: Period[], isAnnual: boolean,
-  isReported: (m: MetricId) => boolean, notProvided: NonNullable<ViewOptions['notProvided']> = {}): Availability {
+  isReported: (m: MetricId) => boolean, notProvided: NonNullable<ViewOptions['notProvided']> = {}, smallBacklog = false): Availability {
   // Its card also plots revenue growth, which every company has.
   if (id === 'inventory' && !isReported('inventory')) return { status: 'notReported', ...(notProvided.inventory && { note: notProvided.inventory }) };
+
+  if (id === 'backlog' && isReported('backlog') && smallBacklog) return { status: 'notReported', note: SMALL_BACKLOG };
 
   const expected = series.filter((s) => !(isAnnual && s.metric === 'revenueGrowthQoQ'));
   const empty = expected.filter(isEmpty);
@@ -108,13 +112,17 @@ export function buildView(table: PeriodTable, isAnnual: boolean, opts: ViewOptio
     return series ? { ...series, points: series.points.slice(-shown) } : emptySeries(metric, periods);
   };
 
+  const latestOf = (metric: MetricId) => seriesFor(metric).points.findLast((p) => p.value !== null)?.value ?? null;
+  const [backlog, revenue] = [latestOf('backlog'), latestOf('revenue')];
+  const smallBacklog = backlog !== null && revenue !== null && backlog < (isAnnual ? revenue / 4 : revenue);
+
   const cards = CARD_IDS.map((id): CardData => {
     const series = CARD_DEFS[id].series.map((s) => seriesFor(s.metric));
     const { status, note } = periods.length === 0
       ? { status: 'unavailable' as const, note: `No ${isAnnual ? 'annual' : 'quarterly'} figures are available for this company.` }
       : id === 'valuation'
         ? valuationAvailability(series, opts)
-        : availability(id, series, periods, isAnnual, (m) => !isEmpty(seriesFor(m)), opts.notProvided);
+        : availability(id, series, periods, isAnnual, (m) => !isEmpty(seriesFor(m)), opts.notProvided, smallBacklog);
     const hasData = status === 'ok' || status === 'partial';
     return {
       id, status, sourceLabel: opts.sourceLabel, ...(note ? { note } : {}),

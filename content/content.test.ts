@@ -22,7 +22,7 @@ const glossarySchema = z.array(z.strictObject({
 const PRIMARY: Record<CardId, string> = {
   revenue: 'revenue', revenueGrowth: 'revenueGrowthYoY', margins: 'grossMargin', earnings: 'netIncome',
   freeCashFlow: 'freeCashFlow', capex: 'capex', rnd: 'rndPctRevenue', sbc: 'sbcPctRevenue',
-  cashDebt: 'cashAndInvestments', shares: 'sharesDiluted', inventory: 'inventory', valuation: 'pe',
+  cashDebt: 'cashAndInvestments', shares: 'sharesDiluted', inventory: 'inventory', valuation: 'pe', backlog: 'backlog',
 };
 const REQUIRED_NOTES: Partial<Record<CardId, CompanyType[]>> = {
   capex: ['hyperscaler', 'semiconductor'], freeCashFlow: ['hyperscaler'], sbc: ['software'],

@@ -2,7 +2,7 @@
   "ticker": "NBIS",
   "currency": "USD",
   "source": "6-K results releases",
-  "_comment": "Continuing operations, in dollars. A quarter restated in a later release uses the later figure. 'otherSources' lists the metrics taken from a filing other than 'url'. totalDebt is current plus non-current debt, without leases. rnd is 'Product development'. costOfRevenue excludes depreciation and amortization, as Nebius reports it.",
+  "_comment": "Continuing operations, in dollars. A quarter restated in a later release uses the later figure. 'otherSources' lists the metrics taken from a filing other than 'url'. totalDebt is current plus non-current debt, without leases. rnd is 'Product development'. costOfRevenue excludes depreciation and amortization, as Nebius reports it. backlog is 'remaining performance obligations', as the letter to shareholders of the third quarter of 2026 gives it for the end of June and of September 2026.",
   "quarters": [
     {
       "end": "2024-09-30",
@@ -213,8 +213,18 @@
         "rnd": 191000000,
         "sbc": 102500000,
         "cash": 8042100000,
-        "totalDebt": 8545700000
-      }
+        "totalDebt": 8545700000,
+        "backlog": 37500000000
+      },
+      "otherSources": [
+        {
+          "filed": "2026-11-12",
+          "url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926126008/tm2629571d1_ex99-2.htm",
+          "metrics": [
+            "backlog"
+          ]
+        }
+      ]
     },
     {
       "end": "2026-09-30",
@@ -232,8 +242,18 @@
         "rnd": 118600000,
         "sbc": 58700000,
         "cash": 7425600000,
-        "totalDebt": 14190800000
-      }
+        "totalDebt": 14190800000,
+        "backlog": 38700000000
+      },
+      "otherSources": [
+        {
+          "filed": "2026-11-12",
+          "url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926126008/tm2629571d1_ex99-2.htm",
+          "metrics": [
+            "backlog"
+          ]
+        }
+      ]
     }
   ]
 }
