@@ -10,6 +10,7 @@ import { PEOPLE } from '@/src/voices/people';
 import type { Picture } from '@/src/voices/types';
 import type { LiveDeps } from './live';
 import { readVoices, startVoices, voicesOnStock, type VoicesDeps } from './voices';
+import { setVideoSeen } from './voicesList';
 
 beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
 
@@ -271,4 +272,51 @@ test('Hebrew that the spending limit held back is written once there is room, an
   expect((await run()).note).toBe(LIMIT_REACHED);
   generate.mockImplementation(async (prompt) => ('items' in (prompt.input as object) ? { items: [{ number: 1, he: 'עברית' }] } : answer(prompt)));
   expect((await run()).stocks[0].opinions[0].text.he).toBe('עברית');
+});
+
+test('when only the picture fails, new videos go on, and the page says that the picture is an older one', async () => {
+  const { upload, run, generate, watched, wait } = setup();
+  const answer = generate.getMockImplementation()!;
+  upload(NEIL, 1);
+  upload(AMIT, 4);
+  await run();
+  generate.mockImplementation(async (prompt) => {
+    if (!prompt.video) throw new GeminiError('Gemini gave no usable answer.');
+    return answer(prompt);
+  });
+  const pictures = () => generate.mock.calls.filter(([{ video }]) => !video).length;
+  upload(NEIL, 2);
+  wait(30);
+  const failed = await run();
+  expect(failed).toMatchObject({ waiting: 0, note: expect.stringContaining('older one'), picture: { agree: [{ text: { en: 'Together' } }] } });
+  upload(NEIL, 3);
+  wait(29);
+  const tried = pictures();
+  expect(await run()).toMatchObject({ waiting: 0, note: expect.stringContaining('older one') });
+  expect(watched().at(-1)).toBe(idOf(3));
+  expect(pictures()).toBe(tried);
+  generate.mockImplementation(answer);
+  wait(30);
+  expect((await run()).note).toBeUndefined();
+});
+
+test('the newest videos of everyone are listed with what is said, also those without a summary yet', async () => {
+  const { deps, upload, run, generate } = setup();
+  upload(NEIL, 11, '2026-12-22T00:00:00Z');
+  upload(AMIT, 12, '2026-12-23T00:00:00Z');
+  upload(NEIL, 13, '2026-12-24T00:00:00Z');
+  const answer = generate.getMockImplementation()!;
+  generate.mockImplementation(async (prompt) => {
+    if (prompt.video?.endsWith('13')) throw new GeminiError('Gemini gave no usable answer.');
+    return { ...await answer(prompt) as object, ...(prompt.video?.endsWith('12') && { summary: text('What it is about') }) };
+  });
+  await run();
+  setVideoSeen(idOf(12), true, deps);
+  expect(readVoices(deps).latest.map(({ id, personId, state, seen, said, stocks }) => [id, personId, state, seen, said.map((one) => [one.text.en, one.url?.split('&')[1]]), stocks.map(({ ticker }) => ticker)])).toEqual([
+    [idOf(13), NEIL.id, 'failed', false, [], []],
+    [idOf(12), AMIT.id, 'read', true, [['What it is about', undefined]], ['NVDA']],
+    [idOf(11), NEIL.id, 'read', false, [['11', 't=60s'], ['Not real', undefined]], ['NVDA']], // notes without a summary: their points
+  ]);
+  setVideoSeen(idOf(12), false, deps);
+  expect(readVoices(deps).latest[1].seen).toBe(false);
 });

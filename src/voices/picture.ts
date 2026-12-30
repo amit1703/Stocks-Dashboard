@@ -17,6 +17,7 @@ Write down:
 - agree: up to ${MAX_POINTS} points on which at least two different people think alike, about the market, the economy, an industry or a stock.
 - disagree: up to ${MAX_POINTS} points on which people think differently. Say who thinks what, by name.
 - people: for each person who has notes:
+  - id: exactly as it is given in the input.
   - mood: what this person now expects of the stock market: "bullish", "bearish", "mixed", or "none" when the notes do not say. Newer videos count more.
   - macro: up to ${MAX_POINTS} points on what they expect of the economy, interest rates, politics and the market as a whole.
   - companies: up to ${MAX_POINTS} points on what they expect of industries and trends among companies. Opinions on single stocks are shown elsewhere.
@@ -33,23 +34,25 @@ Every point:
 Agreement between a few people is not a sign that they are right, so do not present it as one. Give empty lists when there is nothing to say.`;
 
 const text = { type: 'object', required: ['en', 'he'], properties: { en: { type: 'string' }, he: { type: 'string' } } };
+// No lengths and no list of ids here. Google refuses a schema with limits inside limits ("too many states"), and it
+// grew with every person that was added until it was refused. The prompt gives the limits, and the answer is cut below.
 const points = {
-  type: 'array', maxItems: MAX_POINTS,
-  items: { type: 'object', required: ['text', 'videos'], properties: { text, videos: { type: 'array', minItems: 1, items: { type: 'integer' } } } },
+  type: 'array',
+  items: { type: 'object', required: ['text', 'videos'], properties: { text, videos: { type: 'array', items: { type: 'integer' } } } },
 };
-const schemaFor = (ids: string[]) => ({
+const SCHEMA = {
   type: 'object', required: ['agree', 'disagree', 'people'],
   properties: {
     agree: points, disagree: points,
     people: {
-      type: 'array', maxItems: ids.length,
+      type: 'array',
       items: {
         type: 'object', required: ['id', 'mood', 'macro', 'companies'],
-        properties: { id: { type: 'string', enum: ids }, mood: { type: 'string', enum: ['bullish', 'bearish', 'mixed', 'none'] }, macro: points, companies: points },
+        properties: { id: { type: 'string' }, mood: { type: 'string', enum: ['bullish', 'bearish', 'mixed', 'none'] }, macro: points, companies: points },
       },
     },
   },
-});
+};
 
 const pointsSchema = z.array(z.object({ text: z.object({ en: z.string(), he: z.string() }), videos: z.array(z.number()) }));
 const answerSchema = z.object({
@@ -63,14 +66,16 @@ export const linkOf = ({ id, personId, title, publishedAt, kept }: Video & { kep
 /** `videos` holds the videos that were read, the newest first. */
 export async function drawPicture(videos: ReadVideo[], now: Date, generate: Generate, people: Person[] = PEOPLE): Promise<Picture> {
   const speaking = people.filter(({ id }) => videos.some((video) => video.personId === id));
+  // Short ids, because nothing but the prompt makes the model copy them, and the id of a channel is 24 random letters.
+  const shortId = new Map(speaking.map(({ id }, i) => [id, `p${i + 1}`]));
   const input = videos.map(({ personId, title, publishedAt, notes, kept }, i) => ({
-    number: i + 1, person: personId, title, date: publishedAt.slice(0, 10), ...(kept && { older: true }), mood: notes.mood,
+    number: i + 1, person: shortId.get(personId), title, date: publishedAt.slice(0, 10), ...(kept && { older: true }), mood: notes.mood,
     macro: notes.macro.map((point) => point.text.en), companies: notes.companies.map((point) => point.text.en),
     stocks: notes.stocks.map(({ ticker, name, mood, text: { en } }) => ({ ticker, name, mood, text: en })),
   }));
   const answer = answerSchema.parse(await generate({
-    part: 'videos', system: SYSTEM, schema: schemaFor(speaking.map(({ id }) => id)),
-    input: { today: now.toISOString().slice(0, 10), people: speaking.map(({ id, name }) => ({ id, ...name })), videos: input },
+    part: 'videos', system: SYSTEM, schema: SCHEMA,
+    input: { today: now.toISOString().slice(0, 10), people: speaking.map(({ id, name }) => ({ id: shortId.get(id), ...name })), videos: input },
   }));
 
   // One call for all the points whose Hebrew came in English.
@@ -94,9 +99,11 @@ export async function drawPicture(videos: ReadVideo[], now: Date, generate: Gene
   return {
     madeAt: now.toISOString(),
     agree: keep(answer.agree, ofSeveral), disagree: keep(answer.disagree, ofSeveral),
-    people: Object.fromEntries(answer.people.filter(({ id }) => speaking.some((person) => person.id === id)).map(({ id, mood, macro, companies }) => {
+    people: Object.fromEntries(answer.people.flatMap(({ id: short, mood, macro, companies }) => {
+      const id = speaking.find((person) => shortId.get(person.id) === short)?.id;
+      if (!id) return [];
       const own = (used: ReadVideo[]) => used.every((video) => video.personId === id);
-      return [id, { mood, macro: keep(macro, own), companies: keep(companies, own) }];
+      return [[id, { mood, macro: keep(macro, own), companies: keep(companies, own) }]];
     })),
   };
 }

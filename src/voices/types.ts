@@ -8,6 +8,7 @@ export interface Video { id: string; personId: string; title: string; publishedA
 
 /** What one video says, as the model wrote it down. The Hebrew of a text is empty while the model gave none. `at` is in seconds from the start. */
 export interface VideoNotes {
+  summary?: Text;           // what the video is about. Missing in notes from before December 30, 2026
   mood: Mood;
   macro: NotedPoint[];      // the economy, rates, politics, the market as a whole
   companies: NotedPoint[];  // what is expected of companies and industries
@@ -40,6 +41,15 @@ export interface VoicePerson {
   videos: (VideoLink & { id: string; read: boolean })[];   // newest first
 }
 
+/** One of the newest videos of everyone together. */
+export interface LatestVideo extends VideoLink {
+  id: string;
+  state: 'read' | 'waiting' | 'failed';        // failed: it is tried again on its own
+  seen: boolean;                               // the reader opened it or marked it
+  said: { text: Text; url: string | null }[];  // the summary, or in its place the first points of older notes, each with its moment
+  stocks: { ticker: string; mood: StockMood }[];
+}
+
 export interface VoicesPage {
   enabled: boolean;          // false without a Gemini key
   checkedAt: string | null;  // when the channels were last asked
@@ -47,6 +57,7 @@ export interface VoicesPage {
   waiting: number;           // videos that were not summarized yet
   note?: string;
   days: number;              // how far back the screen looks
+  latest: LatestVideo[];     // newest first
   picture: Picture | null;
   people: VoicePerson[];
   stocks: StockTalk[];       // those that most people talk about come first

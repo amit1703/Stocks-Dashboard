@@ -4,7 +4,7 @@ import { personOf } from '@/src/voices/people';
 import type { Added, AddError, AddProblem } from '@/src/voices/types';
 import { addChannel, forgetNotes, isKept, keepVideo, saveVideos } from '@/src/store/voices';
 import { isFixtureMode } from './live';
-import { listed, paused, readVoices, removed, removedVideos, startVoices, voicesDeps, type VoicesDeps } from './voices';
+import { listed, paused, readVoices, removed, removedVideos, seenVideos, startVoices, voicesDeps, type VoicesDeps } from './voices';
 
 const MANY_VIDEOS = 40; // a month, about 4 shekels. A channel with more than that is added only after the reader saw it
 
@@ -123,4 +123,10 @@ export function setVideoRemoved(id: string, isRemoved: boolean, given?: VoicesDe
   const deps = given ?? voicesDeps();
   removedVideos.set(deps.live.db, id, isRemoved);
   startVoices({ changed: true }, deps);
+}
+
+/** Marks one video as seen by the reader, or not. */
+export function setVideoSeen(id: string, isSeen: boolean, given?: VoicesDeps): void {
+  if (!given && isFixtureMode()) return;
+  seenVideos.set((given ?? voicesDeps()).live.db, id, isSeen);
 }
