@@ -12,7 +12,7 @@ import { feedUrl, parseVideoFeed, videoUrl } from '@/src/voices/feed';
 import { channelUrl, PEOPLE, personOf, type Person } from '@/src/voices/people';
 import { hasHebrew, withHebrew } from '@/src/voices/hebrew';
 import { drawPicture, isInHebrew, linkOf, type ReadVideo } from '@/src/voices/picture';
-import type { PersonOnStock, Picture, Point, StockTalk, VideoNotes, VoicesPage } from '@/src/voices/types';
+import type { LatestVideo, PersonOnStock, Picture, Point, StockTalk, Text, VideoNotes, VoicesPage } from '@/src/voices/types';
 import { watchVideo } from '@/src/voices/watch';
 import { DAY, MINUTE } from './cached';
 import { liveGenerate } from './gemini';
@@ -21,20 +21,24 @@ import { ensureTickers, isFixtureMode, liveDeps, type LiveDeps } from './live';
 const SHOW_DAYS = 30;              // how long a video counts as what someone thinks now
 const KEEP_DAYS = 90;              // until then it is still on the page of a stock, as what was said earlier. Then it is deleted
 const CATCH_UP_DAYS = 10;          // only videos as new as this are summarized, so a new channel or a break does not cost a month of videos
+const LATEST = 20;                 // how many of the newest videos are listed with their summaries
+const POINTS = 3;                  // how many points stand in the place of a summary
 const EARLIER = 5;                 // how much is shown of what each person said earlier
 const CHECK_EVERY = 30 * MINUTE;
 const RETRY = 30 * MINUTE;         // after a failure; four times longer after each further one of the same video
 const BETWEEN_VIDEOS = MINUTE;     // the free tier limits what is sent in a minute, and the news uses the same key
 const BETWEEN_PAID = MINUTE / 12;
 const CALLS = 'gemini-video';
-const VERSION = 2;                 // raise it when the prompt of the picture changes, to write it again
+const VERSION = 3;                 // raise it when the prompt of the picture changes, to write it again
 const PICTURE = 'voices:picture';
 const CHECKED = 'voices:checked';
 const REMOVED = 'voices:unfollowed'; // ids of people whom the reader took off the list
 const REMOVED_VIDEOS = 'voices:removed-videos'; // ids of videos that do not count, whether they were found or added by hand
+const SEEN = 'voices:seen';          // ids of videos that the reader opened or marked
 const PAUSED = 'voices:paused';      // ids of people in the list whose new videos are not summarized
 
 const TOO_MANY = 'The daily number of videos was reached. The others will be summarized tomorrow.';
+const OLD_PICTURE = 'The general picture could not be updated, so it is an older one.';
 const NO_FEED = 'Some channels could not be checked.';
 
 export interface VoicesDeps {
@@ -53,14 +57,14 @@ export const voicesDeps = (): VoicesDeps => ({
   rest: () => new Promise((resolve) => { setTimeout(resolve, videosADay() === Infinity ? BETWEEN_PAID : BETWEEN_VIDEOS).unref(); }),
 });
 
-interface State { task?: Promise<void>; again?: boolean; noHebrew?: Set<string>; pausedUntil: number; note?: string; feedNote?: string; }
+interface State { task?: Promise<void>; again?: boolean; noHebrew?: Set<string>; pausedUntil: number; pictureAfter: number; note?: string; pictureNote?: string; feedNote?: string; }
 interface StoredPicture { key: string; picture: Picture; }
 
 // On globalThis, because the timer and the pages are separate bundles of the server, and a video must not be paid for twice.
 const shared = globalThis as { __voices?: WeakMap<Database, State>; __voicesTimer?: ReturnType<typeof setInterval> };
 function stateOf(db: Database): State {
   const states = (shared.__voices ??= new WeakMap());
-  if (!states.has(db)) states.set(db, { pausedUntil: 0 });
+  if (!states.has(db)) states.set(db, { pausedUntil: 0, pictureAfter: 0 });
   return states.get(db)!;
 }
 
@@ -78,6 +82,7 @@ const idList = (key: string) => ({
 export const removed = idList(REMOVED);
 export const paused = idList(PAUSED);
 export const removedVideos = idList(REMOVED_VIDEOS);
+export const seenVideos = idList(SEEN);
 
 export interface Listed extends Person { following: boolean; }
 
@@ -136,6 +141,20 @@ function pictureOf({ madeAt, agree, disagree, people }: Picture, known: Person[]
   };
 }
 
+/** The newest videos of everyone together, each with what is said in it. */
+function latestVideos(videos: StoredVideo[], db: Database): LatestVideo[] {
+  const seen = seenVideos.all(db);
+  return videos.slice(0, LATEST).map((video) => {
+    const { id, notes, failures } = video;
+    const said = !notes ? [] : notes.summary ? [{ text: notes.summary, url: null }]
+      : [...notes.macro, ...notes.companies, ...notes.stocks].slice(0, POINTS).map(({ text, at }) => ({ text, url: videoUrl(id, at) }));
+    return {
+      ...linkOf(video), id, said, seen: seen.has(id), state: notes ? 'read' : failures > 0 ? 'failed' : 'waiting',
+      stocks: (notes?.stocks ?? []).filter(({ ticker }) => findTicker(db, ticker)).map(({ ticker, mood }) => ({ ticker, mood })),
+    };
+  });
+}
+
 /** What is stored, without asking anyone. */
 export function readVoices(given?: VoicesDeps): VoicesPage {
   if (!given && isFixtureMode()) return sample as VoicesPage;
@@ -145,8 +164,8 @@ export function readVoices(given?: VoicesDeps): VoicesPage {
   const videos = currentVideos(deps);
   const read = videos.filter(isRead);
   const stored = read.length > 0 ? getNewsState<StoredPicture>(db, PICTURE)?.picture : null;
-  const { task, note, feedNote } = stateOf(db);
-  const notes = generate ? [note, feedNote].filter(Boolean).join(' ') : 'Add GEMINI_API_KEY to .env.local to see what is said in the videos.';
+  const { task, note, pictureNote, feedNote } = stateOf(db);
+  const notes = generate ? [note, pictureNote, feedNote].filter(Boolean).join(' ') : 'Add GEMINI_API_KEY to .env.local to see what is said in the videos.';
   return {
     enabled: generate !== null,
     checkedAt: getNewsState<string>(db, CHECKED),
@@ -154,6 +173,7 @@ export function readVoices(given?: VoicesDeps): VoicesPage {
     waiting: videos.length - read.length,
     ...(notes && { note: notes }),
     days: SHOW_DAYS,
+    latest: latestVideos(videos, db),
     picture: stored ? pictureOf(stored, people, read, removedVideos.all(db)) : null,
     people: people.map((person) => ({
       id: person.id, name: person.name, channel: person.channel, url: channelUrl(person), following: person.following,
@@ -211,7 +231,7 @@ function pause(state: State, now: Date, error: unknown): void {
   state.pausedUntil = now.getTime() + RETRY;
 }
 
-const textsOf = ({ macro, companies, stocks }: VideoNotes) => [...macro, ...companies, ...stocks];
+const textsOf = ({ summary, macro, companies, stocks }: VideoNotes): { text: Text }[] => [...macro, ...companies, ...stocks, ...(summary ? [{ text: summary }] : [])];
 
 /**
  * Writes the Hebrew of notes that came in English, from the English and without watching the video again. It covers
@@ -226,7 +246,7 @@ async function completeHebrew(deps: VoicesDeps, state: State, generate: Generate
     if (state.noHebrew.has(id) || said.every(({ text }) => hasHebrew(text))) continue;
     try {
       const texts = await withHebrew(said.map(({ text }) => text), people, generate);
-      said.forEach((point, i) => { point.text = texts[i]; });
+      said.forEach((point, i) => { point.text.he = texts[i].he; });
       saveNotes(db, id, notes);
       if (texts.some(({ he }) => he === '')) state.noHebrew.add(id);
     } catch (error) {
@@ -278,12 +298,23 @@ async function updatePicture(deps: VoicesDeps, state: State, generate: Generate)
   const videos = currentVideos(deps).filter(isRead);
   const key = keyOf(videos);
   const stored = getNewsState<StoredPicture>(db, PICTURE);
-  if (videos.length === 0 || (stored?.key === key && isInHebrew(stored.picture))) return;
+  if (videos.length === 0 || (stored?.key === key && isInHebrew(stored.picture))) {
+    state.pictureNote = undefined;
+    return;
+  }
+  if (now().getTime() < state.pictureAfter) return;
   try {
     setNewsState(db, PICTURE, { key, picture: await drawPicture(videos, now(), generate, listed(deps)) } satisfies StoredPicture);
+    state.pictureNote = undefined;
   } catch (error) {
     console.warn('The picture of what everyone thinks could not be written:', error);
-    pause(state, now(), error);
+    if (isOutage(error) || isKeyProblem(error)) {
+      pause(state, now(), error);
+      return;
+    }
+    // Only the picture waits. New videos have nothing to do with it, and go on.
+    state.pictureNote = stored ? OLD_PICTURE : messageOf(error);
+    state.pictureAfter = now().getTime() + RETRY;
   }
 }
 
@@ -297,6 +328,7 @@ async function round(deps: VoicesDeps, state: State, force: boolean): Promise<vo
   if (force) {
     forgetFailures(db);
     state.pausedUntil = 0;
+    state.pictureAfter = 0;
   }
   if (now().getTime() < state.pausedUntil) return;
   state.note = undefined;

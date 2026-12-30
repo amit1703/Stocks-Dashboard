@@ -13,6 +13,7 @@ import { LABEL, TITLE } from '@/src/ui/shell/type';
 import type { Added, Point, VideoLink, VoicePerson, VoicesPage } from '@/src/voices/types';
 import { AddLink, type AddKind } from './AddLink';
 import { Credit, MOOD_COLOR, Said, type Names } from './parts';
+import { LatestVideos } from './LatestVideos';
 import { FollowSwitch } from './FollowSwitch';
 import { StockTable } from './StockTable';
 import { useVoices, type Change } from './useVoices';
@@ -122,7 +123,7 @@ export function VoicesPanel(): JSX.Element {
   const lang = useLang();
   const messages = useMessages();
   const t = messages.voices;
-  const { page, failed, checkNow, show, remove, restore } = useVoices();
+  const { page, failed, checkNow, show, remove, restore, markSeen } = useVoices();
   const [adding, setAdding] = useState<AddKind | null>(null);
   const [added, setAdded] = useState<{ kind: AddKind; answer: Added } | null>(null);
   const working = page?.working ?? false;
@@ -191,6 +192,7 @@ export function VoicesPanel(): JSX.Element {
 
       {page && picture && (
         <Section id="voices-together" title={t.together}>
+          <p className="mt-1 text-sm text-muted">{t.madeAt(when(picture.madeAt, lang))}</p>
           <div className="mt-6 grid gap-x-16 gap-y-10 lg:grid-cols-2">
             <div>
               <h3 className={LABEL}>{t.agree}</h3>
@@ -201,6 +203,12 @@ export function VoicesPanel(): JSX.Element {
               <Points points={picture.disagree} names={names} empty={t.noDisagree} />
             </div>
           </div>
+        </Section>
+      )}
+
+      {page && page.latest.length > 0 && (
+        <Section id="voices-latest" title={t.latest.title}>
+          <LatestVideos videos={page.latest} checkedAt={page.checkedAt} names={names} markSeen={markSeen} />
         </Section>
       )}
 

@@ -4,6 +4,115 @@
  "working": false,
  "waiting": 1,
  "days": 30,
+ "latest": [
+  {
+   "personId": "sample-a",
+   "title": "Sample video: my plan for next year",
+   "url": "https://www.youtube.com/watch?v=sample00001",
+   "publishedAt": "2026-12-24T18:00:00.000Z",
+   "id": "sample00001",
+   "state": "read",
+   "seen": false,
+   "said": [
+    {
+     "text": {
+      "en": "A plan for 2027: which sectors look attractive, how much cash to keep, and why a rate cut in the spring matters for growth stocks.",
+      "he": "תוכנית ל-2027: אילו ענפים נראים מעניינים, כמה מזומן להשאיר בצד, ולמה הורדת ריבית באביב חשובה למניות צמיחה."
+     },
+     "url": null
+    }
+   ],
+   "stocks": [
+    {
+     "ticker": "SNOW",
+     "mood": "bearish"
+    }
+   ]
+  },
+  {
+   "personId": "sample-c",
+   "title": "Sample video: data centers",
+   "url": "https://www.youtube.com/watch?v=sample00004",
+   "publishedAt": "2026-12-22T18:00:00.000Z",
+   "id": "sample00004",
+   "state": "read",
+   "seen": false,
+   "said": [
+    {
+     "text": {
+      "en": "Who builds the new data centers and what slows them down. The main message is that power is the bottleneck, more than chips.",
+      "he": "מי בונה את מרכזי הנתונים החדשים ומה מעכב אותם. המסר העיקרי הוא שצוואר הבקבוק הוא חשמל, יותר משבבים."
+     },
+     "url": null
+    }
+   ],
+   "stocks": [
+    {
+     "ticker": "NBIS",
+     "mood": "bullish"
+    }
+   ]
+  },
+  {
+   "personId": "sample-a",
+   "title": "Sample video: chip stocks",
+   "url": "https://www.youtube.com/watch?v=sample00002",
+   "publishedAt": "2026-12-21T18:00:00.000Z",
+   "id": "sample00002",
+   "state": "read",
+   "seen": false,
+   "said": [
+    {
+     "text": {
+      "en": "Owns it, and sees the fall of the last weeks as a chance to buy more.",
+      "he": "המניה כבר בתיק, והירידה של השבועות האחרונים היא הזדמנות להוסיף."
+     },
+     "url": "https://www.youtube.com/watch?v=sample00002&t=312s"
+    }
+   ],
+   "stocks": [
+    {
+     "ticker": "NVDA",
+     "mood": "bullish"
+    }
+   ]
+  },
+  {
+   "personId": "sample-b",
+   "title": "Sample video: the weekly show",
+   "url": "https://www.youtube.com/watch?v=sample00003",
+   "publishedAt": "2026-12-19T18:00:00.000Z",
+   "id": "sample00003",
+   "state": "read",
+   "seen": true,
+   "said": [
+    {
+     "text": {
+      "en": "The weekly show: the results of the week, interest rates, and why the market may move sideways until the summer.",
+      "he": "התוכנית השבועית: הדוחות של השבוע, הריבית, ולמה השוק יכול לנוע לצדדים עד הקיץ."
+     },
+     "url": null
+    }
+   ],
+   "stocks": [
+    {
+     "ticker": "NVDA",
+     "mood": "mixed"
+    }
+   ]
+  },
+  {
+   "personId": "sample-c",
+   "title": "Sample video: what I bought",
+   "url": "https://www.youtube.com/watch?v=sample00005",
+   "publishedAt": "2026-12-18T18:00:00.000Z",
+   "id": "sample00005",
+   "state": "waiting",
+   "seen": false,
+   "said": [],
+   "stocks": []
+  }
+ ],
  "picture": {
   "madeAt": "2026-12-25T10:31:00.000Z",
   "agree": [

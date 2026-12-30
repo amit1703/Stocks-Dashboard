@@ -16,7 +16,7 @@ const start = (force: boolean) => send({ method: 'POST', headers: { 'Content-Typ
 export type Change = (what: 'people' | 'videos', id: string) => Promise<void>;
 
 /** Shows what is stored, asks for new videos, and follows the work until it is done. */
-export function useVoices(): { page: VoicesPage | null; failed: boolean; checkNow: () => void; show: (page: VoicesPage) => void; remove: Change; restore: Change } {
+export function useVoices(): { page: VoicesPage | null; failed: boolean; checkNow: () => void; show: (page: VoicesPage) => void; remove: Change; restore: Change; markSeen: (id: string, seen: boolean) => void } {
   const [page, setPage] = useState<VoicesPage | null>(null);
   const [failed, setFailed] = useState(false);
   const working = page?.working ?? false;
@@ -41,5 +41,10 @@ export function useVoices(): { page: VoicesPage | null; failed: boolean; checkNo
 
   const remove: Change = (what, id) => send({ method: 'DELETE' }, `/${what}?id=${encodeURIComponent(id)}`).then(show, () => setFailed(true));
   const restore: Change = (what, id) => send({ method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, removed: false }) }, `/${what}`).then(show, () => setFailed(true));
-  return { page, failed, checkNow: () => { start(true).then(show, () => setFailed(true)); }, show, remove, restore };
+  const markSeen = (id: string, seen: boolean) => {
+    // At once, because the click may also open the video in another tab.
+    setPage((now) => now && { ...now, latest: now.latest.map((video) => (video.id === id ? { ...video, seen } : video)) });
+    send({ method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, seen }) }, '/videos').then(show, () => setFailed(true));
+  };
+  return { page, failed, checkNow: () => { start(true).then(show, () => setFailed(true)); }, show, remove, restore, markSeen };
 }

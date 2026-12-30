@@ -54,6 +54,26 @@ test('takes notes of a video, and drops what cannot be a US ticker, repeats, emp
   expect(notes.stocks.map(({ ticker, text: { en } }) => [ticker, en])).toEqual([['NVDA', 'Cheap'], ['BRK-B', 'Cheap']]);
 });
 
+test('takes the summary of a video, and keeps the notes when there is none', async () => {
+  const answer = { mood: 'none', macro: [], companies: [], stocks: [] };
+  expect((await watchVideo(video, PEOPLE[0], async () => ({ ...answer, summary: text('About chips') }))).summary).toEqual(text('About chips'));
+  expect((await watchVideo(video, PEOPLE[0], async () => ({ ...answer, summary: { en: 'About chips', he: 'About chips' } }))).summary).toEqual({ en: 'About chips', he: '' });
+  expect(await watchVideo(video, PEOPLE[0], async () => answer)).toEqual(answer);
+});
+
+// Google refused the schema of the picture on December 30, 2026: "too many states for serving", because of limits inside limits.
+test('the schemas have no lengths, and that of the picture does not grow with the people', async () => {
+  const answer = { agree: [], disagree: [], people: [], mood: 'none', macro: [], companies: [], stocks: [] };
+  const generate = vi.fn(async (prompt: Prompt) => { void prompt; return answer; });
+  const notes = { mood: 'none' as const, macro: [], companies: [], stocks: [] };
+  await watchVideo(video, PEOPLE[0], generate);
+  await drawPicture([{ ...video, notes }], new Date(), generate);
+  await drawPicture(PEOPLE.map(({ id }) => ({ ...video, personId: id, notes })), new Date(), generate);
+  const [watching, ofOne, ofAll] = generate.mock.calls.map(([{ schema }]) => JSON.stringify(schema));
+  expect(watching + ofAll).not.toMatch(/maxItems|minItems/);
+  expect(ofAll).toBe(ofOne);
+});
+
 test('an answer of another shape is refused', async () => {
   await expect(watchVideo(video, PEOPLE[0], async () => ({ mood: 'happy' }))).rejects.toThrow();
 });
@@ -71,7 +91,7 @@ test('the picture keeps only points with their videos, their figures, and enough
     ],
     disagree: [],
     people: [
-      { id: 'neil', mood: 'bullish', macro: [{ text: text('Down 2%'), videos: [1] }, { text: text('Of another'), videos: [2] }], companies: [] },
+      { id: 'p1', mood: 'bullish', macro: [{ text: text('Down 2%'), videos: [1] }, { text: text('Of another'), videos: [2] }], companies: [] },
       { id: 'stranger', mood: 'bearish', macro: [], companies: [] },
     ],
   }));

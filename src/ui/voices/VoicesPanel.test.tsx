@@ -186,7 +186,7 @@ test('any video can be removed, and the removal undone', async () => {
   const [first, ...others] = page.people;
   const [video, ...rest] = first.videos;
   const mock = serve({
-    [`DELETE /api/voices/videos?id=${video.id}`]: () => Response.json({ ...page, people: [{ ...first, videos: rest }, ...others] }),
+    [`DELETE /api/voices/videos?id=${video.id}`]: () => Response.json({ ...page, latest: page.latest.filter(({ id }) => id !== video.id), people: [{ ...first, videos: rest }, ...others] }),
     'PATCH /api/voices/videos': () => Response.json(page),
   });
   render(<VoicesPanel />);
@@ -196,7 +196,7 @@ test('any video can be removed, and the removal undone', async () => {
   expect(await screen.findByText(/was removed and no longer counts/)).toHaveTextContent(video.title);
   expect(screen.queryByRole('link', { name: video.title })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
-  expect(await screen.findByRole('link', { name: video.title })).toBeInTheDocument();
+  expect(await screen.findAllByRole('link', { name: video.title })).toHaveLength(2); // in the latest videos and under the person
   expect(screen.queryByText(/was removed and no longer counts/)).not.toBeInTheDocument();
   expect(JSON.parse(String(mock.mock.calls.at(-1)![1]!.body))).toEqual({ id: video.id, removed: false });
 });
@@ -223,3 +223,29 @@ test('the confirmation goes when the summary is done', async () => {
   stored = page;
   await waitFor(() => expect(screen.queryByText(/The video was added/)).not.toBeInTheDocument(), { timeout: 6000 });
 }, 10_000);
+
+test('the latest videos of everyone are listed with their summaries, and opening or marking one makes it seen', async () => {
+  const seen = (id: string) => ({ ...page, latest: page.latest.map((video) => (video.id === id ? { ...video, seen: true } : video)) });
+  const mock = serve({ 'PATCH /api/voices/videos': () => Response.json(seen('sample00001')) });
+  render(<VoicesPanel />);
+  const latest = within(await screen.findByRole('region', { name: 'Latest videos' }));
+  expect(latest.getAllByRole('heading', { level: 3 }).map((title) => title.textContent)).toEqual(page.latest.map(({ title }) => title));
+  expect(latest.getByText(/^A plan for 2027/)).toBeInTheDocument();
+  expect(latest.getByText('Waiting for its summary.')).toBeInTheDocument();
+  expect(latest.getByText(/^4 videos you have not seen/)).toBeInTheDocument();
+  await userEvent.click(latest.getByRole('link', { name: 'Sample video: my plan for next year' }));
+  expect(JSON.parse(String(mock.mock.calls.at(-1)![1]!.body))).toEqual({ id: 'sample00001', seen: true });
+  expect(await latest.findByText(/^3 videos you have not seen/)).toBeInTheDocument();
+  await userEvent.click(latest.getByRole('button', { name: 'Seen: Sample video: my plan for next year' }));
+  expect(JSON.parse(String(mock.mock.calls.at(-1)![1]!.body))).toEqual({ id: 'sample00001', seen: false });
+});
+
+test('seven videos are shown first, and a button shows the others', async () => {
+  const many = Array.from({ length: 9 }, (_, i) => ({ ...page.latest[0], id: `v${i}`, title: `Video ${i}` }));
+  answers({ ...page, latest: many });
+  render(<VoicesPanel />);
+  const latest = within(await screen.findByRole('region', { name: 'Latest videos' }));
+  expect(latest.getAllByRole('heading', { level: 3 })).toHaveLength(7);
+  await userEvent.click(latest.getByRole('button', { name: 'Show 2 more videos' }));
+  expect(latest.getAllByRole('heading', { level: 3 })).toHaveLength(9);
+});

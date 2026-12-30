@@ -97,6 +97,7 @@ const RULES: Rule[] = [
   // The videos of the Investors screen
   ['Add GEMINI_API_KEY to .env.local to see what is said in the videos.', `כדי לראות מה נאמר בסרטונים צריך להוסיף מפתח לקובץ ההגדרות.${settingLine('GEMINI_API_KEY')}`],
   ['The daily number of videos was reached. The others will be summarized tomorrow.', 'הגענו למספר הסרטונים היומי. האחרים יסוכמו מחר.'],
+  ['The general picture could not be updated, so it is an older one.', 'לא ניתן היה לעדכן את התמונה הכללית, ולכן מוצגת תמונה ישנה יותר.'],
   ['Some channels could not be checked.', 'חלק מהערוצים לא נבדקו.'],
   // Sources
   ['SEC filings \\(([^)]+)\\)', () => 'הדוחות הרשמיים של החברה'],
